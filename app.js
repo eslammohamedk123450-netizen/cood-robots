@@ -1,6 +1,6 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
 import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=prayer-intent-v1";
-import { classifyConversationTurn } from "./conversation-context.js?v=topic-followup-v1";
+import { classifyConversationTurn, isExplicitTopicSwitch } from "./conversation-context.js?v=topic-followup-v2";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown } from "./speech-quota.js?v=quota-fallback-v1";
 const $ = (id) => document.getElementById(id);
@@ -1629,6 +1629,12 @@ function taskPromptFor(intent) {
 }
 function handleTaskDialogue(clean) {
   const normalized = String(clean || "").trim();
+  // A clear subject change abandons unfinished task dialogue without executing it.
+  if (isExplicitTopicSwitch(normalized)) {
+    state.pendingTaskDraft = null;
+    state.pendingTaskPermissionIntent = null;
+    return { handled: false };
+  }
   const clockQuestion = /(?:الساعه|الساعة)\s*(?:كام|كم)|كام\s+(?:الساعه|الساعة)|الوقت\s+كام|الوقت\s+دلوقتي|الساعة\s+دلوقتي/.test(normalizeTaskText(normalized));
   if (clockQuestion) {
     state.pendingTaskDraft = null;
