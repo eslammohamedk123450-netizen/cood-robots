@@ -127,7 +127,7 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-stability-v9/, "The web bundle must use a fresh cache key after the stability release");
+assert.match(html, /app\.js\?v=solina-stability-v10/, "The web bundle must use a fresh cache key after the stability release");
 assert.match(androidMain, /live-clock-prayer-fix-v14/, "Android WebView must request the latest web bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
@@ -160,6 +160,7 @@ assert.match(edge, /action === "speech_get"/, "Speech settings must be readable 
 assert.match(edge, /action === "speech_save"/, "Speech API keys must be saved through the secure server");
 assert.match(edge, /nova_speech_settings/, "Fixed voice configuration must be stored server-side");
 assert.match(app, /loadSpeechSettings/, "Client must load fixed voice settings");
+assert.match(app, /"nova\\." \\+ speechVendor \\+ "\\.voice\\."/ , "All configured speech providers must use the same namespaced voice preference format");
 assert.match(app, /saveSpeechSettings/, "Client must save fixed voice settings");
 assert.match(app, /state\.processing/, "Voice turns must be serialized to prevent overlapping conversations");
 assert.match(app, /pending\?\.stage === "confirm_cancel"/, "Reminder cancellation must require explicit confirmation");
