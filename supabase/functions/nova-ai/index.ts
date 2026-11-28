@@ -1677,6 +1677,8 @@ Deno.serve(async (req: Request) => {
             const memoryTokens = [...new Set((latestUserText.match(/[\p{L}\p{N}]{2,}/gu) || [])
         .filter((word) => !/^(من|في|على|الى|إلى|عن|ده|دي|هو|هي|انا|أنا|انت|أنت|كان|قال|قالي|ليه|ايه|إيه|ازاي|إزاي|مع|ولا|او|أو)$/u.test(word)))].slice(0, 6);
       const escapedTokens = memoryTokens.map((word) => word.replace(/[,%_()]/g, " "));
+      // Search archived conversations only when the AI interpreter identifies a past-conversation reference.
+      const shouldSearchConversationArchive = intentPlan?.conversation_relation === "past_conversation";
       const chatContextReadStartedAt = performance.now();
       const interpreterContextPromise = interpreterContextCache.get(userId);
       const [{ data: memoryRow, error: memoryReadError }, { data: models, error }, { data: aiPreference, error: preferenceError }, oldRowsResult, notesResult] = await Promise.all([
@@ -1687,7 +1689,7 @@ Deno.serve(async (req: Request) => {
         interpreterContextPromise
           ? interpreterContextPromise.then((context) => ({ data: context.preference, error: null }))
           : admin.from("nova_ai_preferences").select("selected_model_id,routing_mode").eq("user_id", userId).maybeSingle(),
-        escapedTokens.length
+        shouldSearchConversationArchive && escapedTokens.length
           ? admin.from("nova_messages").select("conversation_id,role,content,created_at").eq("user_id", userId)
               .or(escapedTokens.map((word) => `content.ilike.%${word}%`).join(","))
               .order("created_at", { ascending: false }).limit(16)
