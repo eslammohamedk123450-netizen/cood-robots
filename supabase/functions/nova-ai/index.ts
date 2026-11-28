@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isExplicitMemoryRecall, isWordMemoryRecall, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave } from "./memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isWordMemoryRecall, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave } from "./memory-utils.js";
+import { isExplicitTopicSwitch } from "../../../conversation-context.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
 import { requiresMultiAgentWork } from "./routing-policy.js";
@@ -1167,6 +1168,17 @@ Deno.serve(async (req: Request) => {
         .or("metadata->>pending_action.eq.delete_confirmation,metadata->>pending_action.eq.delete_fact_confirmation")
         .gte("updated_at", new Date(Date.now() - 10 * 60 * 1000).toISOString()).limit(3);
       if (pendingReadError) throw pendingReadError;
+      if (isExplicitTopicSwitch(latestUserText) && pendingRows?.length) {
+        // Clear pending confirmation only; the reminder or note itself stays untouched.
+        const cancelledAt = new Date().toISOString();
+        for (const pending of pendingRows) {
+          const metadata = { ...(pending.metadata || {}), pending_action: null, pending_action_at: null, pending_fact_deletions: null };
+          const { error: clearPendingError } = await admin.from("nova_personal_items")
+            .update({ metadata, updated_at: cancelledAt })
+            .eq("id", pending.id).eq("user_id", userId).eq("status", "active");
+          if (clearPendingError) throw clearPendingError;
+        }
+      }
       if (affirmative && pendingRows?.length === 1) {
         const pending = pendingRows[0];
         if (pending.metadata?.pending_action === "delete_fact_confirmation") {
@@ -1330,9 +1342,7 @@ Deno.serve(async (req: Request) => {
         return json({ reply: "لقيت العنصر المقصود: «" + target.title + "». هل تؤكد " + label + "؟ قل «أيوه» للتأكيد أو «لا» للإلغاء. مش هأنفذ أي تغيير قبل تأكيدك.", deletion_confirmation_required: true }, 200, origin);
       }
       const explicitSaveAtStart = /^(?:(?:طيب|بصي|بص)\s+)*(?:(?:يا\s+)?(?:سولينا|لينا|سيلينا|سلينا)\s+)*(?:احفظ(?:ي)?|سجل(?:ي)?|خلي(?:كي|ك)\s+(?:فاكر(?:ة|ه|اه)?|في\s+بالك))/u.test(normalizedCommand);
-      const semanticCorrectionIntent = /(?:صحح|صححي|صححلي|عدل|عدلي|عدليلي|غير|غيري|بدل|بدلي|استبدل|استبدلي)/u.test(normalizedCommand)
-        && !isCorrectionHistoryRecall(latestUserText)
-        && !isExplicitMemoryRecall(latestUserText)
+      const semanticCorrectionIntent = isMemoryCorrectionIntent(latestUserText)
         && !explicitSaveAtStart;
       if (semanticCorrectionIntent) {
         const { data: correctionNotes, error: correctionNotesError } = await admin.from("nova_personal_items")
@@ -1496,7 +1506,7 @@ Deno.serve(async (req: Request) => {
         }
         return json({ reply: "تمام، صححت الرقم المحفوظ واستبدلت القديم بالجديد. المعلومة دلوقتي: " + correctedNote.content + ". واحتفظت بنسخة من القيمة القديمة في سجل التصحيح.", memory_corrected: true, memory_kind: "reference" }, 200, origin);
       }
-      const asksRecall = isExplicitMemoryRecall(latestUserText);
+      const asksRecall = isExplicitMemoryRecall(latestUserText) && !isConversationHistoryRecall(latestUserText);
       const saveNotePayload = asksRecall ? null : parseExplicitMemorySave(latestUserText);
       if (saveNotePayload) {
         const noteTitle = saveNotePayload.replace(/\s+/g, " ").slice(0, 160);
