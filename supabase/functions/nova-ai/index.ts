@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { validateConversationIntent } from "./conversation-intent.js";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText, parseExplicitMemoryCorrection } from "./memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText } from "./memory-utils.js";
 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
@@ -1451,74 +1451,10 @@ Deno.serve(async (req: Request) => {
             }, 200, origin);
           }
         }
-        if ((selectedCorrectionIds.length && !(Number.isFinite(confidence) && confidence >= 0.55 && newValue && evidenceIsInCommand && newValueIsGrounded)) ||
-            (!selectedCorrectionIds.length && !parseExplicitMemoryCorrection(latestUserText))) {
-          return json({ reply: "فاهمة إنك عايز تصحح معلومة، لكن مش قادرة أحدد العنصر والخاصية والقيمة الجديدة بثقة كافية. وضّحلي المعلومة أو القيمة المقصودة، ومش هغيّر أي حاجة بالتخمين.", memory_corrected: false, correction_needs_clarification: true }, 200, origin);
+        if (selectedCorrectionIds.length !== 1 ||
+            !(Number.isFinite(confidence) && confidence >= 0.55 && newValue && evidenceIsInCommand && newValueIsGrounded)) {
+          return json({ reply: "فهمت إنك عايز تعدّل معلومة محفوظة، لكن محتاجة أحدد المعلومة والقيمة الجديدة بثقة. وضّحلي المقصود، ومش هغيّر أي حاجة بالتخمين.", memory_corrected: false, correction_needs_clarification: true }, 200, origin);
         }
-      }
-      const memoryCorrection = parseExplicitMemoryCorrection(latestUserText);
-      if (memoryCorrection) {
-        const { data: savedNotes, error: notesReadError } = await admin.from("nova_personal_items")
-          .select("id,title,content,created_at,metadata").eq("user_id", userId).eq("item_type", "note")
-          .eq("status", "active").order("created_at", { ascending: false }).limit(80);
-        if (notesReadError) throw notesReadError;
-        const references = uniqueReferenceNotes((savedNotes ?? []).filter((note: any) => !note.metadata?.superseded_by && (note.metadata?.memory_kind === "reference" || classifyMemoryKind(String(note.content || note.title)) === "reference")));
-        const targetTokens = memoryCorrection.target ? extractMemoryTokens(memoryCorrection.target) : [];
-        const candidates = targetTokens.length
-          ? references.filter((note: any) => {
-              const haystack = normalizeMemoryText(String(note.title || "") + " " + String(note.content || ""));
-              return targetTokens.every((token) => haystack.includes(normalizeMemoryText(token)));
-            })
-          : references;
-        if (!references.length) return json({ reply: "مش لاقية رقم محفوظ في الدفتر عشان أصححه. احفظي الرقم الأول، وبعدها قوليلي الرقم الصحيح.", memory_corrected: false }, 200, origin);
-        if (!candidates.length) return json({ reply: "مش لاقية رقم محفوظ يطابق الوصف ده. حددي اسم المعلومة أو الحساب المرتبط بالرقم، ومش هغيّر أي رقم بالتخمين.", memory_corrected: false }, 200, origin);
-        if (candidates.length > 1) {
-          const options = candidates.slice(0, 6).map((note: any, index: number) => (index + 1) + ") " + String(note.title || note.content).slice(0, 180));
-          return json({ reply: "عندي أكتر من رقم محفوظ، ومش هغيّر حاجة قبل ما أحدد المقصود. قوليلي الرقم الخاص بإيه؟\\n" + options.join("\\n"), memory_corrected: false, correction_needs_clarification: true }, 200, origin);
-        }
-        const target = candidates[0];
-        // COMBINED_MEMORY_CORRECTION_REQUIRES_FACT_RESOLUTION:
-        // Never replace a whole multi-fact note when semantic resolution could not
-        // safely identify the exact property. That would destroy unrelated values.
-        const fallbackFacts = Array.isArray(target.metadata?.memory_graph?.facts) ? target.metadata.memory_graph.facts : [];
-        const graphIsComplete = target.metadata?.memory_graph_status === "complete" &&
-          target.metadata?.memory_graph?.extraction_status === "complete";
-        if (!graphIsComplete || fallbackFacts.length !== 1) {
-          const factOptions = fallbackFacts.slice(0, 6).map((fact: any) =>
-            String(fact.subject || "المعلومة") + " — " + String(fact.predicate || "الخاصية") + ": " + String(fact.value || "")
-          );
-          const detail = factOptions.length ? " الموجود عندي: " + factOptions.join("؛ ") + "." : "";
-          return json({
-            reply: "لقيت المعلومة، لكن مش هغيّر النص كله عشان ما أضيّعش تفاصيل تانية. حدّد الخاصية اللي عايز تصححها." + detail,
-            memory_corrected: false,
-            correction_needs_clarification: true,
-          }, 200, origin);
-        }
-        const now = new Date().toISOString();
-        const previousContent = String(target.content || target.title);
-        const previousHistory = Array.isArray(target.metadata?.correction_history) ? target.metadata.correction_history : [];
-        const metadata = { ...(target.metadata || {}), memory_kind: "reference", correction_history: [...previousHistory, { previous_content: previousContent, corrected_at: now }].slice(-3) };
-        const { data: correctedNote, error: correctionError } = await admin.from("nova_personal_items")
-          .update({ title: memoryCorrection.value.replace(/\s+/g, " ").slice(0, 160), content: memoryCorrection.value, metadata, updated_at: now })
-          .eq("id", target.id).eq("user_id", userId)
-          .select("id,title,content,created_at,updated_at").maybeSingle();
-        if (correctionError) throw correctionError;
-        if (!correctedNote) return json({ error: "المعلومة لم تعد موجودة في حسابك، لم يتم إجراء أي تعديل." }, 404, origin);
-        const previousSignature = normalizeMemoryText(previousContent);
-        if (previousSignature) {
-          const duplicateNotes = (savedNotes ?? []).filter((note: any) =>
-            note.id !== target.id && !note.metadata?.superseded_by &&
-            normalizeMemoryText(String(note.content || note.title || "")) === previousSignature
-          );
-          for (const duplicate of duplicateNotes) {
-            const duplicateMetadata = { ...(duplicate.metadata || {}), memory_kind: "reference", superseded_by: target.id };
-            const { error: duplicateUpdateError } = await admin.from("nova_personal_items")
-              .update({ metadata: duplicateMetadata, updated_at: now })
-              .eq("id", duplicate.id).eq("user_id", userId);
-            if (duplicateUpdateError) throw duplicateUpdateError;
-          }
-        }
-        return json({ reply: "تمام، صححت الرقم المحفوظ واستبدلت القديم بالجديد. المعلومة دلوقتي: " + correctedNote.content + ". واحتفظت بنسخة من القيمة القديمة في سجل التصحيح.", memory_corrected: true, memory_kind: "reference" }, 200, origin);
       }
       const asksRecall = intentPlan?.intent === "recall_memory" &&
         ["saved_memory", "correction_history"].includes(intentPlan?.recall_scope);
