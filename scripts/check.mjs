@@ -128,6 +128,7 @@ const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
 assert.match(html, /app\.js\?v=solina-stability-v10/, "The web bundle must use a fresh cache key after the stability release");
+assert.match(app, /task-manager\\.js\\?v=weekday-reminder-v2/, "The reminder parser bundle must receive a fresh cache key after weekday parsing changes");
 assert.match(androidMain, /live-clock-prayer-fix-v14/, "Android WebView must request the latest web bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
