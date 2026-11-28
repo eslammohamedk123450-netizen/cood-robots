@@ -810,6 +810,12 @@ assert.match(edge, /const interpreterContextCache = new Map<string, Promise<any>
 assert.match(edge, /requestContextCache\?\.get\(userId\)/, "Repeated semantic operations in one request must reuse the same resolved AI context");
 assert.match(edge, /requestContextCache\?\.delete\(userId\)/, "A transient context-loading failure must not poison the rest of the request");
 assert.equal((edge.match(/, interpreterContextCache\)/g) || []).length, 7, "Every semantic interpreter call must share the request-scoped context cache");
+assert.match(edge, /const interpreterContextPromise = interpreterContextCache\.get\(userId\)/, "The main chat path must reuse the interpreter's model and provider snapshot");
+assert.match(edge, /interpreterContextPromise\s*\?\s*interpreterContextPromise\.then\(\(context\) => \(\{ data: context\.ordered, error: null \}\)\)/, "The main chat path must not re-query enabled models after intent planning");
+assert.match(edge, /const cachedProviderContext = interpreterContextPromise \? await interpreterContextPromise : null/, "The main chat path must reuse provider records and resolved credentials");
+assert.match(edge, /select\("id,label,provider,base_url,secret_id,is_active"\)/, "The shared provider snapshot must include the provider label required by model routing");
+assert.match(edge, /select\("selected_model_id,routing_mode"\)/, "The shared preference snapshot must preserve routing mode");
+
 
 assert.match(edge, /noteTokens\.length >= 2/, "Ordinary greetings and short turns must skip personal-note database queries");
 assert.match(edge, /targetMinute !== null && noteMinute !== targetMinute/, "Memory recall must distinguish exact minute timestamps when supplied");
