@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isWordMemoryRecall, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave } from "./memory-utils.js";
-import { isExplicitTopicSwitch } from "../../../conversation-context.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, isWordMemoryRecall, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave } from "./memory-utils.js";
+
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
 import { requiresMultiAgentWork } from "./routing-policy.js";
@@ -1168,7 +1168,7 @@ Deno.serve(async (req: Request) => {
         .or("metadata->>pending_action.eq.delete_confirmation,metadata->>pending_action.eq.delete_fact_confirmation")
         .gte("updated_at", new Date(Date.now() - 10 * 60 * 1000).toISOString()).limit(3);
       if (pendingReadError) throw pendingReadError;
-      if (isExplicitTopicSwitch(latestUserText) && pendingRows?.length) {
+      if (isMemoryTopicSwitch(latestUserText) && pendingRows?.length) {
         // Clear pending confirmation only; the reminder or note itself stays untouched.
         const cancelledAt = new Date().toISOString();
         for (const pending of pendingRows) {
