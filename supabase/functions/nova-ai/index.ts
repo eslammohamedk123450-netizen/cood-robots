@@ -1126,7 +1126,7 @@ Deno.serve(async (req: Request) => {
         if (!voicesResponse.ok) throw new Error("تعذر التحقق من الصوت النسائي المحدد.");
         const voicePayload = await voicesResponse.json();
         const voiceRows = Array.isArray(voicePayload) ? voicePayload : Array.isArray(voicePayload?.Data) ? voicePayload.Data : Array.isArray(voicePayload?.Data?.Voices) ? voicePayload.Data.Voices : Array.isArray(voicePayload?.Voices) ? voicePayload.Voices : [];
-        isVerifiedFemale = voiceRows.some((voice: any) => (voice?.Voice ?? voice?.VoiceName ?? voice?.voice ?? voice?.VoiceShortName) === voiceId && String(voice?.Gender ?? voice?.gender || "").toLowerCase() === "female");
+        isVerifiedFemale = voiceRows.some((voice: any) => (voice?.Voice ?? voice?.VoiceName ?? voice?.voice ?? voice?.VoiceShortName) === voiceId && String((voice?.Gender ?? voice?.gender) || "").toLowerCase() === "female");
       } else if (!isVerifiedFemale && settings.region === "elevenlabs") {
         const voicesResponse = await fetch("https://api.elevenlabs.io/v1/voices", { headers: { "xi-api-key": apiKey, Accept: "application/json" }, signal: AbortSignal.timeout(20000), redirect: "error" });
         if (!voicesResponse.ok) throw new Error("تعذر التحقق من الصوت النسائي المحدد.");
