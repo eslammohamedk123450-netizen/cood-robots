@@ -806,6 +806,11 @@ assert.match(app, /result\.saved_note[\s\S]*?loadPersonalItems\(\)/, "The notebo
 assert.match(app, /else if \(result\.memory_saved\)[\s\S]*?loadOwnerMemory\(\)/, "Automatic profile-memory updates must refresh the profile memory panel, not masquerade as notebook notes");
 assert.match(app, /result\.memory_corrected[\s\S]*?loadPersonalItems\(\)/, "The notebook must refresh immediately after a memory correction");
 assert.match(edge, /notesPromise/, "Relevant note retrieval must run concurrently with independent chat context reads");
+assert.match(edge, /const interpreterContextCache = new Map<string, Promise<any>>\(\)/, "AI interpreter credentials and model configuration must be cached only for one request");
+assert.match(edge, /requestContextCache\?\.get\(userId\)/, "Repeated semantic operations in one request must reuse the same resolved AI context");
+assert.match(edge, /requestContextCache\?\.delete\(userId\)/, "A transient context-loading failure must not poison the rest of the request");
+assert.equal((edge.match(/, interpreterContextCache\)/g) || []).length, 7, "Every semantic interpreter call must share the request-scoped context cache");
+
 assert.match(edge, /noteTokens\.length >= 2/, "Ordinary greetings and short turns must skip personal-note database queries");
 assert.match(edge, /targetMinute !== null && noteMinute !== targetMinute/, "Memory recall must distinguish exact minute timestamps when supplied");
 
