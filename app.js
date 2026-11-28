@@ -451,7 +451,7 @@ async function speak(text, segments = [], signal) {
       finish();
       return;
     }
-    const voicePrefix = speechVendor === "elevenlabs" ? "nova.elevenlabs.voice." : "nova.sonex.voice.";
+    const voicePrefix = "nova." + speechVendor + ".voice.";
     const voiceId = localStorage.getItem(voicePrefix + "female") || "";
     const speechAction = useGeminiTts ? "tts_gemini" : "tts";
     // Auto follows the provider selected in settings. Any cloud failure falls back to the phone TTS.
