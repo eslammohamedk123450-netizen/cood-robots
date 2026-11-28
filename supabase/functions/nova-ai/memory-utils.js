@@ -157,7 +157,7 @@ export function isMemoryCorrectionIntent(value) {
   if (!text || isMemoryTopicSwitch(text) || isConversationHistoryRecall(text)) return false;
   // Only standalone imperative verbs count. Substrings such as "نغير" inside
   // "نغير الموضوع" are handled by the topic-switch guard above.
-  return /(?:^|\\s)(?:صحح(?:لي)?|صححي|عدل(?:يلي|لي|ي)?|(?:ا|ن)?غير(?:ي)?|بدل(?:يلي|لي|ي)?|استبدل(?:ي)?)(?=\\s|$)/u.test(text);
+  return /(?:^|\s)(?:صحح(?:لي)?|صححي|عدل(?:يلي|لي|ي)?|(?:ا|ن)?غير(?:ي)?|بدل(?:يلي|لي|ي)?|استبدل(?:ي)?)(?=\s|$)/u.test(text);
 }
 export function parseExplicitMemoryCorrection(value) {
   let text = String(value ?? "").trim();
