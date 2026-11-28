@@ -1165,7 +1165,7 @@ Deno.serve(async (req: Request) => {
         const results: Array<{ title: string; url: string; snippet: string }> = [];
         const seenResultUrls = new Set<string>();
         const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim();
-        const linkPattern = /<a\\b(?=[^>]*\\bclass="[^"]*\\bresult__a\\b[^"]*")(?=[^>]*\\bhref="([^"]+)")[^>]*>([\\s\\S]*?)<\\/a>/gi;
+        const linkPattern = /<a\b(?=[^>]*\bclass="[^"]*\bresult__a\b[^"]*")(?=[^>]*\bhref="([^"]+)")[^>]*>([\s\S]*?)<\/a>/gi;
         for (const match of html.matchAll(linkPattern)) {
           let target = match[1].replace(/&amp;/g, "&");
           try {
@@ -1204,7 +1204,7 @@ Deno.serve(async (req: Request) => {
             });
             if (liteResponse.ok) {
               const liteHtml = (await liteResponse.text()).slice(0, 900000);
-              const anchors = /<a\\b[^>]*class="[^"]*(?:result-link|result__a)[^"]*"[^>]*href="([^"]+)"[^>]*>([\\s\\S]*?)<\\/a>/gi;
+              const anchors = /<a\b[^>]*class="[^"]*(?:result-link|result__a)[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
               for (const match of liteHtml.matchAll(anchors)) {
                 let target = match[1].replace(/&amp;/g, "&");
                 try {
