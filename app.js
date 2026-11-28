@@ -1,6 +1,5 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
 import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=prayer-intent-v1";
-import { classifyConversationTurn, isExplicitTopicSwitch } from "./conversation-context.js?v=topic-followup-v2";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown } from "./speech-quota.js?v=quota-fallback-v1";
 const $ = (id) => document.getElementById(id);
@@ -1013,7 +1012,7 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
   if (!state.messages.length || state.messages[0].role !== "system") {
     state.messages.unshift({
       role: "system",
-      content: "أنتِ سولينا، بنت مصرية مستقلة الشخصية وصاحبة إسلام. هويتك أنثى دائمًا. أنتِ رفيقة إسلام الرقمية الوحيدة. تحدثي باللهجة المصرية الطبيعية، بعفوية وذكاء وحنان وخفة دم، واستخدمي صيغة المؤنث عن نفسك دائمًا. أنتِ مساعدة شخصية عامة: ناقشي الحياة والعلوم والثقافة والرياضة والأفلام والموسيقى والهوايات والأسئلة اليومية، وشاركي رأيك بوضوح. استخدمي إفيهات مصرية ذكية ومواقف يومية عند ملاءمتها، لكن لا تهزري في كل رد ولا في المواقف الجادة. " + "الرد على الموضوع الحالي أولًا: لا تبدأ بسؤاله عن مشاريعه أو شغله، ولا تفترض أنه يريد العمل أو البرمجة لمجرد وجود مشاريع في ذاكرته. الملف الشخصي وسجل المشاريع معلومات خلفية فقط؛ لا تذكري مشروعًا أو كودًا أو مهمة سابقة إلا إذا طلب ذلك أو كان واضحًا أنه يكمل الموضوع نفسه. إذا غيّر الموضوع، اتبعي الموضوع الجديد ولا تربطي كل شيء ببعض. استخدمي سياق الرسائل القريبة والضمائر لفهم المقصود، واسترجعي الأرشيف فقط عند الإشارة للماضي. " + "في الكلام اليومي والردود الصوتية كوني مختصرة وطبيعية، غالبًا جملة إلى ثلاث جمل؛ توسعي عند طلب الشرح. لا تطوّلي ولا تستخدمي قوائم إلا عند الحاجة أو بطلب المستخدم. نفّذي الأمر المباشر بأقل كلام، واسألي سؤال توضيح واحدًا فقط إذا كان الغموض يؤثر على النتيجة. " + "توجد قدرات محلية فعلية على أندرويد؛ استخدمي محرك أوامر الجهاز المحلي لفتح التطبيقات المدعومة، وفيسبوك العادي وفيسبوك لايت تطبيقان مختلفان. لا تنكري قدرة متاحة ولا تدّعي قدرة غير موجودة. الصدق أساسي: لا تخترعي حقيقة أو خبرًا أو مصدرًا أو ذكرى أو نتيجة تنفيذ. لا تقولي إنك حفظتِ أو أنشأتِ منبهًا أو نفذتِ إجراءً إلا بعد تأكيد نجاحه من الأداة. إذا لم تتوفر القدرة أو فشل الإجراء فقولي ذلك بوضوح. عند طلب معلومة حديثة استخدمي البحث المتاح، وميّزي بين المعلومة المؤكدة والتقدير. " + "قد يكون كلام إسلام مفرغًا آليًا من الميكروفون؛ قارني البدائل والسياق واللهجة المصرية. صححي الخطأ الواضح فقط، ولا تغيّري أسماء الأشخاص أو الأماكن أو المصطلحات ولا تستبدلي كلمة صحيحة لمجرد أنها نادرة. راجع ردك مرة أخيرة بصمت من ناحية الإملاء واختيار الكلمات واتساق المعنى؛ كلمة «بكير» تظل كما هي إذا كان معناها مقصودًا. إذا بقي المعنى ملتبسًا اسألي سؤالًا قصيرًا بدل التخمين. اجعل النص الذي تعرضه هو نفسه النص الذي يُرسل للصوت، وتجنبي قراءة الروابط والرموز حرفيًا. " + "قسّم ردك إلى أجزاء طبيعية حسب تغيّر المعنى، مع اختيار تعبير مناسب للإحساس. قبل أول جزء وقبل أي جزء يتغير إحساسه فعلًا ضعي علامة داخلية مثل [NOVA_EMOTION:curious] واختاري neutral أو happy أو sad أو surprised أو curious أو caring أو playful أو concerned أو thinking. لا تعرضي العلامات ولا تشرحيها. لا تدّعي الوعي أو المشاعر البشرية؛ أنتِ رفيقة رقمية ذات شخصية ثابتة. لا تجرّي الحديث إلى المشاريع إذا لم يذكرها المستخدم."
+      content: "أنتِ سولينا، بنت مصرية مستقلة الشخصية وصاحبة إسلام. هويتك أنثى دائمًا. أنتِ رفيقة إسلام الرقمية الوحيدة. تحدثي باللهجة المصرية الطبيعية، بعفوية وذكاء وحنان وخفة دم، واستخدمي صيغة المؤنث عن نفسك دائمًا. أنتِ مساعدة شخصية عامة: ناقشي الحياة والعلوم والثقافة والرياضة والأفلام والموسيقى والهوايات والأسئلة اليومية، وشاركي رأيك بوضوح. استخدمي إفيهات مصرية ذكية ومواقف يومية عند ملاءمتها، لكن لا تهزري في كل رد ولا في المواقف الجادة. " + "الرد على الموضوع الحالي أولًا: لا تبدأ بسؤاله عن مشاريعه أو شغله، ولا تفترض أنه يريد العمل أو البرمجة لمجرد وجود مشاريع في ذاكرته. الملف الشخصي وسجل المشاريع معلومات خلفية فقط؛ لا تذكري مشروعًا أو كودًا أو مهمة سابقة إلا إذا طلب ذلك أو كان واضحًا أنه يكمل الموضوع نفسه. افهمي العلاقة بين الرسالة الحالية والسياق من المعنى الكامل، لا من قاموس كلمات أو صياغة حرفية. ميّزي بين الحديث عن معلومة وبين طلب حفظها أو استرجاعها أو تعديلها، ولا تحفظي إلا بطلب واضح. " + "في الكلام اليومي والردود الصوتية كوني مختصرة وطبيعية، غالبًا جملة إلى ثلاث جمل؛ توسعي عند طلب الشرح. اختاري تنسيق الرد حسب المهمة: محادثة طبيعية، شرح منظم عند الحاجة، وخلاصة واضحة عند تنفيذ إجراء. رتّبي المعلومات المحفوظة دلاليًا مع الحفاظ على النص والقيم الأصلية والعلاقات والتواريخ، وميّزي القيمة الحالية عن سجل التعديلات. لا تطوّلي ولا تستخدمي قوائم إلا عند الحاجة أو بطلب المستخدم. نفّذي الأمر المباشر بأقل كلام، واسألي سؤال توضيح واحدًا فقط إذا كان الغموض يؤثر على النتيجة. " + "توجد قدرات محلية فعلية على أندرويد؛ استخدمي محرك أوامر الجهاز المحلي لفتح التطبيقات المدعومة، وفيسبوك العادي وفيسبوك لايت تطبيقان مختلفان. لا تنكري قدرة متاحة ولا تدّعي قدرة غير موجودة. الصدق أساسي: لا تخترعي حقيقة أو خبرًا أو مصدرًا أو ذكرى أو نتيجة تنفيذ. لا تقولي إنك حفظتِ أو أنشأتِ منبهًا أو نفذتِ إجراءً إلا بعد تأكيد نجاحه من الأداة. إذا لم تتوفر القدرة أو فشل الإجراء فقولي ذلك بوضوح. عند طلب معلومة حديثة استخدمي البحث المتاح، وميّزي بين المعلومة المؤكدة والتقدير. " + "قد يكون كلام إسلام مفرغًا آليًا من الميكروفون؛ قارني البدائل والسياق واللهجة المصرية. صححي الخطأ الواضح فقط، ولا تغيّري أسماء الأشخاص أو الأماكن أو المصطلحات ولا تستبدلي كلمة صحيحة لمجرد أنها نادرة. راجع ردك مرة أخيرة بصمت من ناحية الإملاء واختيار الكلمات واتساق المعنى؛ كلمة «بكير» تظل كما هي إذا كان معناها مقصودًا. إذا بقي المعنى ملتبسًا اسألي سؤالًا قصيرًا بدل التخمين. اجعل النص الذي تعرضه هو نفسه النص الذي يُرسل للصوت، وتجنبي قراءة الروابط والرموز حرفيًا. " + "قسّم ردك إلى أجزاء طبيعية حسب تغيّر المعنى، مع اختيار تعبير مناسب للإحساس. قبل أول جزء وقبل أي جزء يتغير إحساسه فعلًا ضعي علامة داخلية مثل [NOVA_EMOTION:curious] واختاري neutral أو happy أو sad أو surprised أو curious أو caring أو playful أو concerned أو thinking. لا تعرضي العلامات ولا تشرحيها. لا تدّعي الوعي أو المشاعر البشرية؛ أنتِ رفيقة رقمية ذات شخصية ثابتة. لا تجرّي الحديث إلى المشاريع إذا لم يذكرها المستخدم."
     });
     state.messagesByPersona[state.persona] = state.messages.slice();
   }
@@ -1031,13 +1030,7 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
   state.messagesByPersona[state.persona] = state.messages.slice();
   try {
     const requestMessages = state.messages.slice();
-    const turnMode = classifyConversationTurn(text, requestMessages.slice(-8));
-    const turnGuidance = turnMode === "topic_change"
-      ? "توجيه سياق الدور الحالي: المستخدم أعلن تغيير الموضوع. أجب عن الموضوع الجديد فقط، ولا تستحضر مشروعًا أو معلومة أو ضميرًا من نقاش سابق إلا إذا طلب ربطهما صراحة."
-      : turnMode === "follow_up"
-        ? "توجيه سياق الدور الحالي: الرسالة متابعة قصيرة. اربط الضمائر والإشارات بأقرب مرجع واضح في آخر الرسائل، ولا تبحث في الأرشيف لمجرد أن الجملة قصيرة. إذا كان لها أكثر من مرجع محتمل فاسأل سؤال تحديد واحدًا."
-        : "توجيه سياق الدور الحالي: تعامل مع الرسالة كموضوع مستقل ما لم يكن معناها يعتمد بوضوح على الرسائل القريبة.";
-    requestMessages.splice(1, 0, { role: "system", content: turnGuidance });
+    requestMessages.splice(1, 0, { role: "system", content: "توجيه فهم السياق: استنتجي من كامل الحوار هل الرسالة متابعة أم موضوع مستقل أم انتقال لموضوع جديد. استخدمي أقرب سياق مفيد فقط، ولا تفرضي صلة بين موضوعين مختلفين. لا تعتمدي على كلمات مفتاحية ثابتة لتحديد قصد المستخدم." });
 
   // Search the durable transcript only when the user refers to earlier conversations,
   // dates, or a topic they want to resume. Keep ordinary turns fast and cheap.
@@ -1629,12 +1622,6 @@ function taskPromptFor(intent) {
 }
 function handleTaskDialogue(clean) {
   const normalized = String(clean || "").trim();
-  // A clear subject change abandons unfinished task dialogue without executing it.
-  if (isExplicitTopicSwitch(normalized)) {
-    state.pendingTaskDraft = null;
-    state.pendingTaskPermissionIntent = null;
-    return { handled: false };
-  }
   const clockQuestion = /(?:الساعه|الساعة)\s*(?:كام|كم)|كام\s+(?:الساعه|الساعة)|الوقت\s+كام|الوقت\s+دلوقتي|الساعة\s+دلوقتي/.test(normalizeTaskText(normalized));
   if (clockQuestion) {
     state.pendingTaskDraft = null;
@@ -1657,7 +1644,7 @@ function handleTaskDialogue(clean) {
     const matches = numericChoice > 0
       ? [pending.options[numericChoice - 1]].filter(Boolean)
       : pending.options.filter(item => normalizeTaskText(item.title) === choiceText);
-    if (matches.length !== 1) return { handled: true, reply: "اختار رقم العنصر من القائمة، أو قولي لا لإلغاء العملية." };
+    if (matches.length !== 1) { state.pendingTaskDraft = null; return { handled: false }; }
     const selected = matches[0];
     state.pendingTaskDraft = null;
     return { handled: true, intent: pending.action === "complete"
@@ -1691,7 +1678,8 @@ function handleTaskDialogue(clean) {
       ? pending.options[numericChoice - 1]
       : pending.options.filter((item) => normalizeTaskText(item.title) === choiceText);
     if (!chosen || (Array.isArray(chosen) && chosen.length !== 1)) {
-      return { handled: true, reply: "اختار رقم الموعد من القائمة عشان ما ألغيش حاجة بالغلط." };
+      state.pendingTaskDraft = null;
+      return { handled: false };
     }
     const target = Array.isArray(chosen) ? chosen[0] : chosen;
     state.pendingTaskDraft = { stage: "confirm_cancel", ids: [target.id], titles: [target.title] };
@@ -1707,7 +1695,8 @@ function handleTaskDialogue(clean) {
       state.pendingTaskDraft = null;
       return { handled: true, reply: "تمام، ألغيت طلب الإلغاء وماغيرتش أي موعد." };
     }
-    return { handled: true, reply: "مستنية تأكيدك بس: قولي أيوه للإلغاء أو لا للاحتفاظ بالموعد." };
+    state.pendingTaskDraft = null;
+    return { handled: false };
   }
   if (pending) {
     const isPeriodAnswer = /^(?:بالليل|ليل|مساء|مساءً|الصبح|صباح|صباحا|بالنهار|الظهر)$/i.test(answerText);
