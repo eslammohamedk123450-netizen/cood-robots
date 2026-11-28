@@ -770,6 +770,8 @@ assert.equal(isExplicitMemoryRecall("فاكره كنا بنتكلم عن ايه 
 assert.equal(isMemoryCorrectionIntent("خلينا نغير الموضوع ونحكي نكتة"), false, "نغير in a topic switch must never trigger memory correction");
 assert.equal(isMemoryTopicSwitch("خلينا نغير الموضوع ونحكي نكتة"), true, "The backend must recognize the same topic switch without importing frontend modules");
 assert.equal(isMemoryCorrectionIntent("غيري رقم الحساب وخليه 123456"), true, "A direct imperative memory correction must still be recognized");
+assert.equal(isMemoryCorrectionIntent("عايز أغير رقم الحساب إلى 123456"), true, "A colloquial correction with a verb prefix must still be recognized");
+assert.equal(isMemoryCorrectionIntent("نغير الموضوع ونحكي نكتة"), false, "A topic-switch phrase must not be reclassified as a memory correction");
 assert.equal(isExplicitMemoryRecall("تفتكري إيه رأيك في الفيلم؟"), false, "Ordinary conversational questions must not trigger memory recall");
 assert.deepEqual(extractMemoryTokens("الساعة ٨ مساء"), [], "Clock-only questions must not trigger personal-note searches");
 assert.deepEqual(extractMemoryTokens("فاكرة الرقم ١٢٣؟"), ["123"], "Arabic digits must normalize for exact reference matching");
