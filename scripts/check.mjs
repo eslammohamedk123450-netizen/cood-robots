@@ -118,7 +118,7 @@ const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
 assert.match(html, /app\.js\?v=solina-stability-v5/, "The web bundle must use a fresh cache key after the stability release");
-assert.match(androidMain, /live-clock-prayer-fix-v11/, "Android WebView must request the latest web bundle");
+assert.match(androidMain, /live-clock-prayer-fix-v12/, "Android WebView must request the latest web bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
 assert.match(html, /Content-Security-Policy/, "CSP meta policy must be present");
