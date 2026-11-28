@@ -348,11 +348,11 @@ async function runMemoryInterpreter(
   if (!contextPromise) {
     contextPromise = (async () => {
       const [{ data: models, error: modelsError }, { data: preference, error: preferenceError }] = await Promise.all([
-        admin.from("nova_api_models").select("id,model_id,api_key_id,created_at").eq("user_id", userId).eq("enabled", true).order("created_at", { ascending: true }).limit(12),
-        admin.from("nova_ai_preferences").select("selected_model_id").eq("user_id", userId).maybeSingle(),
+        admin.from("nova_api_models").select("id,model_id,api_key_id,created_at").eq("user_id", userId).eq("enabled", true).order("created_at", { ascending: true }).limit(30),
+        admin.from("nova_ai_preferences").select("selected_model_id,routing_mode").eq("user_id", userId).maybeSingle(),
       ]);
       if (modelsError || preferenceError) throw modelsError || preferenceError;
-      if (!models?.length) return { ordered: [], providerMap: new Map(), secretMap: new Map() };
+      if (!models?.length) return { ordered: [], providerMap: new Map(), secretMap: new Map(), preference };
       const ordered = [...models];
       if (preference?.selected_model_id) {
         const index = ordered.findIndex((item: any) => item.id === preference.selected_model_id);
@@ -360,14 +360,14 @@ async function runMemoryInterpreter(
       }
       const providerIds = [...new Set(ordered.map((item: any) => item.api_key_id))];
       const { data: providers, error: providersError } = await admin.from("nova_api_keys")
-        .select("id,provider,base_url,secret_id,is_active").eq("user_id", userId).in("id", providerIds);
+        .select("id,label,provider,base_url,secret_id,is_active").eq("user_id", userId).in("id", providerIds);
       if (providersError) throw providersError;
       const providerMap = new Map((providers || []).map((item: any) => [item.id, item]));
       const secretEntries = await Promise.all((providers || []).filter((item: any) => item.is_active === true).map(async (item: any) => {
         const { data, error } = await admin.rpc("nova_read_api_secret", { p_secret_id: item.secret_id });
         return [item.id, !error && typeof data === "string" && data ? data : null] as const;
       }));
-      return { ordered, providerMap, secretMap: new Map(secretEntries) };
+      return { ordered, providerMap, secretMap: new Map(secretEntries), preference };
     })();
     requestContextCache?.set(userId, contextPromise);
   }
@@ -1661,14 +1661,20 @@ Deno.serve(async (req: Request) => {
       const notesPromise = noteTokens.length >= 2
         ? notesBaseQuery().or(noteTokens.map((word) => "title.ilike.%" + word + "%,content.ilike.%" + word + "%").join(",")).limit(12)
         : Promise.resolve({ data: [], error: null });
-            // Run independent owner-scoped reads concurrently to reduce first-token latency.
+      // The intent interpreter has already resolved model/provider credentials for this request.
+      // Reuse that exact request-scoped snapshot instead of querying models/preferences again.
             const memoryTokens = [...new Set((latestUserText.match(/[\p{L}\p{N}]{2,}/gu) || [])
         .filter((word) => !/^(من|في|على|الى|إلى|عن|ده|دي|هو|هي|انا|أنا|انت|أنت|كان|قال|قالي|ليه|ايه|إيه|ازاي|إزاي|مع|ولا|او|أو)$/u.test(word)))].slice(0, 6);
       const escapedTokens = memoryTokens.map((word) => word.replace(/[,%_()]/g, " "));
+      const interpreterContextPromise = interpreterContextCache.get(userId);
       const [{ data: memoryRow, error: memoryReadError }, { data: models, error }, { data: aiPreference, error: preferenceError }, oldRowsResult, notesResult] = await Promise.all([
         admin.from("nova_owner_profile_memory").select("profile_text").eq("user_id", userId).maybeSingle(),
-        admin.from("nova_api_models").select("id,model_id,api_key_id,created_at").eq("user_id", userId).eq("enabled", true).order("created_at", { ascending: true }).limit(30),
-        admin.from("nova_ai_preferences").select("selected_model_id,routing_mode").eq("user_id", userId).maybeSingle(),
+        interpreterContextPromise
+          ? interpreterContextPromise.then((context) => ({ data: context.ordered, error: null }))
+          : admin.from("nova_api_models").select("id,model_id,api_key_id,created_at").eq("user_id", userId).eq("enabled", true).order("created_at", { ascending: true }).limit(30),
+        interpreterContextPromise
+          ? interpreterContextPromise.then((context) => ({ data: context.preference, error: null }))
+          : admin.from("nova_ai_preferences").select("selected_model_id,routing_mode").eq("user_id", userId).maybeSingle(),
         escapedTokens.length
           ? admin.from("nova_messages").select("conversation_id,role,content,created_at").eq("user_id", userId)
               .or(escapedTokens.map((word) => `content.ilike.%${word}%`).join(","))
@@ -1748,17 +1754,24 @@ Deno.serve(async (req: Request) => {
       }
       messages.splice(1, 0, { role: "system", content: memorySystem });
       if (!models?.length) return json({ error: "مفيش نماذج مفعّلة. أضف مفتاح API وفعّل نموذجًا واحدًا على الأقل." }, 409, origin);
-      const providerIds = [...new Set(models.map((model: any) => model.api_key_id))];
-      const { data: providers, error: providerError } = await admin.from("nova_api_keys")
-        .select("id,label,provider,base_url,secret_id,is_active").eq("user_id", userId).in("id", providerIds);
-      if (providerError) throw providerError;
-      const providerMap = new Map((providers ?? []).map((provider: any) => [provider.id, provider]));
-      // Read each distinct provider secret concurrently; multiple models may share one key.
-      const secretEntries = await Promise.all((providers ?? []).filter((provider: any) => provider.is_active === true).map(async (provider: any) => {
-        const { data: apiKey, error: keyError } = await admin.rpc("nova_read_api_secret", { p_secret_id: provider.secret_id });
-        return [provider.id, !keyError && typeof apiKey === "string" && apiKey ? apiKey : null] as const;
-      }));
-      const secretMap = new Map(secretEntries);
+      const cachedProviderContext = interpreterContextPromise ? await interpreterContextPromise : null;
+      let providerMap: Map<string, any>;
+      let secretMap: Map<string, string | null>;
+      if (cachedProviderContext) {
+        providerMap = cachedProviderContext.providerMap;
+        secretMap = cachedProviderContext.secretMap;
+      } else {
+        const providerIds = [...new Set(models.map((model: any) => model.api_key_id))];
+        const { data: providers, error: providerError } = await admin.from("nova_api_keys")
+          .select("id,label,provider,base_url,secret_id,is_active").eq("user_id", userId).in("id", providerIds);
+        if (providerError) throw providerError;
+        providerMap = new Map((providers ?? []).map((provider: any) => [provider.id, provider]));
+        const secretEntries = await Promise.all((providers ?? []).filter((provider: any) => provider.is_active === true).map(async (provider: any) => {
+          const { data: apiKey, error: keyError } = await admin.rpc("nova_read_api_secret", { p_secret_id: provider.secret_id });
+          return [provider.id, !keyError && typeof apiKey === "string" && apiKey ? apiKey : null] as const;
+        }));
+        secretMap = new Map(secretEntries);
+      }
       const failures: string[] = [];
       const usableModels = orderedModels.map((model: any) => {
         const provider = providerMap.get(model.api_key_id), apiKey = secretMap.get(model.api_key_id);
