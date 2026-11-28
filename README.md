@@ -11,7 +11,7 @@ NOVA is a private, voice-first digital companion centered on Solina, its only su
 ## Current experience
 - Character-first meeting screen with optional text entry and voice controls.
 - Conversations and individual user/assistant messages are persisted to the owner's Supabase account, with conversation list, reopen and archive search.
-- Historical recall supports semantic keyword matching, relative dates in `Africa/Cairo`, and requested-hour filtering.
+- Historical recall supports keyword/context matching, relative dates in `Africa/Cairo`, and requested-hour filtering. Explicit memory facts use a structured semantic graph.
 - Explicitly saved personal notes are timestamped and categorized as projects, decisions, open tasks, reference numbers or general notes, using the existing personal-items table.
 - Settings include owner display name, AI provider configuration, and one selectable cloud speech provider.
 - Cloud speech supports ElevenLabs, Sonex Labs and TTSForFree through the same authenticated voice engine. TTSForFree uses its asynchronous CreateBy → Status → CDN audio lifecycle; its API key remains server-side in Supabase Vault.
@@ -49,10 +49,10 @@ Open `http://localhost:4173`. This is a static UI preview only: the Edge Functio
 ## Known limitations
 - New user sign-ups still need to be disabled manually in Supabase Auth settings. The NOVA backend already rejects all identities except the owner.
 - Supabase's leaked-password protection is currently disabled; enable it if the project plan exposes the setting.
-- No real provider key is currently stored in NOVA, so live model discovery and AI chat have not been end-to-end tested.
+- Provider-call telemetry confirms some recent direct model requests succeeded, but every configured provider, model-discovery flow, fallback path and real-device conversation still needs dedicated end-to-end testing. TTSForFree specifically requires the owner's API key before its CreateBy → Status → CDN flow can be verified.
 - Browser-based Android/desktop UI testing, microphone behavior and real-provider testing remain outstanding.
 - Long-term memory is intentionally split by purpose: full transcript in `nova_conversations`/`nova_messages`, explicit notes and tasks in `nova_personal_items`, and owner profile context in `nova_owner_profile_memory`. It is not a duplicate memory database.
-- Archive recall is keyword-based rather than vector/embedding search; ambiguous matches are presented as candidates. Full browser/device end-to-end tests and real provider-key tests remain outstanding.
+- Archive recall is bounded keyword/context matching rather than vector/embedding search; ambiguous matches are presented as candidates. Full browser/device end-to-end tests and provider-specific fallback tests remain outstanding.
 - The 3D robot is a procedural prototype, not the final authored/licensed character.
 - Provider-key deletion/rotation and Vault cleanup are not implemented yet.
 
