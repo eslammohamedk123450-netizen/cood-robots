@@ -127,7 +127,7 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-stability-v8/, "The web bundle must use a fresh cache key after the stability release");
+assert.match(html, /app\.js\?v=solina-stability-v9/, "The web bundle must use a fresh cache key after the stability release");
 assert.match(androidMain, /live-clock-prayer-fix-v14/, "Android WebView must request the latest web bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
@@ -146,6 +146,11 @@ assert.match(edge, /10 دقائق/, "Six failed PIN attempts must trigger a ten-
 assert.match(edge, /nova_owner_sessions/, "PIN login must issue a server-validated session");
 assert.match(edge, /action === "tts"/, "Server must expose authenticated neural TTS");
 assert.match(edge, /requestSonexSpeech/, "Speech must use Sonex Labs through the Supabase Edge Function");
+assert.match(edge, /requestTtsForFreeSpeech/, "Speech must support TTSForFree through the existing server-side voice engine");
+assert.match(edge, /api\.ttsforfree\.com\/api\/TTS\/CreateBy/, "TTSForFree jobs must be created server-side");
+assert.match(edge, /api\.ttsforfree\.com\/api\/TTS\/Status\//, "TTSForFree asynchronous jobs must be polled before fetching audio");
+assert.match(edge, /api\.ttsforfree\.com\/api\/Common\/GetListVoice/, "TTSForFree voices must be loaded and verified server-side");
+assert.match(edge, /ttsforfree/, "TTSForFree must be an allowed speech provider");
 assert.match(edge, /api\.sonexlabs\.com\/v1\/speech/, "Sonex speech must be requested server-side");
 assert.match(edge, /api\.sonexlabs\.com\/v1\/voices/, "Sonex voice list must be loaded server-side");
 assert.match(edge, /action === "tts_gemini"/, "Server must expose Gemini AI Studio TTS");
