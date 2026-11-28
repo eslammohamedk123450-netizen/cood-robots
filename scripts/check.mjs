@@ -3,9 +3,27 @@ import assert from "node:assert/strict";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isExplicitMemoryRecall, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { classifyConversationTurn } from "../conversation-context.js";
+import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { requiresMultiAgentWork } from "../supabase/functions/nova-ai/routing-policy.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
 
+
+const normalizedChatFixture = prepareConversationRequestMessages([
+  { role: "system", content: "الشخصية الأساسية" },
+  { role: "system", content: "توجيه متابعة" },
+  { role: "user", content: "سؤال قديم" },
+  { role: "assistant", content: "رد قديم" },
+  { role: "system", content: "سياق أرشيف" },
+  { role: "system", content: "بدائل الصوت" },
+  { role: "user", content: "السؤال الحالي" },
+]);
+assert.equal(normalizedChatFixture.length, 4, "Supplemental system prompts must merge instead of exceeding the chat message limit");
+assert.equal(normalizedChatFixture[0].role, "system", "The chat request must start with one system message");
+assert.equal(normalizedChatFixture.filter((item) => item.role === "system").length, 1, "The chat API must receive exactly one system message");
+assert.match(normalizedChatFixture[0].content, /توجيه متابعة[\\s\\S]*سياق أرشيف[\\s\\S]*بدائل الصوت/, "All supplemental guidance must survive system-message merging");
+assert.equal(normalizedChatFixture.at(-1).role, "user", "The current user turn must remain the final chat message");
+assert.equal(prepareConversationRequestMessages([{ role: "system", content: "base" }, { role: "user", content: "question" }, { role: "assistant", content: "not final user" }]), null, "Invalid message ordering must be rejected before sending");
+assert.equal(prepareConversationRequestMessages([{ role: "user", content: "missing system" }]), null, "A request without a system prompt must be rejected");
 
 const graphFixture = buildMemoryGraph("المشروع ألف ميزانيته 5000 جنيه وموعده الخميس، والمشروع باء ميزانيته 7000 جنيه.", {
   summary: "مشروعان لكل منهما ميزانية وموعد مختلف",
@@ -61,6 +79,7 @@ assert.equal(buildMemoryGraph("نص أصلي", null).extraction_status, "pending
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("../index.html");
 const app = read("../app.js");
+const conversationRequest = read("../conversation-request.js");
 const pin = read("../pin.js");
 const edge = read("../supabase/functions/nova-ai/index.ts");
 const routing = read("../supabase/functions/nova-ai/routing-policy.js");
