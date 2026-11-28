@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { validateConversationIntent } from "./conversation-intent.js";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText } from "./memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText, parseExplicitMemorySave } from "./memory-utils.js";
 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
@@ -1321,23 +1321,38 @@ Deno.serve(async (req: Request) => {
         .gte("updated_at", new Date(Date.now() - 10 * 60 * 1000).toISOString()).limit(3);
       if (pendingReadError) throw pendingReadError;
       traceChatPhase("pending_confirmation_read", pendingReadStartedAt);
-      let intentPlan: any = null;
+      // Explicit save requests are a deterministic, safe write action. Do not let an
+      // unavailable/misclassifying intent model turn "save this" into ordinary chat.
+      const explicitSavePayload = parseExplicitMemorySave(latestUserText);
+      let intentPlan: any = explicitSavePayload
+        ? validateConversationIntent({
+            intent: "save_memory",
+            confidence: 1,
+            memory_content: explicitSavePayload,
+            conversation_relation: "follow_up",
+            recall_scope: "none",
+          }, latestUserText, Boolean(pendingRows?.length))
+        : null;
       const intentStartedAt = performance.now();
-      try {
-        const recentDialogue = messages.filter((item) => item.role === "user" || item.role === "assistant").slice(-8)
-          .map((item) => ({ role: item.role, content: String(item.content || "").slice(-1600) }));
-        const proposedIntent = await runMemoryInterpreter(admin, userId, CONVERSATION_INTENT_INSTRUCTION, {
-          recent_dialogue: recentDialogue,
-          latest_user_turn: latestUserText,
-          pending_confirmation: pendingRows?.length === 1 ? {
-            action: pendingRows[0].metadata?.pending_action,
-            item_type: pendingRows[0].item_type,
-            title: String(pendingRows[0].title || "").slice(0, 180),
-          } : null,
-        }, req.signal, 1, interpreterContextCache);
-        intentPlan = validateConversationIntent(proposedIntent, latestUserText, Boolean(pendingRows?.length));
-      } catch (intentError) {
-        console.warn("NOVA_CONVERSATION_INTENT_UNAVAILABLE", String(intentError).slice(0, 180));
+      if (!explicitSavePayload) {
+        try {
+          const recentDialogue = messages.filter((item) => item.role === "user" || item.role === "assistant").slice(-8)
+            .map((item) => ({ role: item.role, content: String(item.content || "").slice(-1600) }));
+          const proposedIntent = await runMemoryInterpreter(admin, userId, CONVERSATION_INTENT_INSTRUCTION, {
+            recent_dialogue: recentDialogue,
+            latest_user_turn: latestUserText,
+            pending_confirmation: pendingRows?.length === 1 ? {
+              action: pendingRows[0].metadata?.pending_action,
+              item_type: pendingRows[0].item_type,
+              title: String(pendingRows[0].title || "").slice(0, 180),
+            } : null,
+          }, req.signal, 1, interpreterContextCache);
+          intentPlan = validateConversationIntent(proposedIntent, latestUserText, Boolean(pendingRows?.length));
+        } catch (intentError) {
+          console.warn("NOVA_CONVERSATION_INTENT_UNAVAILABLE", String(intentError).slice(0, 180));
+        }
+      } else {
+        console.info("NOVA_EXPLICIT_MEMORY_SAVE_DETECTED", JSON.stringify({ payload_chars: explicitSavePayload.length }));
       }
       traceChatPhase("intent_interpretation", intentStartedAt);
       const affirmative = intentPlan?.intent === "confirm_pending";
