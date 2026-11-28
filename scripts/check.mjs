@@ -701,7 +701,8 @@ assert.match(edge, /"decision".*"task".*"reference"/s, "Decisions, open tasks an
 assert.match(edge, /memoryGraphMetadata/, "Explicit memory metadata must persist source and semantic graph provenance");
 assert.match(edge, /memory_graph: memoryGraph/, "Memory category and semantic graph must be persisted with the original note");
 assert.match(edge, /if \(itemType === "note" && typeof metadata\.memory_kind !== "string"\)/, "Manually saved notebook entries must receive the same category organization");
-assert.match(edge, /COMBINED_MEMORY_CORRECTION_REQUIRES_FACT_RESOLUTION/, "A fallback correction must never overwrite a multi-fact note when the exact fact is unresolved");
+assert.match(edge, /resolveMemoryFactIndex\(facts, semanticCorrection\)/, "AI correction must resolve the exact fact before updating a multi-fact note");
+assert.match(edge, /selectedCorrectionIds\.length !== 1/, "AI correction must stop and ask when it cannot resolve exactly one target memory");
 assert.match(edge, /ordered\.slice\(0, Math\.max\(1, Math\.min\(2, maxAttempts\)\)\)/, "Memory interpretation must support one fast preferred-model attempt and a bounded fallback");
 assert.match(edge, /AbortSignal\.timeout\(12000\)/, "Memory interpretation attempts must have a bounded latency budget");
 
