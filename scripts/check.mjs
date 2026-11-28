@@ -695,14 +695,14 @@ assert.match(edge, /explicit_save: true/, "Explicitly saved memories must be tag
 assert.match(edge, /asksRecall/, "Memory recall phrases must be detected");
 assert.match(edge, /recalled_notes/, "Recall must report a deterministic note result");
 assert.match(edge, /nova_personal_items/, "Saved memories must use the existing unified personal-items table, not another storage system");
-assert.match(edge, /classifyMemoryKind\(saveNotePayload\)/, "Explicit memories must be categorized by the shared tested helper");
+assert.match(edge, /const memoryKind = memoryGraph\.memory_kind/, "Newly saved memories must use the AI-classified semantic category");
 assert.match(memoryUtils, /return "project"/, "Project facts must have a stable memory category");
 assert.match(edge, /"decision".*"task".*"reference"/s, "Decisions, open tasks and reference numbers must have stable memory categories");
 assert.match(edge, /memoryGraphMetadata/, "Explicit memory metadata must persist source and semantic graph provenance");
 assert.match(edge, /memory_graph: memoryGraph/, "Memory category and semantic graph must be persisted with the original note");
 assert.match(edge, /if \(itemType === "note" && typeof metadata\.memory_kind !== "string"\)/, "Manually saved notebook entries must receive the same category organization");
 assert.match(edge, /COMBINED_MEMORY_CORRECTION_REQUIRES_FACT_RESOLUTION/, "A fallback correction must never overwrite a multi-fact note when the exact fact is unresolved");
-assert.match(edge, /ordered\.slice\(0, 2\)/, "Memory interpretation must use the preferred model and at most one fallback");
+assert.match(edge, /ordered\.slice\(0, Math\.max\(1, Math\.min\(2, maxAttempts\)\)\)/, "Memory interpretation must support one fast preferred-model attempt and a bounded fallback");
 assert.match(edge, /AbortSignal\.timeout\(12000\)/, "Memory interpretation attempts must have a bounded latency budget");
 
 assert.ok(edge.includes('timeZone: "Africa/Cairo"'), "Conversation recall must interpret relative dates in the owner's Egypt timezone");
@@ -838,6 +838,7 @@ assert.deepEqual(extractMemoryTokens("احذفي المعلومة التجريب
 
 // Semantic graph labels and fact subjects must be grounded in the original note.
 const groundedGraph = buildMemoryGraph("مشروع النور ميزانيته 5000 جنيه.", {
+  memory_kind: "project",
   entities: [
     { id: "real", name: "مشروع النور", kind: "project" },
     { id: "invented", name: "مشروع القمر", kind: "project" }
@@ -851,6 +852,7 @@ const groundedGraph = buildMemoryGraph("مشروع النور ميزانيته 5
     { from: "مشروع القمر", relation: "له ميزانية", to: "5000 جنيه", evidence: "ميزانيته 5000 جنيه" }
   ]
 });
+assert.equal(groundedGraph.memory_kind, "project", "AI memory categories must be validated and persisted in the semantic graph");
 assert.deepEqual(groundedGraph.entities.map((item) => item.name), ["مشروع النور"]);
 assert.equal(groundedGraph.facts.length, 1);
 assert.equal(groundedGraph.relations.length, 1);
