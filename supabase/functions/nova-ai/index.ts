@@ -235,6 +235,44 @@ async function requestSonexSpeech(apiKey: string, text: string, voiceId: string)
   return { data: encodeBase64Audio(bytes), mimeType: "audio/mpeg", voice: voiceId || "default" };
 }
 
+async function requestTtsForFreeSpeech(apiKey: string, text: string, voiceId: string): Promise<{data:string; mimeType:string; voice:string}> {
+  if (!/^v1:[A-Za-z0-9_-]{12,180}$/.test(voiceId)) throw new Error("اختاري صوتًا صالحًا من TTSForFree أولًا.");
+  const headers = { "X-API-Key": apiKey, Accept: "application/json" };
+  const created = await fetch("https://api.ttsforfree.com/api/TTS/CreateBy", {
+    method: "POST",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({ Texts: text, Voice: voiceId, Pitch: 0 }),
+    signal: AbortSignal.timeout(20000), redirect: "error",
+  });
+  const job = await created.json().catch(() => ({}));
+  if (!created.ok || !job?.Id) throw new Error("TTSForFree لم يقبل طلب الصوت (HTTP " + created.status + ").");
+  let audioUrl = typeof job.Data === "string" && /^https:\/\/cdn\.ttsforfree\.com\//i.test(job.Data) ? job.Data : "";
+  const deadline = Date.now() + 28000;
+  while (!audioUrl && Date.now() < deadline) {
+    const statusResponse = await fetch("https://api.ttsforfree.com/api/TTS/Status/" + encodeURIComponent(String(job.Id)), {
+      headers, signal: AbortSignal.timeout(10000), redirect: "error",
+    });
+    const status = await statusResponse.json().catch(() => ({}));
+    if (!statusResponse.ok) throw new Error("تعذر متابعة توليد الصوت من TTSForFree (HTTP " + statusResponse.status + ").");
+    const state = String(status.Status || "").toUpperCase();
+    if (state === "SUCCESS") {
+      const candidate = typeof status.Data === "string" ? status.Data : "";
+      if (!/^https:\/\/cdn\.ttsforfree\.com\//i.test(candidate)) throw new Error("TTSForFree أنهى المهمة دون رابط صوت صالح.");
+      audioUrl = candidate;
+      break;
+    }
+    if (state === "FAILED" || state === "ERROR" || state === "-100") throw new Error("TTSForFree فشل في توليد الصوت.");
+    await new Promise((resolve) => setTimeout(resolve, 1400));
+  }
+  if (!audioUrl) throw new Error("Tوليد الصوت من TTSForFree استغرق وقتًا أطول من المتوقع؛ جرّبي مرة أخرى لاحقًا.");
+  const audioResponse = await fetch(audioUrl, { signal: AbortSignal.timeout(15000), redirect: "error" });
+  if (!audioResponse.ok) throw new Error("تعذر تنزيل ملف الصوت النهائي من TTSForFree.");
+  const bytes = new Uint8Array(await audioResponse.arrayBuffer());
+  if (bytes.length < 128 || bytes.length > 8 * 1024 * 1024) throw new Error("ملف الصوت من TTSForFree غير صالح أو أكبر من الحد المسموح.");
+  return { data: encodeBase64Audio(bytes), mimeType: "audio/mpeg", voice: voiceId };
+}
+
+
 async function requestAzureSpeech(region: string, apiKey: string, text: string): Promise<{data:string; mimeType:string; voice:string}> {
   const safeRegion = region.trim().toLowerCase();
   if (!/^[a-z0-9-]{2,40}$/.test(safeRegion)) throw new Error("Microsoft Speech region is invalid.");
@@ -861,13 +899,13 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.from("nova_speech_settings")
         .select("region,secret_id,updated_at").eq("user_id", userId).maybeSingle();
       if (error) throw error;
-      const provider = data?.region === "elevenlabs" ? "elevenlabs" : "sonexlabs";
+      const provider = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(data?.region) ? data.region : "sonexlabs";
       return json({ configured: Boolean(data?.secret_id), provider, updated_at: data?.updated_at ?? null }, 200, origin);
     }
 
     if (action === "speech_save") {
       const apiKey = typeof body?.api_key === "string" ? body.api_key.trim() : "";
-      const provider = body?.provider === "elevenlabs" ? "elevenlabs" : body?.provider === "sonexlabs" ? "sonexlabs" : "";
+      const provider = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(body?.provider) ? body.provider : "";
       if (!provider || apiKey.length < 12 || apiKey.length > 4096 || /\s/.test(apiKey)) {
         return json({ error: "مفتاح API غير صالح أو مزود الصوت غير محدد." }, 400, origin);
       }
@@ -882,8 +920,16 @@ Deno.serve(async (req: Request) => {
         }
         const models = await check.json().catch(() => null);
         if (!Array.isArray(models)) return json({ error: "ElevenLabs لم يرجع استجابة تحقق صالحة." }, 422, origin);
-      } else if (!/^vsk_[A-Za-z0-9_-]{8,}$/.test(apiKey)) {
+      } else if (provider === "sonexlabs" && !/^vsk_[A-Za-z0-9_-]{8,}$/.test(apiKey)) {
         return json({ error: "مفتاح Sonex Labs غير صالح. تأكد أنه يبدأ بـ vsk_." }, 400, origin);
+      } else if (provider === "ttsforfree") {
+        const check = await fetch("https://api.ttsforfree.com/api/Common/GetListLanguage", {
+          headers: { "X-API-Key": apiKey, Accept: "application/json" },
+          signal: AbortSignal.timeout(15000), redirect: "error",
+        });
+        if (!check.ok) return json({ error: "فشل التحقق من مفتاح TTSForFree (HTTP " + check.status + ")." }, 422, origin);
+        const languages = await check.json().catch(() => null);
+        if (!languages || (typeof languages !== "object")) return json({ error: "TTSForFree لم يرجع استجابة تحقق صالحة." }, 422, origin);
       }
       const region = provider;
       const { data: previous, error: previousError } = await admin.from("nova_speech_settings")
@@ -893,7 +939,7 @@ Deno.serve(async (req: Request) => {
         return json({ error: "تعذر قراءة إعداد الصوت السابق: " + String(previousError.message || "database error").slice(0, 180) }, 500, origin);
       }
       const { data: secretId, error: secretError } = await admin.rpc("nova_store_api_secret", {
-        p_name: "NOVA " + (provider === "elevenlabs" ? "ElevenLabs" : "Sonex Labs") + " Speech Voice",
+        p_name: "NOVA " + (provider === "elevenlabs" ? "ElevenLabs" : provider === "ttsforfree" ? "TTSForFree" : "Sonex Labs") + " Speech Voice",
         p_secret: apiKey,
       });
       if (secretError || !secretId) {
@@ -1029,6 +1075,21 @@ Deno.serve(async (req: Request) => {
           languages: [], type: cleanString(v?.category, 30),
         })).filter((v: any) => v.id) }, 200, origin);
       }
+      if (settings.region === "ttsforfree") {
+        const response = await fetch("https://api.ttsforfree.com/api/Common/GetListVoice?lang=ar&type=singlevoice", {
+          headers: { "X-API-Key": apiKey, Accept: "application/json" },
+          signal: AbortSignal.timeout(20000), redirect: "error",
+        });
+        if (!response.ok) throw new Error("تعذر جلب أصوات TTSForFree (HTTP " + response.status + ").");
+        const payload = await response.json();
+        const rows = Array.isArray(payload) ? payload : Array.isArray(payload?.Data) ? payload.Data : Array.isArray(payload?.Data?.Voices) ? payload.Data.Voices : Array.isArray(payload?.Voices) ? payload.Voices : [];
+        return json({ provider: "ttsforfree", voices: rows.filter((v: any) => String(v?.Gender ?? v?.gender ?? "").toLowerCase() === "female").slice(0, 300).map((v: any) => ({
+          id: cleanString(v?.Voice ?? v?.VoiceName ?? v?.voice ?? v?.VoiceShortName, 180),
+          name: cleanString(v?.Name ?? v?.DisplayName ?? v?.name ?? v?.VoiceName, 100),
+          gender: cleanString(v?.Gender ?? v?.gender, 20).toLowerCase(),
+          language: cleanString(v?.Language ?? v?.language ?? "العربية", 60), languages: ["ar"], type: "singlevoice",
+        })).filter((v: any) => /^v1:[A-Za-z0-9_-]{12,180}$/.test(v.id)) }, 200, origin);
+      }
       const response = await fetch("https://api.sonexlabs.com/v1/voices", {
         headers: { Authorization: "Bearer " + apiKey, Accept: "application/json" },
         signal: AbortSignal.timeout(20000), redirect: "error",
@@ -1055,11 +1116,18 @@ Deno.serve(async (req: Request) => {
       if (!settings?.secret_id) return json({ error: "احفظ مفتاح مزود الصوت من إعدادات الصوت أولًا." }, 409, origin);
       const { data: apiKey, error: keyError } = await admin.rpc("nova_read_api_secret", { p_secret_id: settings.secret_id });
       if (keyError || typeof apiKey !== "string" || !apiKey) throw new Error("Speech provider credential unavailable");
-      if (!voiceId || !/^[A-Za-z0-9_-]{8,100}$/.test(voiceId)) return json({ error: "اختاري صوت سولينا النسائي من القائمة أولًا." }, 400, origin);
+      const validVoiceId = settings.region === "ttsforfree" ? /^v1:[A-Za-z0-9_-]{12,180}$/.test(voiceId) : /^[A-Za-z0-9_-]{8,100}$/.test(voiceId);
+      if (!voiceId || !validVoiceId) return json({ error: "اختاري صوت سولينا النسائي من القائمة أولًا." }, 400, origin);
       const voiceVerificationKey = [userId, settings.region, voiceId].join(":");
       const cachedVerificationUntil = speechVoiceVerificationCache.get(voiceVerificationKey) || 0;
       let isVerifiedFemale = cachedVerificationUntil > Date.now();
-      if (!isVerifiedFemale && settings.region === "elevenlabs") {
+      if (!isVerifiedFemale && settings.region === "ttsforfree") {
+        const voicesResponse = await fetch("https://api.ttsforfree.com/api/Common/GetListVoice?lang=ar&type=singlevoice", { headers: { "X-API-Key": apiKey, Accept: "application/json" }, signal: AbortSignal.timeout(20000), redirect: "error" });
+        if (!voicesResponse.ok) throw new Error("تعذر التحقق من الصوت النسائي المحدد.");
+        const voicePayload = await voicesResponse.json();
+        const voiceRows = Array.isArray(voicePayload) ? voicePayload : Array.isArray(voicePayload?.Data) ? voicePayload.Data : Array.isArray(voicePayload?.Data?.Voices) ? voicePayload.Data.Voices : Array.isArray(voicePayload?.Voices) ? voicePayload.Voices : [];
+        isVerifiedFemale = voiceRows.some((voice: any) => (voice?.Voice ?? voice?.VoiceName ?? voice?.voice ?? voice?.VoiceShortName) === voiceId && String(voice?.Gender ?? voice?.gender || "").toLowerCase() === "female");
+      } else if (!isVerifiedFemale && settings.region === "elevenlabs") {
         const voicesResponse = await fetch("https://api.elevenlabs.io/v1/voices", { headers: { "xi-api-key": apiKey, Accept: "application/json" }, signal: AbortSignal.timeout(20000), redirect: "error" });
         if (!voicesResponse.ok) throw new Error("تعذر التحقق من الصوت النسائي المحدد.");
         const voicePayload = await voicesResponse.json();
@@ -1075,7 +1143,9 @@ Deno.serve(async (req: Request) => {
       speechVoiceVerificationCache.set(voiceVerificationKey, Date.now() + SPEECH_VOICE_VERIFICATION_TTL_MS);
       const audio = settings.region === "elevenlabs"
         ? await requestElevenLabsSpeech(apiKey, text, voiceId)
-        : await requestSonexSpeech(apiKey, text, voiceId);
+        : settings.region === "ttsforfree"
+          ? await requestTtsForFreeSpeech(apiKey, text, voiceId)
+          : await requestSonexSpeech(apiKey, text, voiceId);
       return json({ audio: audio.data, mime_type: audio.mimeType, voice: audio.voice, engine: settings.region }, 200, origin);
     }
 
