@@ -1617,7 +1617,6 @@ Deno.serve(async (req: Request) => {
         };
         const matchedNotes = notes.filter((note: any) => {
           if (!requestedPeriodFilter(note)) return false;
-          const haystack = normalizeMemoryText(String(note.title || "") + " " + String(note.content || ""));
           if (requestedNoteDate) {
             const noteDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Cairo", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(note.created_at));
             if (noteDate !== requestedNoteDate) return false;
@@ -1633,60 +1632,16 @@ Deno.serve(async (req: Request) => {
             if (am ? noteHour !== targetHour % 12 : pm ? noteHour !== targetHour % 12 + 12 : noteHour !== targetHour && noteHour % 12 !== targetHour % 12) return false;
             if (targetMinute !== null && noteMinute !== targetMinute) return false;
           }
-          return memoryWords.length ? memoryWords.every((word) => haystack.includes(normalizeMemoryText(word))) : true;
-        }).slice(0, 8);
-        const genericKeywordRecall = /(?:فاكر(?:ة|ه|اه)?|تفتكر(?:ي|ه)?)\s+(?:ال)?(?:كلمة|كلمه)(?=\s|$)/u.test(normalizeMemoryText(latestUserText));
-        const correctionHistoryRecall = isCorrectionHistoryRecall(latestUserText);
-        const numberRecall = /(?:رقم|الرقم)/u.test(normalizeMemoryText(latestUserText));
-        const wordRecall = isWordMemoryRecall(latestUserText);
-        const allReferences = uniqueReferenceNotes(notes.filter((note: any) =>
-          note.metadata?.memory_kind === "reference" || classifyMemoryKind(String(note.content || note.title)) === "reference"
-        ));
-        const correctedReferences = uniqueReferenceNotes(allReferences.filter((note: any) =>
-          Array.isArray(note.metadata?.correction_history) && note.metadata.correction_history.length > 0
-        ));
+          return true;
+        });
+        const correctionHistoryRecall = intentPlan?.recall_scope === "correction_history";
         const correctedMemories = notes.filter((note: any) =>
           Array.isArray(note.metadata?.correction_history) && note.metadata.correction_history.length > 0
         );
-        const correctionQuery = normalizeMemoryText(latestUserText);
-        const correctedMemoriesForQuery = correctedMemories.map((note: any) => {
-          const history = Array.isArray(note.metadata?.correction_history) ? note.metadata.correction_history : [];
-          const matchedHistory = history.filter((change: any) => {
-            const subjectTokens = extractMemoryTokens(String(change.subject || ""));
-            const overlaps = subjectTokens.filter((token) => correctionQuery.includes(normalizeMemoryText(token)));
-            // If the user names part of a subject, require the full subject to match.
-            // If no subject is named, keep candidates for general old/new-value recall.
-            return overlaps.length === 0 || overlaps.length === subjectTokens.length;
-          });
-          return matchedHistory.length
-            ? { ...note, metadata: { ...(note.metadata || {}), correction_history: matchedHistory } }
-            : null;
-        }).filter(Boolean);
-        const keywordNotes = notes.filter((note: any) => {
-          const value = normalizeMemoryText(String(note.content || note.title || ""));
-          return /(?:^|\s)(?:كلمة|الكلمه|كلمه)(?=\s|$)/u.test(value);
-        });
-        const wordNotes = notes.filter((note: any) =>
-          note.metadata?.memory_kind === "word" || /(?:^|\s)(?:الكلمة|كلمة|الكلمه|كلمه)(?:\s|$)/u.test(normalizeMemoryText(String(note.content || note.title || "")))
-        );
-        const matchingWordNotes = memoryWords.length
-          ? wordNotes.filter((note: any) => {
-              const haystack = normalizeMemoryText(String(note.title || "") + " " + String(note.content || ""));
-              return memoryWords.every((word) => haystack.includes(normalizeMemoryText(word)));
-            })
-          : wordNotes;
-        let recallPool = correctionHistoryRecall
-          ? []
-          : asksToday || asksYesterday || asksThisWeek ? notes.filter(requestedPeriodFilter)
-          : numberRecall ? (correctedReferences.length
-            ? correctedReferences
-            : matchedNotes.some((note: any) => note.metadata?.memory_kind === "reference" || classifyMemoryKind(String(note.content || note.title)) === "reference")
-              ? uniqueReferenceNotes(matchedNotes.filter((note: any) => note.metadata?.memory_kind === "reference" || classifyMemoryKind(String(note.content || note.title)) === "reference"))
-              : allReferences)
-          : wordRecall ? matchingWordNotes
-          : matchedNotes.length ? matchedNotes
-          : memoryWords.length ? []
-          : notes.slice(0, 8);
+        const correctedMemoriesForQuery = correctedMemories;
+        // Semantic retrieval chooses the relevant records. Exact date filtering
+        // remains deterministic because it is a calendar constraint, not intent detection.
+        let recallPool = asksToday || asksYesterday || asksThisWeek ? matchedNotes : [];
         // Model-backed semantic ranking resolves paraphrases and property/value references.
         // Deterministic date and correction-history queries retain their stricter existing filters.
         if (!asksToday && !asksYesterday && !asksThisWeek && notes.length) {
