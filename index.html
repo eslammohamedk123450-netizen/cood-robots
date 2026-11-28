@@ -143,23 +143,24 @@
       </section>
 <section class="settings-section">
         <h3>محرك الصوت السحابي</h3>
-        <p class="security-note">هذه الإعدادات خاصة بمزودي ElevenLabs وSonex Labs. لا تظهر هنا إلا الأصوات النسائية التي يؤكد المزود نوعها.</p>
+        <p class="security-note">اختاري مزودًا واحدًا. تُحمّل الأصوات العربية النسائية المتاحة من المزود، وتُحفظ مفاتيح API في Supabase Vault ولا تظهر في المتصفح.</p>
         <label class="field-label">مزود تحويل النص إلى صوت
           <select id="speechProvider" class="provider-select" dir="ltr">
             <option value="elevenlabs" selected>ElevenLabs</option>
             <option value="sonexlabs">Sonex Labs</option>
+            <option value="ttsforfree">TTSForFree</option>
           </select>
         </label>
         <label class="field-label">مفتاح API
-          <input id="speechApiKey" type="password" maxlength="4096" autocomplete="new-password" placeholder="الصق مفتاح ElevenLabs هنا" dir="ltr">
+          <input id="speechApiKey" type="password" maxlength="4096" autocomplete="new-password" placeholder="الصق مفتاح مزود الصوت هنا" dir="ltr">
         </label>
         <button type="button" class="save-button enabled-button" id="saveSpeechSettings">اختبار المفتاح وحفظه بأمان</button>
         <label class="field-label">صوت سولينا (نسائي)
           <select id="speechFemaleVoice" dir="rtl"><option value="">احفظ المفتاح وحمّل الأصوات أولًا</option></select>
         </label>
         <button type="button" class="save-button" id="reloadSpeechVoices">تحديث قائمة الأصوات</button>
-        <p class="settings-feedback" id="speechFeedback" role="status">لم يتم إعداد مفتاح Sonex Labs بعد.</p>
-                <p class="security-note">اختيار الصوت يُحفظ على الجهاز. في ElevenLabs اختار صوتًا يدعم العربية أو متعدد اللغات، وجرّب الصوت قبل الاعتماد عليه.</p>
+        <p class="settings-feedback" id="speechFeedback" role="status">لم يتم إعداد مفتاح مزود الصوت بعد.</p>
+                <p class="security-note">اختيار الصوت يُحفظ على الجهاز. اختاري صوتًا عربيًا مناسبًا وجرّبيه قبل الاعتماد عليه. TTSForFree يستخدم مهمة توليد غير متزامنة وقد يستغرق وقتًا أطول من المزودات الفورية.</p>
       </section></section>
 <section class="settings-page" data-settings-page="ai" hidden><div class="settings-page-intro"><span class="settings-page-kicker">SOLINA CONTROL CENTER</span><h3>مركز الذكاء الاصطناعي</h3><p>إدارة مزودي الذكاء الاصطناعي ومفاتيحهم ونماذجهم.</p></div><section class="settings-section">
         <h3>مفاتيح مزودي الذكاء الاصطناعي</h3>
