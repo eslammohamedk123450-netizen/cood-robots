@@ -13,7 +13,8 @@ NOVA is a private, voice-first digital companion centered on Solina, its only su
 - Conversations and individual user/assistant messages are persisted to the owner's Supabase account, with conversation list, reopen and archive search.
 - Historical recall supports semantic keyword matching, relative dates in `Africa/Cairo`, and requested-hour filtering.
 - Explicitly saved personal notes are timestamped and categorized as projects, decisions, open tasks, reference numbers or general notes, using the existing personal-items table.
-- Settings include persona selection, owner display name and AI provider configuration.
+- Settings include owner display name, AI provider configuration, and one selectable cloud speech provider.
+- Cloud speech supports ElevenLabs, Sonex Labs and TTSForFree through the same authenticated voice engine. TTSForFree uses its asynchronous CreateBy → Status → CDN audio lifecycle; its API key remains server-side in Supabase Vault.
 - Solina's animated audio orb and live speech-reactive waveform are the active character presentation; no separate 3D mannequin renderer is part of the current app.
 - Camera, face recognition, guest management and device-control demos are excluded from V1.
 
@@ -25,7 +26,8 @@ NOVA is a private, voice-first digital companion centered on Solina, its only su
 - The repository is public, so source code is visible. The public Supabase publishable key is intentionally client-side; service-role and provider API secrets are not.
 
 ## Supabase and AI providers
-- Provider API keys are sent over HTTPS to the authenticated Edge Function and stored in Supabase Vault, never in browser storage or Git.
+- AI and speech provider API keys are sent over HTTPS to the authenticated Edge Function and stored in Supabase Vault, never in browser storage or Git.
+- TTSForFree API reference: https://ttsforfree.com/en/docs/ (API key: https://ttsforfree.com/en/profile/). Free-tier use is subject to the provider's quotas and personal-use terms.
 - Supported presets: Gemini, OpenRouter, OpenAI, Anthropic and custom OpenAI-compatible endpoints.
 - Official provider presets are restricted to their official API hostnames.
 - Custom endpoints accept a user-supplied HTTPS host. Only use a domain you trust; the API key is sent to that host.
