@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isExplicitMemoryRecall, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
-import { classifyConversationTurn } from "../conversation-context.js";
+import { classifyConversationTurn, isExplicitTopicSwitch } from "../conversation-context.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { requiresMultiAgentWork } from "../supabase/functions/nova-ai/routing-policy.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
@@ -765,6 +765,10 @@ assert.equal(isCorrectionHistoryRecall("فاكره الرقم اللي انا ق
 assert.equal(isCorrectionHistoryRecall("فاكره الرقم اللي قلت لك صححيه"), true, "Shortened spoken correction recall must target correction history");
 assert.equal(isExplicitMemoryRecall("هات الرقم اللي حفظته"), true, "Direct requests to retrieve a saved number must be recognized");
 assert.equal(isExplicitMemoryRecall("هات كل المعلومات اللي عندك فيها كلمة بطيخ"), true, "General requests to list all saved information by context must enter semantic recall");
+assert.equal(isConversationHistoryRecall("فاكره كنا بنتكلم عن ايه في موضوع اللاب توب"), true, "Conversation-history recall must be distinguished from saved-note recall");
+assert.equal(isExplicitMemoryRecall("فاكره كنا بنتكلم عن ايه في موضوع اللاب توب"), false, "Recent conversation recall must not be hijacked by saved-note recall");
+assert.equal(isMemoryCorrectionIntent("خلينا نغير الموضوع ونحكي نكتة"), false, "نغير in a topic switch must never trigger memory correction");
+assert.equal(isMemoryCorrectionIntent("غيري رقم الحساب وخليه 123456"), true, "A direct imperative memory correction must still be recognized");
 assert.equal(isExplicitMemoryRecall("تفتكري إيه رأيك في الفيلم؟"), false, "Ordinary conversational questions must not trigger memory recall");
 assert.deepEqual(extractMemoryTokens("الساعة ٨ مساء"), [], "Clock-only questions must not trigger personal-note searches");
 assert.deepEqual(extractMemoryTokens("فاكرة الرقم ١٢٣؟"), ["123"], "Arabic digits must normalize for exact reference matching");
@@ -794,7 +798,9 @@ assert.match(edge, /targetMinute !== null && noteMinute !== targetMinute/, "Memo
 
 assert.ok(memoryUtils.includes("خلي(?:كي|ك)") && memoryUtils.includes("\\s+"), "Explicit remember phrase matcher must include the Arabic trigger and whitespace token");
 assert.match(edge, /ملاحظات المستخدم الشخصية المحفوظة/, "Saved notes must be injected into the model context when relevant");
-assert.match(edge, /const asksRecall = isExplicitMemoryRecall\(latestUserText\);\s*const saveNotePayload = asksRecall \? null : parseExplicitMemorySave\(latestUserText\);/, "Recall classification must run before saving so embedded save wording cannot create a new note");
+assert.match(edge, /const asksRecall = isExplicitMemoryRecall\(latestUserText\) && !isConversationHistoryRecall\(latestUserText\);\s*const saveNotePayload = asksRecall \? null : parseExplicitMemorySave\(latestUserText\);/, "Conversation-history recall must bypass saved-note recall");
+assert.match(edge, /isMemoryCorrectionIntent\(latestUserText\)/, "Correction intent must use word-bounded imperative matching");
+assert.match(edge, /if \(isExplicitTopicSwitch\(latestUserText\) && pendingRows\?\.length\)/, "A topic switch must clear pending destructive confirmations without deleting the item");
 assert.match(edge, /if \(asksRecall\)/, "Personal note retrieval should be deterministic and recall-aware");
 assert.match(edge, /correctionHistoryRecall[\s\S]{0,500}correction_history/, "Recall must search corrected-number history");
 assert.match(edge, /seenRecallValues/, "Vague number recall must deduplicate repeated saved values");
@@ -851,6 +857,9 @@ assert.equal(edge.includes("\\\\s"), false, "Edge regexes must not contain doubl
 assert.equal(classifyConversationTurn("طيب كملي", [{ role: "user", content: "احكيلي عن الموضوع" }]), "follow_up", "A short Arabic follow-up with a normal space must continue the current topic");
 assert.equal(classifyConversationTurn("رقم 2", [{ role: "user", content: "اختاري موعدًا" }]), "new_topic", "A numbered selection is not automatically a conversational follow-up");
 assert.equal(classifyConversationTurn("موضوع تاني عن السفر", [{ role: "user", content: "احكيلي عن الدراسة" }]), "topic_change", "Explicit topic changes must isolate the new subject");
+assert.equal(isExplicitTopicSwitch("خلينا نغير الموضوع ونحكي نكتة"), true, "Natural Egyptian topic changes must be recognized");
+assert.equal(classifyConversationTurn("خلينا نغير الموضوع ونحكي نكتة", [{ role: "user", content: "فاكر اللابتوب؟" }]), "topic_change", "A new joke request must not inherit the laptop topic");
+assert.equal(isExplicitTopicSwitch("احكيلي نكتة"), false, "A standalone joke request is a new request, not an explicit switch phrase");
 assert.equal(classifyConversationTurn("وده معناه إيه؟", [{ role: "user", content: "اشرحلي النتيجة" }]), "follow_up", "Pronoun-based follow-ups must retain nearby context");
 assert.match(app, /turnMode === "topic_change"/, "Explicit topic changes must suppress unrelated earlier context");
 assert.match(app, /turnMode === "follow_up"/, "Short follow-ups must resolve against nearby messages without archive searches");
