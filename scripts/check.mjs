@@ -816,7 +816,7 @@ assert.match(edge, /intentPlan\?\.intent === "recall_memory"/, "Memory recall ro
 assert.match(edge, /intentPlan\?\.intent === "save_memory"/, "Memory save routing must be controlled by AI intent");
 assert.match(edge, /intentPlan\?\.conversation_relation === "topic_change"/, "Pending actions must be abandoned using AI topic understanding");
 assert.match(edge, /intentPlan\?\.intent === "archive_item"/, "Archive routing must be controlled by AI intent");
-assert.doesNotMatch(edge, /const reminderIntent = \/|const deleteIntent = \/, "Memory action routing must not depend on hardcoded Arabic trigger lists");
+assert.ok(!edge.includes("const reminderIntent = /") && !edge.includes("const deleteIntent = /"), "Memory action routing must not depend on hardcoded Arabic trigger lists");
 assert.match(edge, /CONVERSATION_INTENT_INSTRUCTION/, "The backend must include the semantic intent planning prompt");
 assert.match(edge, /if \(asksRecall\)/, "Personal note retrieval should be deterministic and recall-aware");
 assert.match(edge, /correctionHistoryRecall[\s\S]{0,500}correction_history/, "Recall must search corrected-number history");
