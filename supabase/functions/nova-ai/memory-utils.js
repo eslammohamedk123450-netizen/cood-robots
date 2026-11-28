@@ -103,6 +103,11 @@ function startsWithExplicitMemorySave(value) {
   return /^(?:خلي(?:كي|ك)\s+(?:فاكر(?:ة|ه|اه)?|في\s+بالك)(?:\s+عندك)?|احفظ(?:ي)?(?![\p{L}\p{N}_])|سجل(?:ي)?(?![\p{L}\p{N}_])|افتكر(?:ي)?\s+(?:ان|بأن|عندك))(?:\s|$)/u.test(text);
 }
 
+export function isMemoryTopicSwitch(value) {
+  const text = normalizeMemoryText(value);
+  return /(?:موضوع تاني|موضوع جديد|سؤال تاني|حاجة تانية|حاجه تانيه|بعيدا عن|سيبك من|خلينا نتكلم عن|نغير الموضوع|نغير الجو|نفتح موضوع جديد|نتكلم في موضوع تاني|على فكره سؤال|بالمناسبه سؤال)/u.test(text);
+}
+
 export function isConversationHistoryRecall(value) {
   const text = normalizeMemoryText(value);
   return /(?:فاكر(?:ة|ه|اه)?|تفتكر(?:ي|ه)?)\s+(?:احنا\s+)?كنا\s+(?:بنتكلم|اتكلمنا|نتكلم)|(?:كنا|احنا)\s+بنتكلم\s+(?:عن|في)|(?:الموضوع|الحوار)\s+(?:اللي\s+)?كنا\s+بنتكلم/u.test(text);
