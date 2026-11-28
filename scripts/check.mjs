@@ -791,7 +791,7 @@ assert.deepEqual(extractMemoryTokens("سولينا فاكره الرقم الل�
 assert.equal(normalizeMemoryText("إسلام ١٢٣"), "اسلام 123", "Arabic spelling and digit normalization must be stable");
 assert.match(edge, /duplicateReadError/, "Repeated explicit memory saves must be deduplicated");
 assert.match(edge, /correction_history/, "Memory corrections must preserve a short history of replaced values");
-assert.match(edge, /المعلومه\|ملاحظة/, "Delete intent must recognize Egyptian spoken spelling of المعلومة");
+assert.match(edge, /intentPlan\?\.intent === "archive_item"/, "AI semantic intent must route archive requests without fixed Arabic trigger phrases");
 assert.match(edge, /uniqueReferenceNotes/, "Reference recall and correction must deduplicate repeated voice-recognition copies");
 assert.ok(edge.includes('const signature = "text:" + normalizeMemoryText(content)'), "Memory deduplication must compare the complete note, not a shared numeric value");
 assert.ok(edge.includes("const previousSignature = normalizeMemoryText(previousContent)"), "Correction cleanup must not supersede a different subject that happens to share the old number");
