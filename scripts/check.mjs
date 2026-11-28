@@ -545,6 +545,18 @@ assert.equal(parseTaskCommand("سيلينا سجلي ملاحظة أراجع ف�
 assert.equal(parseTaskCommand("ضيفي مهمة أراجع المحاضرة", fixedNow)?.type, "task", "Spoken task creation should create an account task");
 assert.equal(parseTaskCommand("وريني الملاحظات", fixedNow)?.action, "list_notes", "Voice requests to list saved notes should be recognized");
 assert.equal(parseTaskCommand("وريني المهام", fixedNow)?.action, "list", "Voice requests to list tasks should read the account list");
+const weekdayReminder = parseTaskCommand("فكريني يوم الخميس الساعة 5 مساء أراجع المحاضرة", new Date("2026-11-28T10:00:00+02:00"));
+assert.equal(weekdayReminder?.action, "create", "Named weekdays must create a scheduled reminder");
+assert.equal(new Date(weekdayReminder.scheduledAt).getDay(), 4, "Thursday reminders must resolve to Thursday");
+assert.match(weekdayReminder?.title || "", /أراجع المحاضرة/, "Weekday parsing must preserve the reminder title");
+assert.doesNotMatch(weekdayReminder?.title || "", /الأ اء|ربع|الخميس|يوم/, "Date words must not corrupt or leak into the reminder title");
+const nextWeekWednesday = parseTaskCommand("فكريني الأسبوع الجاي يوم الأربعاء الساعة 5 مساء أراجع المحاضرة", new Date("2026-11-28T10:00:00+02:00"));
+assert.equal(nextWeekWednesday?.action, "create", "Next-week weekday reminders must be schedulable");
+assert.equal(new Date(nextWeekWednesday.scheduledAt).getDate(), 9, "Next-week Wednesday must resolve against the Saturday-start Cairo week");
+assert.equal(new Date(nextWeekWednesday.scheduledAt).getDay(), 3, "Next-week Wednesday must resolve to Wednesday");
+assert.match(nextWeekWednesday?.title || "", /أراجع المحاضرة/, "Next-week date phrases must be removed without damaging the task title");
+const sameDayPastWeekday = parseTaskCommand("فكريني يوم السبت الساعة 8 الصبح أراجع المحاضرة", new Date("2026-11-28T10:00:00+02:00"));
+assert.equal(new Date(sameDayPastWeekday.scheduledAt).getDate(), 5, "A past time on the named current weekday must roll to its next occurrence");
 const reminderIntent = parseTaskCommand("فكريني أراجع المحاضرة الساعة 5 مساء", fixedNow);
 assert.equal(reminderIntent?.action, "create", "Arabic reminder command should be recognized");
 assert.equal(reminderIntent?.type, "reminder", "Reminder command should create a reminder");
