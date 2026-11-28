@@ -819,6 +819,9 @@ assert.match(edge, /traceChatPhase\("pending_confirmation_read"/, "Chat timing m
 assert.match(edge, /traceChatPhase\("intent_interpretation"/, "Chat timing must measure semantic intent interpretation");
 assert.match(edge, /traceChatPhase\("memory_profile_models_history_reads"/, "Chat timing must measure context and memory reads");
 assert.match(edge, /traceChatPhase\("request_total_before_response"/, "Chat timing must report total backend time without user content");
+assert.match(edge, /const shouldSearchConversationArchive = intentPlan\?\.conversation_relation === "past_conversation"/, "Archived conversation retrieval must be driven by the AI relation decision");
+assert.match(edge, /shouldSearchConversationArchive && escapedTokens\.length/, "Ordinary chat must skip archived-message full-text queries");
+
 assert.match(edge, /NOVA_CHAT_COMPLETED/, "Successful chat turns must emit structured completion telemetry");
 assert.match(app, /SOLINA_API_TIMING/, "The client must measure API response latency");
 assert.match(app, /headers_ms:[\s\S]*total_ms:/, "Client timing must distinguish response-header wait from full response parsing");
