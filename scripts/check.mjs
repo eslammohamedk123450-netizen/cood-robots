@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { classifyConversationTurn, isExplicitTopicSwitch } from "../conversation-context.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
@@ -768,6 +768,7 @@ assert.equal(isExplicitMemoryRecall("هات كل المعلومات اللي ع�
 assert.equal(isConversationHistoryRecall("فاكره كنا بنتكلم عن ايه في موضوع اللاب توب"), true, "Conversation-history recall must be distinguished from saved-note recall");
 assert.equal(isExplicitMemoryRecall("فاكره كنا بنتكلم عن ايه في موضوع اللاب توب"), false, "Recent conversation recall must not be hijacked by saved-note recall");
 assert.equal(isMemoryCorrectionIntent("خلينا نغير الموضوع ونحكي نكتة"), false, "نغير in a topic switch must never trigger memory correction");
+assert.equal(isMemoryTopicSwitch("خلينا نغير الموضوع ونحكي نكتة"), true, "The backend must recognize the same topic switch without importing frontend modules");
 assert.equal(isMemoryCorrectionIntent("غيري رقم الحساب وخليه 123456"), true, "A direct imperative memory correction must still be recognized");
 assert.equal(isExplicitMemoryRecall("تفتكري إيه رأيك في الفيلم؟"), false, "Ordinary conversational questions must not trigger memory recall");
 assert.deepEqual(extractMemoryTokens("الساعة ٨ مساء"), [], "Clock-only questions must not trigger personal-note searches");
@@ -800,7 +801,7 @@ assert.ok(memoryUtils.includes("خلي(?:كي|ك)") && memoryUtils.includes("\\s
 assert.match(edge, /ملاحظات المستخدم الشخصية المحفوظة/, "Saved notes must be injected into the model context when relevant");
 assert.match(edge, /const asksRecall = isExplicitMemoryRecall\(latestUserText\) && !isConversationHistoryRecall\(latestUserText\);\s*const saveNotePayload = asksRecall \? null : parseExplicitMemorySave\(latestUserText\);/, "Conversation-history recall must bypass saved-note recall");
 assert.match(edge, /isMemoryCorrectionIntent\(latestUserText\)/, "Correction intent must use word-bounded imperative matching");
-assert.match(edge, /if \(isExplicitTopicSwitch\(latestUserText\) && pendingRows\?\.length\)/, "A topic switch must clear pending destructive confirmations without deleting the item");
+assert.match(edge, /if \(isMemoryTopicSwitch\(latestUserText\) && pendingRows\?\.length\)/, "A topic switch must clear pending destructive confirmations without deleting the item");
 assert.match(edge, /if \(asksRecall\)/, "Personal note retrieval should be deterministic and recall-aware");
 assert.match(edge, /correctionHistoryRecall[\s\S]{0,500}correction_history/, "Recall must search corrected-number history");
 assert.match(edge, /seenRecallValues/, "Vague number recall must deduplicate repeated saved values");
