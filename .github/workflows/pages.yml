@@ -87,7 +87,7 @@ jobs:
             sleep 5
           done
 
-          grep -qF 'app.js?v=solina-stability-v8' /tmp/solina-index.html
-          fetch_and_check "${PAGES_URL%/}/app.js?v=solina-stability-v8" 'لا تعتمدي على كلمات مفتاحية ثابتة' /tmp/solina-app.js
+          grep -qF 'app.js?v=solina-stability-v9' /tmp/solina-index.html
+          fetch_and_check "${PAGES_URL%/}/app.js?v=solina-stability-v9" 'لا تعتمدي على كلمات مفتاحية ثابتة' /tmp/solina-app.js
           fetch_and_check "${PAGES_URL%/}/conversation-request.js?v=system-merge-v1" 'prepareConversationRequestMessages' /tmp/solina-conversation-request.js
           fetch_and_check "${PAGES_URL%/}/speech-quota.js?v=quota-fallback-v1" 'isSpeechQuotaCoolingDown' /tmp/solina-speech-quota.js
