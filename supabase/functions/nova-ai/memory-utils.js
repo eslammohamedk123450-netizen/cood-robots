@@ -103,6 +103,11 @@ function startsWithExplicitMemorySave(value) {
   return /^(?:خلي(?:كي|ك)\s+(?:فاكر(?:ة|ه|اه)?|في\s+بالك)(?:\s+عندك)?|احفظ(?:ي)?(?![\p{L}\p{N}_])|سجل(?:ي)?(?![\p{L}\p{N}_])|افتكر(?:ي)?\s+(?:ان|بأن|عندك))(?:\s|$)/u.test(text);
 }
 
+export function isConversationHistoryRecall(value) {
+  const text = normalizeMemoryText(value);
+  return /(?:فاكر(?:ة|ه|اه)?|تفتكر(?:ي|ه)?)\s+(?:احنا\s+)?كنا\s+(?:بنتكلم|اتكلمنا|نتكلم)|(?:كنا|احنا)\s+بنتكلم\s+(?:عن|في)|(?:الموضوع|الحوار)\s+(?:اللي\s+)?كنا\s+بنتكلم/u.test(text);
+}
+
 export function isCorrectionHistoryRecall(value) {
   const text = normalizeMemoryText(value).replace(/^(?:(?:يا\s+)?(?:سولينا|لينا|سيلينا|سلينا)\s+)+/u, "");
   const explicitHistory = /(?:قبل\s+(?:ما\s+)?(?:التصحيح|التعديل|ما\s+يتصحح)|(?:القيمة|الرقم)\s+(?:القديم|القديمة|السابقة|قبل\s+التصحيح)|القديم\s+كان|اتصحح|اتعدل|بعد\s+التصحيح|بعد\s+التعديل|اللي\s+اتصحح|اللي\s+اتعدل|اللي\s+(?:(?:قلت|قولت)\s+(?:لك|لي)\s+)?(?:تصحح|تصحيه|تصححيه|اتصحح)|(?:صحح(?:تيه|ته|يه|ه)|عدل(?:تيه|ته|يه|ه)|تصحح(?:ه|يه)?))/u.test(text)
@@ -119,6 +124,7 @@ export function isWordMemoryRecall(value) {
 export function isExplicitMemoryRecall(value) {
   const text = normalizeMemoryText(value).replace(/^(?:(?:يا\s+)?(?:سولينا|لينا|سيلينا|سلينا)\s+)+/u, "");
   // A direct "خليكي فاكرة..." command is a save instruction, not a recall question.
+  if (isConversationHistoryRecall(text)) return false;
   if (startsWithExplicitMemorySave(text)) return false;
   if (isCorrectionHistoryRecall(text)) return true;
   return /(?:فاكر(?:ة|ه|اه)?|تفتكر(?:ي|ه)?)\s+(?:ال)?(?:رقم|الحاجة|المعلومة|كلمة|كلمه|اللي|كنا|احنا|الموضوع)|(?:هات|هاتي|قولي|قول|رجعلي|رجعيلي|استرجع|استرجعي|اعرض|اعرضي|وريني|جيبلي|طلعلي)\s*(?:لي)?\s*(?:كل\s*)?(?:ال)?(?:رقم|الحاجة|معلومات|معلومة|ملاحظات?|محفوظات|محفوظ|اللي\s+عندك)|(?:ايه|إيه)\s*(?:هو\s*)?(?:ال)?(?:رقم|الحاجة|المعلومة)|(?:اللي\s+حفظ(?:تي|ت|ته)|(?:الكلمة|كلمة|الكلمه|كلمه)\s+(?:اللي\s+)?(?:قلت|قولت)|الملاحظ(?:ة|ات)\s*(?:اللي|بتاعتي)|ملاحظاتي|اللي\s+قلت(?:ه|لك)|فاكراني\s+رقم)/u.test(text);
@@ -139,6 +145,12 @@ export function parseExplicitMemorySave(value) {
   const match = matches[matches.length - 1];
   const payload = match ? text.slice((match.index ?? 0) + match[0].length).trim().replace(/^["'«»]+|["'«»]+$/g, "").trim() : null;
   return payload && payload.length >= 2 ? payload : null;
+}
+
+export function isMemoryCorrectionIntent(value) {
+  const text = normalizeMemoryText(value);
+  if (!text || isConversationHistoryRecall(text) || isCorrectionHistoryRecall(text) || isExplicitMemoryRecall(text)) return false;
+  return /(?:^|\s)(?:صحح(?:لي)?|صححي|عدل(?:ي|لي)?|غير(?:ي)?|بدل(?:ي)?|استبدل(?:ي)?)(?=\s|$)/u.test(text);
 }
 
 export function parseExplicitMemoryCorrection(value) {
