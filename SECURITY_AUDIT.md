@@ -1,5 +1,7 @@
 # NOVA Security and Quality Audit
 
+> **Historical snapshot notice (2026-11-29):** This audit was written on 2026-11-26 and its version numbers and some implementation notes are no longer current. The active `nova-ai` Edge Function is now version 122. Use `TODO.md`, the latest `main` commit, and the current GitHub Actions runs as the release-status source of truth; do not treat this historical snapshot as a current deployment report.
+
 **Audit date:** 2026-11-26  
 **Repository:** `eslammohamedk123450-netizen/cood-robots`  
 **Branch:** `main` only  
