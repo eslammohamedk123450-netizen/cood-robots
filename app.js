@@ -664,6 +664,7 @@ const providerDefaults = {
   custom: { label: "مزود مخصص", url: "https://api.example.com/v1" }
 };
 async function invokeNova(action, payload = {}, options = {}) {
+  const requestStartedAt = performance.now();
   // Recover a validated owner session on demand before any protected API call.
   if (!state.session && typeof window.novaEnsureOwnerSession === "function") {
     const restoredToken = await window.novaEnsureOwnerSession();
@@ -681,7 +682,14 @@ async function invokeNova(action, payload = {}, options = {}) {
     body: JSON.stringify({ action, ...payload }),
     ...(options.signal ? { signal: options.signal } : {})
   });
+  const responseHeadersAt = performance.now();
   const data = await response.json().catch(() => ({}));
+  console.info("SOLINA_API_TIMING", JSON.stringify({
+    action: String(action || "unknown").slice(0, 40),
+    status: response.status,
+    headers_ms: Math.round(responseHeadersAt - requestStartedAt),
+    total_ms: Math.round(performance.now() - requestStartedAt),
+  }));
   if (!response.ok) {
     if (response.status === 401) {
       state.session = null;
