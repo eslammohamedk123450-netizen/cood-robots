@@ -11,6 +11,7 @@ on:
       - ".github/workflows/pages.yml"
       - "app.js"
       - "conversation-context.js"
+      - "conversation-request.js"
       - "speech-quota.js"
       - "routing-policy.js"
       - "supabase/functions/nova-ai/**"
