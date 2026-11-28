@@ -330,32 +330,62 @@ async function requestProviderChat(provider: ProviderType, baseUrl: string, apiK
 
 
 
-async function runMemoryInterpreter(admin: any, userId: string, instruction: string, payload: unknown, signal?: AbortSignal, maxAttempts = 2): Promise<any | null> {
-  const [{ data: models, error: modelsError }, { data: preference, error: preferenceError }] = await Promise.all([
-    admin.from("nova_api_models").select("id,model_id,api_key_id,created_at").eq("user_id", userId).eq("enabled", true).order("created_at", { ascending: true }).limit(12),
-    admin.from("nova_ai_preferences").select("selected_model_id").eq("user_id", userId).maybeSingle(),
-  ]);
-  if (modelsError || preferenceError) throw modelsError || preferenceError;
-  if (!models?.length) return null;
-  const ordered = [...models];
-  if (preference?.selected_model_id) {
-    const index = ordered.findIndex((item: any) => item.id === preference.selected_model_id);
-    if (index > 0) ordered.unshift(ordered.splice(index, 1)[0]);
+async function runMemoryInterpreter(
+  admin: any,
+  userId: string,
+  instruction: string,
+  payload: unknown,
+  signal?: AbortSignal,
+  maxAttempts = 2,
+  requestContextCache?: Map<string, Promise<any>>,
+): Promise<any | null> {
+  // Reuse model/provider/secret resolution only inside this one HTTP request.
+  // This removes repeated database and secret-vault round trips when one turn
+  // needs intent planning followed by a memory operation, without retaining
+  // credentials across users or requests.
+  let contextPromise = requestContextCache?.get(userId);
+  const cacheHit = Boolean(contextPromise);
+  if (!contextPromise) {
+    contextPromise = (async () => {
+      const [{ data: models, error: modelsError }, { data: preference, error: preferenceError }] = await Promise.all([
+        admin.from("nova_api_models").select("id,model_id,api_key_id,created_at").eq("user_id", userId).eq("enabled", true).order("created_at", { ascending: true }).limit(12),
+        admin.from("nova_ai_preferences").select("selected_model_id").eq("user_id", userId).maybeSingle(),
+      ]);
+      if (modelsError || preferenceError) throw modelsError || preferenceError;
+      if (!models?.length) return { ordered: [], providerMap: new Map(), secretMap: new Map() };
+      const ordered = [...models];
+      if (preference?.selected_model_id) {
+        const index = ordered.findIndex((item: any) => item.id === preference.selected_model_id);
+        if (index > 0) ordered.unshift(ordered.splice(index, 1)[0]);
+      }
+      const providerIds = [...new Set(ordered.map((item: any) => item.api_key_id))];
+      const { data: providers, error: providersError } = await admin.from("nova_api_keys")
+        .select("id,provider,base_url,secret_id,is_active").eq("user_id", userId).in("id", providerIds);
+      if (providersError) throw providersError;
+      const providerMap = new Map((providers || []).map((item: any) => [item.id, item]));
+      const secretEntries = await Promise.all((providers || []).filter((item: any) => item.is_active === true).map(async (item: any) => {
+        const { data, error } = await admin.rpc("nova_read_api_secret", { p_secret_id: item.secret_id });
+        return [item.id, !error && typeof data === "string" && data ? data : null] as const;
+      }));
+      return { ordered, providerMap, secretMap: new Map(secretEntries) };
+    })();
+    requestContextCache?.set(userId, contextPromise);
   }
-  const providerIds = [...new Set(ordered.map((item: any) => item.api_key_id))];
-  const { data: providers, error: providersError } = await admin.from("nova_api_keys")
-    .select("id,provider,base_url,secret_id,is_active").eq("user_id", userId).in("id", providerIds);
-  if (providersError) throw providersError;
-  const providerMap = new Map((providers || []).map((item: any) => [item.id, item]));
-  const secretEntries = await Promise.all((providers || []).filter((item: any) => item.is_active === true).map(async (item: any) => {
-    const { data, error } = await admin.rpc("nova_read_api_secret", { p_secret_id: item.secret_id });
-    return [item.id, !error && typeof data === "string" && data ? data : null] as const;
-  }));
-  const secretMap = new Map(secretEntries);
+  let context: any;
+  try {
+    context = await contextPromise;
+  } catch (error) {
+    // A transient database failure must not poison later attempts in this request.
+    requestContextCache?.delete(userId);
+    throw error;
+  }
+  if (cacheHit) console.info("NOVA_INTERPRETER_CONTEXT_CACHE", JSON.stringify({ hit: true }));
+  if (!context.ordered.length) return null;
+
   // Keep interpretation bounded: callers can choose one fast model or one fallback.
-  for (const model of ordered.slice(0, Math.max(1, Math.min(2, maxAttempts)))) {
-    const provider: any = providerMap.get(model.api_key_id);
-    const apiKey = secretMap.get(model.api_key_id);
+  for (const model of context.ordered.slice(0, Math.max(1, Math.min(2, maxAttempts)))) {
+    const provider: any = context.providerMap.get(model.api_key_id);
+    const apiKey = context.secretMap.get(model.api_key_id);
     if (!provider || provider.is_active !== true || !apiKey || !providerTypes.has(provider.provider)) continue;
     try {
       const response = await requestProviderChat(provider.provider as ProviderType, provider.base_url, apiKey, model.model_id, [
@@ -480,6 +510,7 @@ Deno.serve(async (req: Request) => {
   if (Number.isFinite(declaredLength) && declaredLength > 400_000) return json({ error: "Request body too large" }, 413, origin);
 
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const interpreterContextCache = new Map<string, Promise<any>>();
 
   try {
     const body = await readJsonBody(req);
@@ -1190,7 +1221,7 @@ Deno.serve(async (req: Request) => {
             item_type: pendingRows[0].item_type,
             title: String(pendingRows[0].title || "").slice(0, 180),
           } : null,
-        }, req.signal, 1);
+        }, req.signal, 1, interpreterContextCache);
         intentPlan = validateConversationIntent(proposedIntent, latestUserText, Boolean(pendingRows?.length));
       } catch (intentError) {
         console.warn("NOVA_CONVERSATION_INTENT_UNAVAILABLE", String(intentError).slice(0, 180));
@@ -1297,7 +1328,7 @@ Deno.serve(async (req: Request) => {
                 relations: Array.isArray(item.metadata.memory_graph.relations) ? item.metadata.memory_graph.relations.slice(0, 2) : [],
               } : null,
             })),
-          }, req.signal);
+          }, req.signal, 2, interpreterContextCache);
         } catch (error) {
           console.warn("NOVA_MEMORY_DELETE_RESOLUTION_FALLBACK", String(error).slice(0, 180));
         }
@@ -1319,7 +1350,7 @@ Deno.serve(async (req: Request) => {
                 factResolution = await runMemoryInterpreter(admin, userId, MEMORY_FACT_DELETE_INSTRUCTION, {
                   command: latestUserText,
                   facts: graphFacts.map((fact: any, index: number) => ({ index, subject: fact.subject, predicate: fact.predicate, value: fact.value, evidence: fact.evidence, context: fact.context })),
-                }, req.signal);
+                }, req.signal, 2, interpreterContextCache);
               } catch (error) { console.warn("NOVA_MEMORY_FACT_DELETE_RESOLUTION_FAILED", String(error).slice(0, 180)); }
               const indexes = [...new Set((Array.isArray(factResolution?.selected_fact_indexes) ? factResolution.selected_fact_indexes : [])
                 .filter((index: any) => Number.isInteger(index) && index >= 0 && index < graphFacts.length))];
@@ -1373,7 +1404,7 @@ Deno.serve(async (req: Request) => {
               original_text: String(note.content || note.title || "").slice(0, 700),
               semantic_graph: note.metadata?.memory_graph || null,
             })),
-          }, req.signal);
+          }, req.signal, 2, interpreterContextCache);
         } catch (error) {
           console.warn("NOVA_MEMORY_CORRECTION_RESOLUTION_FALLBACK", String(error).slice(0, 180));
         }
@@ -1403,7 +1434,7 @@ Deno.serve(async (req: Request) => {
               try {
                 const extracted = await runMemoryInterpreter(admin, userId, MEMORY_GRAPH_INSTRUCTION, {
                   statement: String(target.content || target.title || ""),
-                }, req.signal);
+                }, req.signal, 2, interpreterContextCache);
                 graph = buildMemoryGraph(String(target.content || target.title || ""), extracted);
               } catch (error) {
                 console.warn("NOVA_MEMORY_CORRECTION_GRAPH_PENDING", String(error).slice(0, 180));
@@ -1464,7 +1495,7 @@ Deno.serve(async (req: Request) => {
         const noteTitle = saveNotePayload.replace(/\s+/g, " ").slice(0, 160);
         let interpretedMemory: any = null;
         try {
-          interpretedMemory = await runMemoryInterpreter(admin, userId, MEMORY_GRAPH_INSTRUCTION, { statement: saveNotePayload }, req.signal);
+          interpretedMemory = await runMemoryInterpreter(admin, userId, MEMORY_GRAPH_INSTRUCTION, { statement: saveNotePayload }, req.signal, 2, interpreterContextCache);
         } catch (error) {
           console.warn("NOVA_MEMORY_GRAPH_PENDING", String(error).slice(0, 180));
         }
@@ -1582,7 +1613,7 @@ Deno.serve(async (req: Request) => {
                 saved_at: note.created_at,
                 correction_history: correctionHistoryRecall && Array.isArray(note.metadata?.correction_history) ? note.metadata.correction_history.slice(-8).map((change: any) => ({ subject: change.subject, predicate: change.predicate, previous_value: change.previous_value, new_value: change.new_value, corrected_at: change.corrected_at })) : [],
               })),
-            }, req.signal);
+            }, req.signal, 2, interpreterContextCache);
           } catch (error) {
             console.warn("NOVA_MEMORY_RECALL_FALLBACK", String(error).slice(0, 180));
           }
