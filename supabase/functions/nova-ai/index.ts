@@ -1165,9 +1165,14 @@ Deno.serve(async (req: Request) => {
         const results: Array<{ title: string; url: string; snippet: string }> = [];
         const seenResultUrls = new Set<string>();
         const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim();
-        const linkPattern = /<a\b(?=[^>]*\bclass="[^"]*\bresult__a\b[^"]*")(?=[^>]*\bhref="([^"]+)")[^>]*>([\s\S]*?)<\/a>/gi;
+        const linkPattern = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
         for (const match of html.matchAll(linkPattern)) {
-          let target = match[1].replace(/&amp;/g, "&");
+          const attrs = match[1];
+          const resultClass = attrs.match(/\bclass\s*=\s*["']([^"']*)["']/i)?.[1] || "";
+          if (!/\bresult__a\b/i.test(resultClass)) continue;
+          const href = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+          if (!href) continue;
+          let target = href.replace(/&amp;/g, "&");
           try {
             const parsed = new URL(target, "https://duckduckgo.com");
             const redirected = parsed.searchParams.get("uddg");
@@ -1204,9 +1209,14 @@ Deno.serve(async (req: Request) => {
             });
             if (liteResponse.ok) {
               const liteHtml = (await liteResponse.text()).slice(0, 900000);
-              const anchors = /<a\b[^>]*class="[^"]*(?:result-link|result__a)[^"]*"[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+              const anchors = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
               for (const match of liteHtml.matchAll(anchors)) {
-                let target = match[1].replace(/&amp;/g, "&");
+                const attrs = match[1];
+                const resultClass = attrs.match(/\bclass\s*=\s*["']([^"']*)["']/i)?.[1] || "";
+                if (!/\b(?:result-link|result__a)\b/i.test(resultClass)) continue;
+                const href = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
+                if (!href) continue;
+                let target = href.replace(/&amp;/g, "&");
                 try {
                   const parsed = new URL(target, "https://lite.duckduckgo.com");
                   const redirected = parsed.searchParams.get("uddg");
