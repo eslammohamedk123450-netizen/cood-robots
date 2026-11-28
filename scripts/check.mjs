@@ -815,6 +815,14 @@ assert.match(edge, /interpreterContextPromise\s*\?\s*interpreterContextPromise\.
 assert.match(edge, /const cachedProviderContext = interpreterContextPromise \? await interpreterContextPromise : null/, "The main chat path must reuse provider records and resolved credentials");
 assert.match(edge, /select\("id,label,provider,base_url,secret_id,is_active"\)/, "The shared provider snapshot must include the provider label required by model routing");
 assert.match(edge, /select\("selected_model_id,routing_mode"\)/, "The shared preference snapshot must preserve routing mode");
+assert.match(edge, /traceChatPhase\("pending_confirmation_read"/, "Chat timing must measure pending-action lookup");
+assert.match(edge, /traceChatPhase\("intent_interpretation"/, "Chat timing must measure semantic intent interpretation");
+assert.match(edge, /traceChatPhase\("memory_profile_models_history_reads"/, "Chat timing must measure context and memory reads");
+assert.match(edge, /traceChatPhase\("request_total_before_response"/, "Chat timing must report total backend time without user content");
+assert.match(edge, /NOVA_CHAT_COMPLETED/, "Successful chat turns must emit structured completion telemetry");
+assert.match(app, /SOLINA_API_TIMING/, "The client must measure API response latency");
+assert.match(app, /headers_ms:[\s\S]*total_ms:/, "Client timing must distinguish response-header wait from full response parsing");
+
 
 
 assert.match(edge, /noteTokens\.length >= 2/, "Ordinary greetings and short turns must skip personal-note database queries");
