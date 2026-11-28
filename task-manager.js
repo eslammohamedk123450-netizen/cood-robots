@@ -68,14 +68,44 @@ function parseSchedule(text, now = new Date()) {
   const hour = Number(match[1]), minute = Number(spokenClock ? match[2] : (match[2] || 0)), dayPart = (spokenClock ? match[3] : match[3]) || "";
   if (hour > 23 || minute > 59) return null;
   const day = /بعد بكره|بعد بكرة|بعد غد/.test(text) ? "afterTomorrow" : /بكره|بكرة|غدا/.test(text) ? "tomorrow" : null;
-  const date = nextClockTime(hour, minute, dayPart, day, now);
+  let date = nextClockTime(hour, minute, dayPart, day, now);
+  const weekdays = [
+    { pattern: /(?:^|\\s)(?:يوم\\s+)?(?:ال)?سبت(?=$|\\s)/u, day: 6 },
+    { pattern: /(?:^|\\s)(?:يوم\\s+)?(?:الأحد|الاحد|حد)(?=$|\\s)/u, day: 0 },
+    { pattern: /(?:^|\\s)(?:يوم\\s+)?(?:الاثنين|الإثنين|الاتنين)(?=$|\\s)/u, day: 1 },
+    { pattern: /(?:^|\\s)(?:يوم\\s+)?(?:الثلاثاء|التلات)(?=$|\\s)/u, day: 2 },
+    { pattern: /(?:^|\\s)(?:يوم\\s+)?(?:الأربعاء|الاربعاء)(?=$|\\s)/u, day: 3 },
+    { pattern: /(?:^|\\s)(?:يوم\\s+)?(?:الخميس)(?=$|\\s)/u, day: 4 },
+    { pattern: /(?:^|\\s)(?:يوم\\s+)?(?:الجمعة|جمعه|جمعة)(?=$|\\s)/u, day: 5 },
+  ];
+  const requestedWeekday = weekdays.find((item) => item.pattern.test(text));
+  if (date && requestedWeekday) {
+    const nowDay = now.getDay();
+    let daysAhead;
+    if (/(?:الأسبوع|الاسبوع)\\s+(?:الجاي|القادم|المقبل)/u.test(text)) {
+      const daysToNextSaturday = (6 - nowDay + 7) % 7 || 7;
+      const weekdayOffsetFromSaturday = (requestedWeekday.day - 6 + 7) % 7;
+      daysAhead = daysToNextSaturday + weekdayOffsetFromSaturday;
+    } else {
+      daysAhead = (requestedWeekday.day - nowDay + 7) % 7;
+      const sameDayCandidate = new Date(now);
+      sameDayCandidate.setHours(date.getHours(), date.getMinutes(), 0, 0);
+      if (daysAhead === 0 && sameDayCandidate.getTime() <= now.getTime()) daysAhead = 7;
+    }
+    const weekdayDate = new Date(now);
+    weekdayDate.setDate(weekdayDate.getDate() + daysAhead);
+    weekdayDate.setHours(date.getHours(), date.getMinutes(), 0, 0);
+    date = weekdayDate;
+  }
   return date && date > now ? date : null;
 }
 function stripCommandWords(text) {
   return text.replace(/(?:يا\s*)?(?:سولينا|سيلينا|سلينا|سولينه|سيلينه|سولي\s*نا)/g, " ").replace(/ورايا/g, " ")
     .replace(/^(?:(?:إن|ان)\s+)?(?:أنا|انا)\s+/g, " ")
     .replace(/\b(?:إن|ان)\s+(?:أنا|انا)\b/g, " ")
-    .replace(/(?:من فضلك|لو سمحتي|لو سمحت|ممكن|عايزك|عاوزك|اعملي|اعمل|سجلي|سجل|ضيفي|ضيف|فكريني|فكرني|ذكريني|ذكرني|صحيني|صحييني|اصحيني|اصحى|صحينيلي|صحينى|منبه|المنبه|تذكير|تذكيرني|معاد|موعد|عندي|بكره|بكرة|غدا|بعد بكره|بعد بكرة|بعد غد|بعد|نص|نصف|ربع|ساعه|ساعة|ساعتين|دقيقتين|دقيقتان|دقيقه|دقيقة|دقائق|دقايق|ثلاث|بالظبط|بالضبط|عشان|علشان|النهارده|اليوم|الساعه|الساعة|صباحا|صباح|الصبح|مساء|بالليل|ليل)/g, " ")
+    .replace(/(^|\\s)(?:من\\s+فضلك|لو\\s+سمحتي|لو\\s+سمحت|ممكن|عايزك|عاوزك|اعملي|اعمل|سجلي|سجل|ضيفي|ضيف|فكريني|فكرني|ذكريني|ذكرني|صحيني|صحييني|اصحيني|اصحى|صحينيلي|صحينى|منبه|المنبه|تذكير|تذكيرني|معاد|موعد|عندي|بكره|بكرة|غدا|بعد|نص|نصف|ربع|ساعه|ساعة|ساعتين|دقيقتين|دقيقتان|دقيقه|دقيقة|دقائق|دقايق|ثلاث|بالظبط|بالضبط|عشان|علشان|النهارده|اليوم|الساعه|الساعة|صباحا|صباح|الصبح|مساء|بالليل|ليل)(?=$|\\s)/gu, " ")
+    .replace(/(^|\\s)(?:الأسبوع|الاسبوع)\\s+(?:الجاي|القادم|المقبل)(?=$|\\s)/gu, " ")
+    .replace(/(^|\\s)(?:يوم\\s+)?(?:السبت|سبت|الأحد|الاحد|حد|الاثنين|الإثنين|الاتنين|الثلاثاء|التلات|الأربعاء|الاربعاء|الخميس|الجمعة|جمعه|جمعة)(?=$|\\s)/gu, " ")
     .replace(/(^|\s)(واحده|واحد|واحدة|اتنين|اثنين|تلاته|تلاتة|ثلاثه|ثلاثة|اربعه|اربعة|أربعة|خمسه|خمسة|خمس|سته|ستة|سبعه|سبعة|تمانيه|تمانية|تمنية|ثمانية|تسعه|تسعة|عشره|عشرة|حداشر|احداشر|اتناشر|اثناشر)(?=$|\s)/g, " ")
     .replace(/\d{1,2}(?::\d{2})?/g, " ").replace(/\s+/g, " ").trim();
 }
