@@ -2,7 +2,6 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
-import { classifyConversationTurn, isExplicitTopicSwitch } from "../conversation-context.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { requiresMultiAgentWork } from "../supabase/functions/nova-ai/routing-policy.js";
@@ -822,8 +821,10 @@ assert.match(edge, /CONVERSATION_INTENT_INSTRUCTION/, "The backend must include 
 assert.match(edge, /if \(asksRecall\)/, "Personal note retrieval should be deterministic and recall-aware");
 assert.match(edge, /correctionHistoryRecall[\s\S]{0,500}correction_history/, "Recall must search corrected-number history");
 assert.match(edge, /seenRecallValues/, "Vague number recall must deduplicate repeated saved values");
-assert.match(edge, /numberRecall[\s\S]{0,500}memory_kind === "reference"/, "Vague number recall must exclude unrelated notes");
-assert.match(edge, /numberRecall \? \(correctedReferences\.length/, "Vague number recall must prefer corrected references over stale values");
+assert.match(edge, /const correctionHistoryRecall = intentPlan\?\.recall_scope === "correction_history"/, "Correction history must be selected by AI semantic intent");
+assert.match(edge, /semanticResult = await runMemoryInterpreter\(admin, userId, MEMORY_RECALL_INSTRUCTION/, "Saved-memory matching must use the semantic model");
+assert.match(edge, /let recallPool = asksToday \|\| asksYesterday \|\| asksThisWeek \? matchedNotes : \[\]/, "Non-date memory recall must not fall back to keyword-selected notes");
+assert.doesNotMatch(edge, /const numberRecall =|const wordRecall =|const genericKeywordRecall =/, "Memory retrieval must not route by hardcoded number or word keywords");
 console.log("SOLINA memory-context integration checks added.");
 
 
@@ -868,19 +869,11 @@ assert.equal(requiresMultiAgentWork("هات مصادر عن الذكاء الا�
 assert.equal(requiresMultiAgentWork("إيه الأخبار؟"), false, "Short everyday chat must stay on the fast path");
 assert.match(edge, /if \(multiAgent\)/, "Complex work must retain bounded parallel reasoning and synthesis");
 
-// Context discipline: short references continue the nearby topic; explicit switch phrases isolate a new topic.
-assert.match(app, /classifyConversationTurn\(text, requestMessages\.slice\(-8\)\)/, "Conversation turns must be classified against the latest bounded message window");
+// Conversation context is interpreted semantically by the active AI model, not a client keyword classifier.
+assert.match(app, /استنتجي من كامل الحوار هل الرسالة متابعة أم موضوع مستقل أم انتقال لموضوع جديد/, "The AI prompt must infer conversation relation from full context");
+assert.match(app, /لا تعتمدي على كلمات مفتاحية ثابتة لتحديد قصد المستخدم/, "The client must not use fixed keyword lists for conversational intent");
 assert.equal(app.includes("\\\\s"), false, "Client regexes must not contain double-escaped whitespace tokens");
 assert.equal(edge.includes("\\\\s"), false, "Edge regexes must not contain double-escaped whitespace tokens");
-assert.equal(classifyConversationTurn("طيب كملي", [{ role: "user", content: "احكيلي عن الموضوع" }]), "follow_up", "A short Arabic follow-up with a normal space must continue the current topic");
-assert.equal(classifyConversationTurn("رقم 2", [{ role: "user", content: "اختاري موعدًا" }]), "new_topic", "A numbered selection is not automatically a conversational follow-up");
-assert.equal(classifyConversationTurn("موضوع تاني عن السفر", [{ role: "user", content: "احكيلي عن الدراسة" }]), "topic_change", "Explicit topic changes must isolate the new subject");
-assert.equal(isExplicitTopicSwitch("خلينا نغير الموضوع ونحكي نكتة"), true, "Natural Egyptian topic changes must be recognized");
-assert.equal(classifyConversationTurn("خلينا نغير الموضوع ونحكي نكتة", [{ role: "user", content: "فاكر اللابتوب؟" }]), "topic_change", "A new joke request must not inherit the laptop topic");
-assert.equal(isExplicitTopicSwitch("احكيلي نكتة"), false, "A standalone joke request is a new request, not an explicit switch phrase");
-assert.equal(classifyConversationTurn("وده معناه إيه؟", [{ role: "user", content: "اشرحلي النتيجة" }]), "follow_up", "Pronoun-based follow-ups must retain nearby context");
-assert.match(app, /turnMode === "topic_change"/, "Explicit topic changes must suppress unrelated earlier context");
-assert.match(app, /turnMode === "follow_up"/, "Short follow-ups must resolve against nearby messages without archive searches");
 assert.equal(requiresMultiAgentWork("قارن بين الخيارات مع مصادر متعددة"), true, "Comparison and source requests must use the research route");
 
 assert.match(app, /speechCacheKey = JSON\.stringify\(\[persona, speechAction, speechQuotaProvider, speechCacheVoiceId, spokenText\]\)/, "Neural speech cache must be keyed by the actual provider, engine, voice and exact text");
