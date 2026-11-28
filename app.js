@@ -1,6 +1,7 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
 import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=prayer-intent-v1";
 import { classifyConversationTurn } from "./conversation-context.js?v=topic-followup-v1";
+import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown } from "./speech-quota.js?v=quota-fallback-v1";
 const $ = (id) => document.getElementById(id);
 const state = {
@@ -1145,7 +1146,9 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
       requestMessages[requestMessages.length - 1].content += String.fromCharCode(10, 10) + "[تعذر جلب البيانات الحية هذه المرة: " + String(liveError?.message || "خطأ غير معروف") + ". لا تدّعِ أنك بحثت أو حصلت على مواقيت حديثة، ووضح للمستخدم باختصار أن الخدمة غير متاحة الآن.]";
     }
   }
-  const result = await invokeNova("chat", { messages: requestMessages, exclude_conversation_id: state.conversationIds[state.persona] }, { signal });
+  const normalizedRequestMessages = prepareConversationRequestMessages(requestMessages);
+  if (!normalizedRequestMessages) throw new Error("تعذر تجهيز سجل المحادثة. راجع آخر رسالة وحاول مرة تانية.");
+  const result = await invokeNova("chat", { messages: normalizedRequestMessages, exclude_conversation_id: state.conversationIds[state.persona] }, { signal });
     const rawReply = sanitizeInternalReply(result.reply || result.text || result.content || "");
     if (result.saved_note) {
       await loadPersonalItems();
