@@ -20,7 +20,7 @@ const normalizedChatFixture = prepareConversationRequestMessages([
 assert.equal(normalizedChatFixture.length, 4, "Supplemental system prompts must merge instead of exceeding the chat message limit");
 assert.equal(normalizedChatFixture[0].role, "system", "The chat request must start with one system message");
 assert.equal(normalizedChatFixture.filter((item) => item.role === "system").length, 1, "The chat API must receive exactly one system message");
-assert.match(normalizedChatFixture[0].content, /توجيه متابعة[\\s\\S]*سياق أرشيف[\\s\\S]*بدائل الصوت/, "All supplemental guidance must survive system-message merging");
+assert.match(normalizedChatFixture[0].content, /توجيه متابعة[\s\S]*سياق أرشيف[\s\S]*بدائل الصوت/, "All supplemental guidance must survive system-message merging");
 assert.equal(normalizedChatFixture.at(-1).role, "user", "The current user turn must remain the final chat message");
 assert.equal(prepareConversationRequestMessages([{ role: "system", content: "base" }, { role: "user", content: "question" }, { role: "assistant", content: "not final user" }]), null, "Invalid message ordering must be rejected before sending");
 assert.equal(prepareConversationRequestMessages([{ role: "user", content: "missing system" }]), null, "A request without a system prompt must be rejected");
