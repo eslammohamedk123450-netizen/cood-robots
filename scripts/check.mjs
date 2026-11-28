@@ -860,7 +860,7 @@ assert.match(edge, /intentPlan\?\.conversation_relation === "topic_change"/, "Pe
 assert.match(edge, /intentPlan\?\.intent === "archive_item"/, "Archive routing must be controlled by AI intent");
 assert.ok(!edge.includes("const reminderIntent = /") && !edge.includes("const deleteIntent = /"), "Memory action routing must not depend on hardcoded Arabic trigger lists");
 assert.match(edge, /CONVERSATION_INTENT_INSTRUCTION/, "The backend must include the semantic intent planning prompt");
-assert.match(edge, /Include the identifying subject or label together with its complete value/, "AI memory extraction must preserve the label and value, not only bare digits");
+assert.match(edge, /Include all requested facts and their identifying subjects/, "AI memory extraction must preserve the label and value, not only bare digits");
 assert.match(edge, /if \(asksRecall\)/, "Personal note retrieval should be deterministic and recall-aware");
 assert.match(edge, /correctionHistoryRecall[\s\S]{0,500}correction_history/, "Recall must search corrected-number history");
 assert.match(edge, /seenRecallValues/, "Vague number recall must deduplicate repeated saved values");
