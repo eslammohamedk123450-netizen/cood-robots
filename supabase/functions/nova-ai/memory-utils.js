@@ -154,10 +154,9 @@ export function parseExplicitMemorySave(value) {
 
 export function isMemoryCorrectionIntent(value) {
   const text = normalizeMemoryText(value);
-  if (!text || isConversationHistoryRecall(text) || isCorrectionHistoryRecall(text) || isExplicitMemoryRecall(text)) return false;
-  return /(?:^|\s)(?:صحح(?:لي)?|صححي|عدل(?:ي|لي)?|غير(?:ي)?|بدل(?:ي)?|استبدل(?:ي)?)(?=\s|$)/u.test(text);
+  if (!text || isMemoryTopicSwitch(text) || isConversationHistoryRecall(text) || isCorrectionHistoryRecall(text) || isExplicitMemoryRecall(text)) return false;
+  return /(?:^|\\s)(?:صحح(?:لي)?|صححي|عدل(?:يلي|لي|ي)?|(?:ا|ن)?غير(?:ي)?|بدل(?:يلي|لي|ي)?|استبدل(?:ي)?)(?=\\s|$)/u.test(text);
 }
-
 export function parseExplicitMemoryCorrection(value) {
   let text = String(value ?? "").trim();
   text = text
