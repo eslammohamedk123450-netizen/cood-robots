@@ -1354,33 +1354,6 @@ Deno.serve(async (req: Request) => {
         }, 200, origin);
       }
 
-      const asksRecall = intentPlan?.intent === "recall_memory" &&
-        let targetText = verbMatch?.[1] || "";
-        targetText = targetText.replace(/^(?:لي\s+)?(?:ال)?(?:معلومة|المعلومه|معلومات|ملاحظة|ملاحظات|نوتة|نوت|تذكير|تذكيرات|منبه|منبهات|كلمة|كلمه|رقم|ذاكرة)\s*/u, "")
-          .replace(/^(?:اللي|بتاعة|بتاع|الخاصة\s+ب|الخاص\s+ب)\s*/u, "")
-          .replace(/\s+(?:من فضلك|لو سمحتي|يا سولينا)$/u, "").trim();
-        const targetTokens = extractMemoryTokens(targetText);
-        if (!targetTokens.length) {
-          const options = eligible.slice(0, 6).map((item: any, i: number) => (i + 1) + ") " + item.title);
-          return json({ reply: eligible.length
-            ? "حاضر، بس عشان ما أحذفش حاجة غلط، تقصد أنهي عنصر؟\\n" + options.join("\\n")
-            : reminderIntent ? "مفيش تذكيرات أو منبهات نشطة عندك أقدر ألغيها." : "مفيش ملاحظات أو معلومات نشطة في الدفتر أقدر أحذفها.", deletion_needs_target: true }, 200, origin);
-        }
-        const matches = eligible.filter((item: any) => {
-          const haystack = normalizeMemoryText(String(item.title || "") + " " + String(item.content || ""));
-          return targetTokens.every((token) => haystack.includes(normalizeMemoryText(token)));
-        });
-        if (!matches.length) return json({ reply: "مش لاقية عنصرًا نشطًا يطابق «" + targetText + "». لم أحذف أو ألغِ أي حاجة.", deletion_performed: false }, 200, origin);
-        if (matches.length > 1) return json({ reply: "لقيت أكتر من عنصر ممكن تقصده، ومش هختار بالتخمين:\\n" + matches.slice(0, 6).map((item: any, i: number) => (i + 1) + ") " + item.title).join("\\n") + "\\nحدد العنوان أو الموعد بدقة.", deletion_needs_clarification: true }, 200, origin);
-        const target = matches[0];
-        const metadata = { ...(target.metadata || {}), pending_action: "delete_confirmation", pending_action_at: new Date().toISOString() };
-        const { data: pendingWrite, error: pendingWriteError } = await admin.from("nova_personal_items").update({ metadata, updated_at: new Date().toISOString() })
-          .eq("id", target.id).eq("user_id", userId).eq("status", "active").select("id").maybeSingle();
-        if (pendingWriteError) throw pendingWriteError;
-        if (!pendingWrite) return json({ reply: "العنصر اتغير أو لم يعد نشطًا؛ لم أجهز أي حذف.", deletion_confirmation_required: false }, 200, origin);
-        const label = ["reminder","alarm"].includes(target.item_type) ? "إلغاء التذكير" : "أرشفة المعلومة";
-        return json({ reply: "لقيت العنصر المقصود: «" + target.title + "». هل تؤكد " + label + "؟ قل «أيوه» للتأكيد أو «لا» للإلغاء. مش هأنفذ أي تغيير قبل تأكيدك.", deletion_confirmation_required: true }, 200, origin);
-      }
       const semanticCorrectionIntent = intentPlan?.intent === "correct_memory";
       if (semanticCorrectionIntent) {
         const { data: correctionNotes, error: correctionNotesError } = await admin.from("nova_personal_items")
