@@ -1200,16 +1200,26 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "chat") {
+      const chatStartedAt = performance.now();
+      const traceChatPhase = (phase: string, startedAt: number) => {
+        console.info("NOVA_CHAT_PHASE", JSON.stringify({
+          phase,
+          duration_ms: Math.round(performance.now() - startedAt),
+        }));
+      };
       const messages = normalizeMessages(body?.messages);
       if (!messages) return json({ error: "سجل المحادثة غير صالح أو تجاوز الحدود المسموحة" }, 400, origin);
       // The AI interprets the full turn; server-side validation and scoped executors retain control of data changes.
       const latestUserText = [...messages].reverse().find((item) => item.role === "user")?.content ?? "";
+      const pendingReadStartedAt = performance.now();
       const { data: pendingRows, error: pendingReadError } = await admin.from("nova_personal_items")
         .select("id,item_type,title,content,metadata,updated_at").eq("user_id", userId).eq("status", "active")
         .or("metadata->>pending_action.eq.delete_confirmation,metadata->>pending_action.eq.delete_fact_confirmation")
         .gte("updated_at", new Date(Date.now() - 10 * 60 * 1000).toISOString()).limit(3);
       if (pendingReadError) throw pendingReadError;
+      traceChatPhase("pending_confirmation_read", pendingReadStartedAt);
       let intentPlan: any = null;
+      const intentStartedAt = performance.now();
       try {
         const recentDialogue = messages.filter((item) => item.role === "user" || item.role === "assistant").slice(-8)
           .map((item) => ({ role: item.role, content: String(item.content || "").slice(-1600) }));
@@ -1226,6 +1236,7 @@ Deno.serve(async (req: Request) => {
       } catch (intentError) {
         console.warn("NOVA_CONVERSATION_INTENT_UNAVAILABLE", String(intentError).slice(0, 180));
       }
+      traceChatPhase("intent_interpretation", intentStartedAt);
       const affirmative = intentPlan?.intent === "confirm_pending";
       const negative = intentPlan?.intent === "reject_pending";
       if (intentPlan?.conversation_relation === "topic_change" && pendingRows?.length) {
@@ -1666,6 +1677,7 @@ Deno.serve(async (req: Request) => {
             const memoryTokens = [...new Set((latestUserText.match(/[\p{L}\p{N}]{2,}/gu) || [])
         .filter((word) => !/^(من|في|على|الى|إلى|عن|ده|دي|هو|هي|انا|أنا|انت|أنت|كان|قال|قالي|ليه|ايه|إيه|ازاي|إزاي|مع|ولا|او|أو)$/u.test(word)))].slice(0, 6);
       const escapedTokens = memoryTokens.map((word) => word.replace(/[,%_()]/g, " "));
+      const chatContextReadStartedAt = performance.now();
       const interpreterContextPromise = interpreterContextCache.get(userId);
       const [{ data: memoryRow, error: memoryReadError }, { data: models, error }, { data: aiPreference, error: preferenceError }, oldRowsResult, notesResult] = await Promise.all([
         admin.from("nova_owner_profile_memory").select("profile_text").eq("user_id", userId).maybeSingle(),
@@ -1687,6 +1699,7 @@ Deno.serve(async (req: Request) => {
       if (preferenceError) throw preferenceError;
       if (oldRowsResult.error) throw oldRowsResult.error;
       if (notesResult.error) throw notesResult.error;
+      traceChatPhase("memory_profile_models_history_reads", chatContextReadStartedAt);
       const relevantNotes = (notesResult.data ?? []).filter((note: any) => {
         const haystack = normalizeMemoryText(String(note.title || "") + " " + String(note.content || ""));
         return memoryWords.some((word) => haystack.includes(normalizeMemoryText(word)));
@@ -1784,6 +1797,11 @@ Deno.serve(async (req: Request) => {
         return { model, provider, apiKey, providerType, modelLabel };
       }).filter(Boolean) as Array<{model:any;provider:any;apiKey:string;providerType:ProviderType;modelLabel:string}>;
       if (!usableModels.length) return json({ error: "مفيش نموذج متاح فعليًا. راجع تفعيل المفاتيح والنماذج.", failures: failures.slice(0, 8) }, 502, origin);
+      console.info("NOVA_CHAT_PHASE", JSON.stringify({
+        phase: "provider_configuration_reused",
+        cache_hit: Boolean(cachedProviderContext),
+        model_count: usableModels.length,
+      }));
       const runAgent = async (entry: typeof usableModels[number], instruction?: string) => {
         const startedAt = performance.now();
         const agentMessages = instruction ? buildAgentMessages(messages, instruction) : messages;
@@ -1843,6 +1861,14 @@ Deno.serve(async (req: Request) => {
             }
           } catch (memoryError) { console.error("NOVA automatic memory parse failed:", memoryError instanceof Error ? memoryError.message : "invalid memory payload"); }
         } else reply = normalizedReply;
+        traceChatPhase("request_total_before_response", chatStartedAt);
+        console.info("NOVA_CHAT_COMPLETED", JSON.stringify({
+          agent_mode: agentMode,
+          agents_used: agentsUsed,
+          model: selected.model.model_id,
+          provider: selected.providerType,
+          memory_saved: memorySaved,
+        }));
         return json({ reply: sanitizeInternalReplyText(reply), model: selected.model.model_id, provider: selected.providerType, memory_saved: memorySaved, agent_mode: agentMode, agents_used: agentsUsed }, 200, origin);
       }
       return json({ error: "كل النماذج المفعّلة فشلت في الرد. راجع المفاتيح أو حالة النماذج.", failures: failures.slice(0, 8) }, 502, origin);
