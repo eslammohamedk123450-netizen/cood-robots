@@ -4,6 +4,7 @@ import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { classifyConversationTurn, isExplicitTopicSwitch } from "../conversation-context.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
+import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { requiresMultiAgentWork } from "../supabase/functions/nova-ai/routing-policy.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
 
@@ -24,6 +25,16 @@ assert.match(normalizedChatFixture[0].content, /توجيه متابعة[\s\S]*س
 assert.equal(normalizedChatFixture.at(-1).role, "user", "The current user turn must remain the final chat message");
 assert.equal(prepareConversationRequestMessages([{ role: "system", content: "base" }, { role: "user", content: "question" }, { role: "assistant", content: "not final user" }]), null, "Invalid message ordering must be rejected before sending");
 assert.equal(prepareConversationRequestMessages([{ role: "user", content: "missing system" }]), null, "A request without a system prompt must be rejected");
+
+assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.98, memory_content: "15/5 15 6 15 1", conversation_relation: "new_topic" }, "طيب احفظي الرقم ده عندك 15/5 15 6 15 1")?.memory_content, "15/5 15 6 15 1", "AI memory saves must preserve an exact source-grounded value");
+assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.99, memory_content: "98765", conversation_relation: "new_topic" }, "احفظي الرقم 12345"), null, "The AI must not save values that are not present in the user's words");
+assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.95, target_description: "الرقم ده", new_value: "15 1 2 3 4" }, "غيري الرقم ده وخليه 15 1 2 3 4")?.intent, "correct_memory", "AI must recognize contextual memory correction requests");
+assert.equal(validateConversationIntent({ intent: "recall_memory", confidence: 0.96, recall_scope: "recent_conversation" }, "فاكرة كنا بنتكلم عن إيه؟")?.intent, "conversation", "Conversation-history recall must not enter saved-memory retrieval");
+assert.equal(validateConversationIntent({ intent: "recall_memory", confidence: 0.96, recall_scope: "saved_memory" }, "فاكرة الرقم؟")?.intent, "recall_memory", "Saved-memory recall must be routed to semantic retrieval");
+assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.55, new_value: "123" }, "غيري الرقم وخليه 123")?.intent, "conversation", "Low-confidence memory actions must never execute");
+assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "أيوه", false)?.intent, "conversation", "Confirmation must not execute without a pending action");
+assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "تمام", true)?.intent, "confirm_pending", "AI confirmation is accepted only when a pending action exists");
+assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, conversation_relation: "topic_change" }, "خلينا نغير الموضوع ونحكي نكتة")?.conversation_relation, "topic_change", "AI topic relation must be retained without phrase matching");
 
 const graphFixture = buildMemoryGraph("المشروع ألف ميزانيته 5000 جنيه وموعده الخميس، والمشروع باء ميزانيته 7000 جنيه.", {
   summary: "مشروعان لكل منهما ميزانية وموعد مختلف",
@@ -335,7 +346,7 @@ assert.ok(edge.includes("if (!pendingWrite)"), "Deletion confirmation must not b
 
 assert.ok(edge.includes("validateSemanticRecallIds"), "Semantic retrieval must validate model-selected IDs against owner-scoped saved notes");
 assert.ok(edge.includes("original_text: String(note.content"), "Semantic retrieval must compare the complete original note as evidence");
-assert.ok(edge.includes("parseExplicitMemorySave(latestUserText)"), "Explicit remember phrases must be parsed by the shared Arabic memory helper");
+assert.ok(edge.includes("validateConversationIntent(proposedIntent, latestUserText"), "The Edge Function must validate an AI-generated semantic intent plan");
 assert.equal((edge.match(/const latestUserText =/g) || []).length, 1, "Chat memory context must define the latest user text only once");
 assert.ok(edge.includes("extractMemoryTokens(latestUserText)"), "Arabic memory tokenization must use the shared tested helper");
 assert.match(edge, /relativeDay !== null \|\| explicitDate/, "History recall must support relative and explicit dates");
@@ -680,7 +691,7 @@ assert.match(androidMain, /Never mistake Facebook Lite for Facebook/, "Android a
 assert.match(app, /فيسبوك العادي وفيسبوك لايت تطبيقان مختلفان/, "AI system prompt must understand distinct app variants");
 assert.match(app, /محرك أوامر الجهاز المحلي/, "AI system prompt must know app opening is a real local capability");
 
-assert.match(edge, /parseExplicitMemorySave\(latestUserText\)/, "Explicit remember phrases must save a user note without relying on model interpretation");
+assert.match(edge, /intentPlan\?\.intent === "save_memory" \? intentPlan\.memory_content : null/, "Only source-grounded AI save proposals may create notes");
 assert.match(edge, /explicit_save: true/, "Explicitly saved memories must be tagged for traceability");
 assert.match(edge, /asksRecall/, "Memory recall phrases must be detected");
 assert.match(edge, /recalled_notes/, "Recall must report a deterministic note result");
@@ -746,7 +757,7 @@ assert.match(edge, /personal_fact_archived/, "Confirming a partial deletion must
 assert.match(edge, /correctedMemoriesForQuery/, "Correction-history recall must be scoped to the subject named by the user");
 assert.match(edge, /provenance=user_correction has value as the current truth and previous_value as historical only/, "Semantic recall must prefer corrected current facts over stale original note text");
 assert.match(edge, /أجب بالقيمة الحالية المطابقة للموضوع والخاصية فقط/, "Memory prompt must favor a precise property answer over dumping an entire saved note");
-assert.match(edge, /explicitSaveAtStart/, "A correction that mentions preserving the old value must still enter correction handling");
+assert.match(edge, /memory_content must be an exact contiguous substring copied from the latest user turn/, "AI save extraction must be grounded in the original utterance");
 assert.equal(parseExplicitMemorySave("احفظي ميزانية مشروع النور 5000 جنيه"), "ميزانية مشروع النور 5000 جنيه", "A normal direct save must remain supported after save-trigger boundary hardening");
 assert.equal(classifyMemoryKind("رقم الحساب ١٢٣٤٥٦"), "reference", "Arabic-Indic numeric references must be categorized correctly");
 assert.equal(classifyMemoryKind("الرقم ده 1 2 3 4 5"), "reference", "Digit-by-digit references must be categorized as reference memories");
@@ -801,9 +812,13 @@ assert.match(edge, /targetMinute !== null && noteMinute !== targetMinute/, "Memo
 
 assert.ok(memoryUtils.includes("خلي(?:كي|ك)") && memoryUtils.includes("\\s+"), "Explicit remember phrase matcher must include the Arabic trigger and whitespace token");
 assert.match(edge, /ملاحظات المستخدم الشخصية المحفوظة/, "Saved notes must be injected into the model context when relevant");
-assert.match(edge, /const asksRecall = isExplicitMemoryRecall\(latestUserText\) && !isConversationHistoryRecall\(latestUserText\);\s*const saveNotePayload = asksRecall \? null : parseExplicitMemorySave\(latestUserText\);/, "Conversation-history recall must bypass saved-note recall");
-assert.match(edge, /isMemoryCorrectionIntent\(latestUserText\)/, "Correction intent must use word-bounded imperative matching");
-assert.match(edge, /if \(isMemoryTopicSwitch\(latestUserText\) && pendingRows\?\.length\)/, "A topic switch must clear pending destructive confirmations without deleting the item");
+assert.match(edge, /intentPlan\?\.intent === "correct_memory"/, "Correction routing must be controlled by AI intent");
+assert.match(edge, /intentPlan\?\.intent === "recall_memory"/, "Memory recall routing must be controlled by AI intent");
+assert.match(edge, /intentPlan\?\.intent === "save_memory"/, "Memory save routing must be controlled by AI intent");
+assert.match(edge, /intentPlan\?\.conversation_relation === "topic_change"/, "Pending actions must be abandoned using AI topic understanding");
+assert.match(edge, /intentPlan\?\.intent === "archive_item"/, "Archive routing must be controlled by AI intent");
+assert.doesNotMatch(edge, /const reminderIntent = \/|const deleteIntent = \/, "Memory action routing must not depend on hardcoded Arabic trigger lists");
+assert.match(edge, /CONVERSATION_INTENT_INSTRUCTION/, "The backend must include the semantic intent planning prompt");
 assert.match(edge, /if \(asksRecall\)/, "Personal note retrieval should be deterministic and recall-aware");
 assert.match(edge, /correctionHistoryRecall[\s\S]{0,500}correction_history/, "Recall must search corrected-number history");
 assert.match(edge, /seenRecallValues/, "Vague number recall must deduplicate repeated saved values");
