@@ -19,7 +19,7 @@ Legend: [x] implemented or deployed; [ ] not yet implemented or not yet verified
 - [x] Add owner-only RLS policies for provider keys, models, preferences and the memory table.
 - [x] Keep one unified owner-scoped personal-items table for explicit notes, reminders, alarms and tasks.
 - [x] Add Vault-backed secret storage/retrieval SQL functions callable only by service_role.
-- [x] Deploy `nova-ai` Edge Function; latest verified deployment is active version 65 and validates the bearer session with Supabase Auth.
+- [x] Deploy `nova-ai` Edge Function; latest verified deployment is active version 122 and validates the bearer session with Supabase Auth.
 - [x] Commit the deployed Edge Function source and the applied SQL migration history under `supabase/`.
 - [x] Add multiple provider-key records, server-side model discovery, per-model enable/disable, and automatic fallback across enabled models.
 - [x] Add provider dropdown presets for Gemini, OpenRouter, OpenAI, Claude/Anthropic and custom OpenAI-compatible endpoints.
@@ -92,10 +92,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Record the current product boundary: lightweight Alexa-like personal assistant; coding-agent behavior is deferred.
 - [x] Audit existing conversation archive, owner memory, personal items, reminder/alarm parser, Android scheduling bridge, live search, model routing, and CI.
 - [x] Phase 1 initial pass: compact the client prompt and avoid unnecessary archive-search round trips for ordinary date mentions and saved-note recall.
-- [ ] Phase 1 remaining: expand topic-continuity and topic-switch behavior with additional regression and live conversation tests.
+- [x] Phase 1 automated coverage: topic changes, follow-ups, past-conversation recall vs saved-memory recall, and current-topic priority are covered by regression checks.\n- [ ] Phase 1 remaining: live conversation and speech-transcript tests on the owner's device.
 - [x] Phase 2 implementation: exact Arabic memory capture/recall, spoken-number references, deduplication, no-guess fallback, date/time filtering, safe correction history, and selective retrieval. [Owner-device end-to-end confirmation remains pending.]
-- [ ] Phase 3: harden personal actions and clarify ambiguous date/time details before scheduling.
-- [ ] Phase 4: improve source-backed web research while preserving the existing search path.
+- [x] Phase 3 code pass: named weekdays and next-week dates, Arabic title cleanup, AM/PM clarification, safe cancellation confirmation, account persistence checks, and native scheduling guards.\n- [ ] Phase 3 remaining: owner-device tests for notifications, exact alarms, permission recovery, reboot/time-zone restore, snooze, completion and cancellation.
+- [x] Phase 4 baseline: server-side live search, source URLs/snippets, prayer-time lookup, and request routing are present and regression-checked.\n- [ ] Phase 4 remaining: live source-quality checks and research-summary verification across current topics.
 - [ ] Phase 5: implement durable public GitHub workflow monitoring with deduplicated notifications; foreground-only first.
-- [ ] Phase 6: measure latency, token usage, request count, bundle size, and reliability.
+- [x] Phase 6 baseline: provider-call timing is logged without recording prompts or credentials; single-model vs bounded multi-agent routing is enforced.\n- [ ] Phase 6 remaining: end-to-end first-response latency, token/request counts, bundle-size budget, and reliability dashboard.
 - [ ] Future: desktop companion and physical desk device; not part of current release.
