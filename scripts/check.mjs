@@ -160,7 +160,7 @@ assert.match(edge, /action === "speech_get"/, "Speech settings must be readable 
 assert.match(edge, /action === "speech_save"/, "Speech API keys must be saved through the secure server");
 assert.match(edge, /nova_speech_settings/, "Fixed voice configuration must be stored server-side");
 assert.match(app, /loadSpeechSettings/, "Client must load fixed voice settings");
-assert.match(app, /const voicePrefix = "nova\\." \\+ speechVendor \\+ "\\.voice\\."/ , "All configured speech providers must use the same namespaced voice preference format");
+assert.ok(app.includes('const voicePrefix = "nova." + speechVendor + ".voice."'), "All configured speech providers must use the same namespaced voice preference format");
 assert.match(app, /saveSpeechSettings/, "Client must save fixed voice settings");
 assert.match(app, /state\.processing/, "Voice turns must be serialized to prevent overlapping conversations");
 assert.match(app, /pending\?\.stage === "confirm_cancel"/, "Reminder cancellation must require explicit confirmation");
