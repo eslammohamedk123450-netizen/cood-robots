@@ -957,7 +957,7 @@ async function loadSpeechVoices() {
   const femaleVoices = voices.filter((voice) => String(voice.gender || "").toLowerCase() === "female");
   if (!femaleVoices.length) throw new Error("مزود الصوت لم يرجع صوتًا نسائيًا موثقًا؛ لم يتم عرض أو اختيار أي صوت آخر.");
   const provider = result.provider || $("speechProvider")?.value || "elevenlabs";
-  const storageKey = (provider === "elevenlabs" ? "nova.elevenlabs.voice." : "nova.sonex.voice.") + "female";
+  const storageKey = "nova." + provider + ".voice.female";
   const select = $("speechFemaleVoice");
   select.replaceChildren();
   for (const voice of femaleVoices) {
@@ -2258,14 +2258,14 @@ $("reloadSpeechVoices")?.addEventListener("click", async () => {
   finally { button.disabled = false; }
 });
 $("speechFemaleVoice")?.addEventListener("change", (event) => {
-  const prefix = $("speechProvider")?.value === "elevenlabs" ? "nova.elevenlabs.voice." : "nova.sonex.voice.";
+  const prefix = "nova." + ($("speechProvider")?.value || "elevenlabs") + ".voice.";
   localStorage.setItem(prefix + "female", event.target.value);
 });
 function speechEngineDescription(engine) {
   return engine === "mute" ? "إخراج صوتي مغلق؛ ستظهر الردود مكتوبة فقط."
     : engine === "device" ? "صوت الهاتف / Google TTS فقط، دون استدعاء أي خدمة سحابية."
     : engine === "gemini" ? "Gemini AI Studio TTS فقط. عند فشله يُستخدم صوت الهاتف المجاني، ولا يتم تجربة أي خدمة سحابية أخرى."
-    : "مزود السحابة المحدد في القائمة (ElevenLabs أو Sonex) فقط. عند فشله يُستخدم صوت الهاتف المجاني، ولا يتم تجربة Gemini أو أي مزود آخر.";
+    : "مزود السحابة المحدد في القائمة (ElevenLabs أو Sonex Labs أو TTSForFree) فقط. عند فشله يُستخدم صوت الهاتف المجاني، ولا يتم تجربة Gemini أو أي مزود آخر.";
 }
 function applySpeechEngineVisibility() {
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "server";
@@ -2278,13 +2278,13 @@ function applySpeechEngineVisibility() {
 }
 $("speechProvider")?.addEventListener("change", () => {
   const provider = $("speechProvider").value;
-  $("speechApiKey").placeholder = "الصق مفتاح " + (provider === "elevenlabs" ? "ElevenLabs" : "Sonex Labs") + " هنا";
+  $("speechApiKey").placeholder = "الصق مفتاح " + ({ elevenlabs: "ElevenLabs", sonexlabs: "Sonex Labs", ttsforfree: "TTSForFree" }[provider] || provider) + " هنا";
   localStorage.setItem("nova.speech.provider", provider);
   void loadSpeechVoices().catch(error => setFeedback("speechFeedback", error.message, true));
   setFeedback("speechFeedback", "بعد تغيير المزود، أدخل مفتاحه واضغط اختبار المفتاح وحفظه.");
 });
 const savedSpeechProvider = localStorage.getItem("nova.speech.provider");
-if (savedSpeechProvider && !["elevenlabs", "sonexlabs"].includes(savedSpeechProvider)) localStorage.removeItem("nova.speech.provider");
+if (savedSpeechProvider && !["elevenlabs", "sonexlabs", "ttsforfree"].includes(savedSpeechProvider)) localStorage.removeItem("nova.speech.provider");
 const restoredSpeechProvider = localStorage.getItem("nova.speech.provider") || "elevenlabs";
 if ($("speechProvider")) $("speechProvider").value = restoredSpeechProvider;
 const speechEngineSelect = $("speechEngine");
