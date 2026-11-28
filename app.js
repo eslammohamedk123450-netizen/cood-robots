@@ -1,5 +1,5 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
-import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=prayer-intent-v1";
+import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=weekday-reminder-v2";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown } from "./speech-quota.js?v=quota-fallback-v1";
 const $ = (id) => document.getElementById(id);
