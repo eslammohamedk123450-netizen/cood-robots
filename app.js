@@ -1,5 +1,5 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
-import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v6";
+import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v7";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "./conversation-quality.js?v=conversation-quality-v1";
 
