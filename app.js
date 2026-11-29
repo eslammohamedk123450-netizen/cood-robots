@@ -218,6 +218,38 @@ function runSpeakerOutputTest() {
 }
 $("testSpeechOutput")?.addEventListener("click", runSpeakerOutputTest);
 
+async function runDeviceSpeechTest() {
+  const button = $("testDeviceSpeech");
+  const feedback = $("speechFeedback");
+  if (button) button.disabled = true;
+  try {
+    if (state.audio?.pause) state.audio.pause();
+    try { window.SolinaNative?.stopSpeaking?.(); } catch (_) {}
+    try { window.speechSynthesis?.cancel?.(); } catch (_) {}
+    const playbackId = ++speechPlaybackId;
+    state.speaking = true;
+    state.audio = { pause: () => { window.SolinaNative?.stopSpeaking?.(); window.speechSynthesis?.cancel?.(); } };
+    setStatus("جاري اختبار النطق العربي...", "speaking");
+    await speakWithDevice("أهلًا، أنا سولينا. ده اختبار لصوت الكلام العربي.", []);
+    if (playbackId === speechPlaybackId) {
+      state.speaking = false;
+      state.audio = null;
+      resetSpeechMouth();
+      setStatus("مستنيك تبدأ", "idle");
+      if (feedback) feedback.textContent = "انتهى طلب اختبار النطق. هل سمعت الجملة؟ انتهاء الطلب وحده لا يثبت أن الصوت كان مسموعًا.";
+    }
+  } catch (error) {
+    state.speaking = false;
+    state.audio = null;
+    resetSpeechMouth();
+    setStatus("مستنيك تبدأ", "idle");
+    if (feedback) feedback.textContent = "فشل اختبار النطق العربي: " + (error?.message || "سبب غير معروف");
+  } finally {
+    if (button) button.disabled = false;
+  }
+}
+$("testDeviceSpeech")?.addEventListener("click", runDeviceSpeechTest);
+
 function setStatus(label, mood = "idle") {
   const statusNode = $("characterStatus"); if (statusNode) statusNode.textContent = label;
   $("voiceState").textContent = label;
@@ -634,9 +666,9 @@ async function speakWithDevice(text, segments = []) {
     utterance.onpause = () => { if (rafId) cancelAnimationFrame(rafId); };
     utterance.onresume = () => { if (!ended) rafId = requestAnimationFrame(tick); };
     try {
+      startTimer = window.setTimeout(() => settle(new Error("المتصفح لم يبدأ نطق النص العربي. راجع تثبيت صوت عربي في إعدادات تحويل النص إلى كلام بالجهاز.")), 12000);
       if (synth.paused) synth.resume();
       synth.speak(utterance);
-      startTimer = window.setTimeout(() => settle(new Error("المتصفح لم يبدأ نطق النص العربي. راجع تثبيت صوت عربي في إعدادات تحويل النص إلى كلام بالجهاز.")), 12000);
     } catch (error) { settle(error); }
   });
 }
