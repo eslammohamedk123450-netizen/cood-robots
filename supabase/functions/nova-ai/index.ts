@@ -1271,7 +1271,6 @@ Deno.serve(async (req: Request) => {
                 description: /<description\b[^>]*>([\s\S]*?)<\/description>/i,
               };
               const field = (name: string) => fields[name]?.exec(block)?.[1] ?? "";
-              const field = (name: string) => fields[name]?.exec(block)?.[1] ?? "";
               const title = clean(decodeXml(field("title"))).slice(0, 240);
               const link = clean(decodeXml(field("link"))).slice(0, 1000);
               const snippet = clean(decodeXml(field("description"))).slice(0, 600);
