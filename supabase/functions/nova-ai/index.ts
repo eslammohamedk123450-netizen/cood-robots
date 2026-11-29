@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { getInstantSocialReply, validateConversationIntent } from "./conversation-intent.js";
+import { validateConversationIntent } from "./conversation-intent.js";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText } from "./memory-utils.js";
 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
@@ -1497,11 +1497,6 @@ Deno.serve(async (req: Request) => {
       if (!messages) return json({ error: "سجل المحادثة غير صالح أو تجاوز الحدود المسموحة" }, 400, origin);
       // The AI interprets the full turn; server-side validation and scoped executors retain control of data changes.
       const latestUserText = [...messages].reverse().find((item) => item.role === "user")?.content ?? "";
-      const instantSocialReply = getInstantSocialReply(latestUserText);
-      if (instantSocialReply) {
-        console.info("NOVA_CHAT_FAST_PATH", JSON.stringify({ kind: "social_courtesy" }));
-        return json({ reply: instantSocialReply, model: "local-social", provider: "local", fast_path: true }, 200, origin);
-      }
       const pendingReadStartedAt = performance.now();
       const { data: pendingRows, error: pendingReadError } = await admin.from("nova_personal_items")
         .select("id,item_type,title,content,metadata,updated_at").eq("user_id", userId).eq("status", "active")
