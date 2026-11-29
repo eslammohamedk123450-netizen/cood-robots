@@ -137,3 +137,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [ ] Run the full repository `npm test` and confirm the GitHub Pages workflow result; no successful test result has been verified yet.
 - [ ] Build and install the updated Android APK; verify reminder notification behavior with the app closed, notification permission denied/granted, exact-alarm permission, snooze, completion, cancellation, reboot, and time-zone changes.
 - [ ] Verify memory save/recall/correction/deletion with the owner's real session and existing saved data; automated regression assertions have been added but not yet executed in this environment.
+
+
+- [x] Add a user-requested pinned Android home-screen shortcut; tapping it dispatches a start-listening event after SOLINA finishes loading.
+- [x] Make due reminders open the native full-screen SOLINA voice activity, play the alarm sound, and speak the reminder title.
+- [x] Add Arabic spoken completion and snooze commands; snoozing preserves the reminder and schedules a 10-minute follow-up.
+- [x] Keep early reminder notices as ordinary notifications; only due/follow-up reminders use the voice alarm experience.
+- [ ] Build and install the new APK, approve the pinned shortcut, and verify speech recognition/TTS/full-screen behavior on a real Android device.
