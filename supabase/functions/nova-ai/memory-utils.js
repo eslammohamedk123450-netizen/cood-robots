@@ -179,7 +179,8 @@ export function parseExplicitMemoryCorrection(value) {
   if (marker) {
     let target = rest.slice(0, marker.index).trim();
     const newValue = rest.slice((marker.index ?? 0) + marker[0].length).trim().replace(/^["'«»]+|["'«»]+$/g, "").trim();
-    target = target.replace(/^(?:ال)?(?:رقم|المعلومة)\s+/u, "").trim();
+    target = target.replace(/^(?:ال)?(?:رقم|المعلومة)\s+/u, "").replace(/^(?:الخاص\s+ب|بتاع|بتاعة|المتعلق\s+ب)\s*/u, "").trim();
+    if (/^(?:المحفوظ|القديم|السابق)$/u.test(normalizeMemoryText(target))) target = "";
     if (target && newValue.length >= 2 && !/^(?:القديم|المحفوظ|السابق)$/u.test(normalizeMemoryText(target))) return { target, value: newValue };
   }
   const genericMatch = rest.match(/^(?:الرقم|رقم|المعلومة|معلومة)(?:\s+(?:المحفوظ|القديم|ده|دي|دا|اللي\s+(?:انت\s+)?حفظتيه))?\s*(?:[:،]\s*|(?:غلط|خطا|مش\s+صحيح|غير\s+صحيح)[\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\s*[:،]?\s*)([\s\S]{2,12000})$/iu);
