@@ -113,6 +113,7 @@ const personalItemsMigration = read("../supabase/migrations/20261127233636_nova_
 const css = read("../style.css") + read("../solina-voice.css");
 const workflow = read("../.github/workflows/pages.yml");
 const androidWorkflow = read("../.github/workflows/android-apk.yml");
+assert.ok(workflow.includes("grep -qE 'app\\.js\\?v=.+' /tmp/solina-index.html"), "Pages verification must accept any cache-busting app.js version");
 const checkScript = read("../scripts/check.mjs");
 const referencedFixtures = [...checkScript.matchAll(/read\("([^"]+)"\)/g)].map((match) => match[1]);
 assert.equal(new Set(referencedFixtures).size, referencedFixtures.length, "Repository regression checks must not load the same fixture file multiple times");
