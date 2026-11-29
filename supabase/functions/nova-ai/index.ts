@@ -1156,7 +1156,7 @@ Deno.serve(async (req: Request) => {
         if (!query) return json({ error: "اكتب موضوع البحث." }, 400, origin);
         const results: Array<{ title: string; url: string; snippet: string }> = [];
         const seenResultUrls = new Set<string>();
-        const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#x27;|&#39;/gi, "'").replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\\s+/g, " ").trim();
+        const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#x27;|&#39;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
         // Search is best-effort: a blocked/challenged primary endpoint must not
         // prevent the independent lightweight endpoint from being tried.
         try {
@@ -1167,12 +1167,12 @@ Deno.serve(async (req: Request) => {
           });
           if (!response.ok) throw new Error("Primary search returned HTTP " + response.status);
           const html = (await response.text()).slice(0, 1_200_000);
-          const linkPattern = /<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi;
+          const linkPattern = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
           for (const match of html.matchAll(linkPattern)) {
             const attrs = match[1];
-            const resultClass = attrs.match(/\\bclass\\s*=\\s*["']([^"']*)["']/i)?.[1] || "";
-            if (!/\\bresult__a\\b/i.test(resultClass)) continue;
-            const href = attrs.match(/\\bhref\\s*=\\s*["']([^"']+)["']/i)?.[1];
+            const resultClass = attrs.match(/\bclass\s*=\s*["']([^"']*)["']/i)?.[1] || "";
+            if (!/\bresult__a\b/i.test(resultClass)) continue;
+            const href = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
             if (!href) continue;
             let target = href.replace(/&amp;/g, "&");
             try {
@@ -1197,7 +1197,7 @@ Deno.serve(async (req: Request) => {
             if (!title) continue;
             seenResultUrls.add(canonicalKey);
             const tail = html.slice((match.index ?? 0) + match[0].length, (match.index ?? 0) + match[0].length + 1800);
-            const snippetMatch = tail.match(/class=["']result__snippet["'][^>]*>([\\s\\S]*?)<\\/(?:a|td|div)>/i);
+            const snippetMatch = tail.match(/class=["']result__snippet["'][^>]*>([\s\S]*?)<\/(?:a|td|div)>/i);
             results.push({ title, url: target.slice(0, 1000), snippet: clean(snippetMatch?.[1] ?? "").slice(0, 600) });
             if (results.length >= 8) break;
           }
@@ -1206,7 +1206,7 @@ Deno.serve(async (req: Request) => {
         }
         // Retry against DuckDuckGo's lightweight HTML endpoint when the main
         // endpoint changes markup or returns a challenge page.
-        if (!results.length) {
+        if (results.length < 4) {
           try {
             const liteUrl = "https://lite.duckduckgo.com/lite/?" + new URLSearchParams({ q: query, kl: "eg-ar" }).toString();
             const liteResponse = await fetch(liteUrl, {
