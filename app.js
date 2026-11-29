@@ -1996,8 +1996,8 @@ window.addEventListener("solina-task-permissions-updated", async () => {
 });
 async function getInstantSocialReply(input) {
   const normalized = String(input ?? "").normalize("NFKC")
-    .replace(/[\\u064B-\\u065F\\u0670]/g, "").replace(/[ـ]/g, "")
-    .replace(/[،,.!؟?؛…]+/g, " ").replace(/\\s+/g, " ").trim().toLocaleLowerCase("ar");
+    .replace(/[\u064B-\u065F\u0670]/g, "").replace(/[ـ]/g, "")
+    .replace(/[،,.!؟?؛…]+/g, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ar");
   if (!normalized || normalized.length > 90) return null;
   if (/^(صباح الخير|صباح النور|صباح الفل|صباح الورد)$/.test(normalized)) return "صباح النور، صباحك جميل 😊";
   if (/^(مساء الخير|مساء النور|مساء الفل|مساء الورد)$/.test(normalized)) return "مساء النور، إزيك؟ 😊";
