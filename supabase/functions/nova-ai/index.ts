@@ -959,11 +959,29 @@ Deno.serve(async (req: Request) => {
     }
 
     if (action === "speech_get") {
-      const { data, error } = await admin.from("nova_speech_settings")
-        .select("region,secret_id,updated_at").eq("user_id", userId).maybeSingle();
+      const [{ data, error }, { data: savedProviders, error: providersError }] = await Promise.all([
+        admin.from("nova_speech_settings").select("region,secret_id,updated_at").eq("user_id", userId).maybeSingle(),
+        admin.from("nova_speech_provider_keys").select("provider").eq("user_id", userId),
+      ]);
       if (error) throw error;
-      const provider = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(data?.region) ? data.region : "sonexlabs";
-      return json({ configured: Boolean(data?.secret_id), provider, updated_at: data?.updated_at ?? null }, 200, origin);
+      if (providersError) throw providersError;
+      const provider = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(data?.region) ? data.region : null;
+      const configuredProviders = [...new Set((savedProviders || []).map((row: any) => row.provider).filter((value: string) => ["elevenlabs", "sonexlabs", "ttsforfree"].includes(value)))];
+      return json({ configured: Boolean(data?.secret_id), provider, configured_providers: configuredProviders, updated_at: data?.updated_at ?? null }, 200, origin);
+    }
+
+    if (action === "speech_activate") {
+      const provider = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(body?.provider) ? body.provider : "";
+      if (!provider) return json({ error: "مزود الصوت المطلوب غير صالح." }, 400, origin);
+      const { data: credential, error: credentialError } = await admin.from("nova_speech_provider_keys")
+        .select("secret_id").eq("user_id", userId).eq("provider", provider).maybeSingle();
+      if (credentialError) throw credentialError;
+      if (!credential?.secret_id) return json({ error: "لم يتم حفظ مفتاح " + provider + " بعد. أضف مفتاحه واختبره أولًا لتفعيله." }, 409, origin);
+      const { error: activateError } = await admin.from("nova_speech_settings").upsert({
+        user_id: userId, secret_id: credential.secret_id, region: provider, updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (activateError) throw activateError;
+      return json({ activated: true, configured: true, provider }, 200, origin);
     }
 
     if (action === "speech_save") {
@@ -994,13 +1012,10 @@ Deno.serve(async (req: Request) => {
         const languages = await check.json().catch(() => null);
         if (!languages || (typeof languages !== "object")) return json({ error: "TTSForFree لم يرجع استجابة تحقق صالحة." }, 422, origin);
       }
-      const region = provider;
-      const { data: previous, error: previousError } = await admin.from("nova_speech_settings")
-        .select("secret_id").eq("user_id", userId).maybeSingle();
-      if (previousError) {
-        console.error("Speech settings lookup failed:", previousError.message);
-        return json({ error: "تعذر قراءة إعداد الصوت السابق: " + String(previousError.message || "database error").slice(0, 180) }, 500, origin);
-      }
+
+      const { data: previous, error: previousError } = await admin.from("nova_speech_provider_keys")
+        .select("secret_id").eq("user_id", userId).eq("provider", provider).maybeSingle();
+      if (previousError) throw previousError;
       const { data: secretId, error: secretError } = await admin.rpc("nova_store_api_secret", {
         p_name: "NOVA " + (provider === "elevenlabs" ? "ElevenLabs" : provider === "ttsforfree" ? "TTSForFree" : "Sonex Labs") + " Speech Voice",
         p_secret: apiKey,
@@ -1010,20 +1025,30 @@ Deno.serve(async (req: Request) => {
         console.error("Speech key Vault save failed:", detail);
         return json({ error: "فشل تخزين مفتاح الصوت في Vault: " + detail }, 500, origin);
       }
-      const { error: saveError } = await admin.from("nova_speech_settings").upsert({
-        user_id: userId, secret_id: secretId, region, updated_at: new Date().toISOString(),
-      }, { onConflict: "user_id" });
-      if (saveError) {
+      const { error: credentialSaveError } = await admin.from("nova_speech_provider_keys").upsert({
+        user_id: userId, provider, secret_id: secretId, updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id,provider" });
+      if (credentialSaveError) {
         await admin.rpc("nova_delete_api_secret", { p_secret_id: secretId });
-        const detail = saveError.message ? String(saveError.message).slice(0, 180) : "settings row update failed";
-        console.error("Speech settings upsert failed:", detail);
-        return json({ error: "تحديث إعداد الصوت فشل وتم حذف المفتاح الجديد حفاظًا على المفتاح القديم: " + detail }, 500, origin);
+        throw credentialSaveError;
+      }
+      const { error: activateError } = await admin.from("nova_speech_settings").upsert({
+        user_id: userId, secret_id: secretId, region: provider, updated_at: new Date().toISOString(),
+      }, { onConflict: "user_id" });
+      if (activateError) {
+        if (previous?.secret_id) {
+          await admin.from("nova_speech_provider_keys").upsert({ user_id: userId, provider, secret_id: previous.secret_id }, { onConflict: "user_id,provider" });
+        } else {
+          await admin.from("nova_speech_provider_keys").delete().eq("user_id", userId).eq("provider", provider);
+        }
+        await admin.rpc("nova_delete_api_secret", { p_secret_id: secretId });
+        throw activateError;
       }
       if (previous?.secret_id && previous.secret_id !== secretId) {
         const { error: cleanupError } = await admin.rpc("nova_delete_api_secret", { p_secret_id: previous.secret_id });
-        if (cleanupError) console.error("Previous speech credential cleanup failed.");
+        if (cleanupError) console.error("Replaced speech provider credential cleanup failed.");
       }
-      return json({ saved: true, configured: true, provider, message: "تم التحقق من المفتاح وحفظه داخل Supabase Vault." }, 200, origin);
+      return json({ saved: true, configured: true, provider, message: "تم التحقق من المفتاح وحفظه بأمان، وأصبح هذا المزود هو النشط لتوليد الصوت. مفاتيح المزودين الآخرين محفوظة للتبديل لاحقًا." }, 200, origin);
     }
 
     if (action === "list") {
