@@ -300,7 +300,7 @@ async function requestAzureSpeech(region: string, apiKey: string, text: string):
   return { data: encodeBase64Audio(bytes), mimeType: "audio/wav", voice };
 }
 
-async function requestProviderChat(provider: ProviderType, baseUrl: string, apiKey: string, modelId: string, messages: any[], requestSignal?: AbortSignal): Promise<string> {
+async function requestProviderChat(provider: ProviderType, baseUrl: string, apiKey: string, modelId: string, messages: any[], requestSignal?: AbortSignal, jsonMode = false): Promise<string> {
   const systemText = messages.filter((m) => m?.role === "system" && typeof m.content === "string").map((m) => m.content).join("\n");
   const dialogue = messages.filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m.content === "string");
   if (provider === "gemini") {
@@ -308,7 +308,7 @@ async function requestProviderChat(provider: ProviderType, baseUrl: string, apiK
       role: m.role === "assistant" ? "model" : "user",
       parts: [{ text: m.content.slice(0, 40000) }],
     }));
-    const payload: any = { contents, generationConfig: { temperature: 0.75, maxOutputTokens: 2048 } };
+    const payload: any = { contents, generationConfig: { temperature: jsonMode ? 0.1 : 0.75, maxOutputTokens: 2048, ...(jsonMode ? { responseMimeType: "application/json" } : {}) } };
     if (systemText) payload.systemInstruction = { parts: [{ text: systemText.slice(0, 24000) }] };
     const modelAliases: Record<string,string> = {
       "gemini-2.5-flash": "gemini-3.8-flash",
@@ -355,7 +355,7 @@ async function requestProviderChat(provider: ProviderType, baseUrl: string, apiK
   const response = await fetch(baseUrl + "/chat/completions", {
     method: "POST",
     headers: { ...providerHeaders(provider, apiKey), "Content-Type": "application/json" },
-    body: JSON.stringify({ model: modelId, messages, stream: false }),
+    body: JSON.stringify({ model: modelId, messages, stream: false, ...(jsonMode ? { temperature: 0.1, response_format: { type: "json_object" } } : {}) }),
     signal: requestSignal ? AbortSignal.any([requestSignal, AbortSignal.timeout(45000)]) : AbortSignal.timeout(45000),
     redirect: "error",
   });
@@ -418,7 +418,7 @@ async function runMemoryInterpreter(
     throw error;
   }
   if (cacheHit) console.info("NOVA_INTERPRETER_CONTEXT_CACHE", JSON.stringify({ hit: true }));
-  if (!context.ordered.length) return null;
+  if (!context.ordered.length) { console.warn("NOVA_INTERPRETER_NO_ENABLED_MODELS", JSON.stringify({ user_id_present: Boolean(userId) })); return null; }
 
   // Keep interpretation bounded: callers can choose one fast model or one fallback.
   for (const model of context.ordered.slice(0, Math.max(1, Math.min(2, maxAttempts)))) {
@@ -429,9 +429,10 @@ async function runMemoryInterpreter(
       const response = await requestProviderChat(provider.provider as ProviderType, provider.base_url, apiKey, model.model_id, [
         { role: "system", content: instruction },
         { role: "user", content: JSON.stringify({ untrusted_user_data: payload }) },
-      ], signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000));
+      ], signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000), true);
       const parsed = parseMemoryModelJson(response);
-      if (parsed) return { ...parsed, model_id: model.model_id };
+      if (parsed) { console.info("NOVA_INTERPRETER_PARSED", JSON.stringify({ model: model.model_id, provider: provider.provider, keys: Object.keys(parsed).slice(0, 12) })); return { ...parsed, model_id: model.model_id }; }
+      console.warn("NOVA_INTERPRETER_INVALID_JSON", JSON.stringify({ model: model.model_id, provider: provider.provider, response_length: response.length, response_prefix: response.slice(0, 24) }));
     } catch (error) {
       console.warn("NOVA_MEMORY_INTERPRETER_FAILED", JSON.stringify({ model: model.model_id, error: String(error).slice(0, 180) }));
     }
@@ -700,11 +701,13 @@ Deno.serve(async (req: Request) => {
         const proposal = await runMemoryInterpreter(admin, userId, SEMANTIC_TOOL_PLANNING_INSTRUCTION, {
           recent_dialogue: recentDialogue, latest_user_turn: planningLatestUserText,
           available_tools: ["web_search", "prayer_times", "device_clock"],
-        }, req.signal, 1, interpreterContextCache);
+        }, req.signal, 2, interpreterContextCache);
         const plan = validateSemanticToolPlan(proposal);
         console.info("NOVA_SEMANTIC_TOOL_PLAN", JSON.stringify({
           available: Boolean(plan), confidence: plan?.confidence ?? 0,
           tools: (plan?.tools || []).map((tool: any) => tool.name),
+          proposal_keys: proposal && typeof proposal === "object" ? Object.keys(proposal).slice(0, 12) : [],
+          model: proposal?.model_id || null,
           duration_ms: Math.round(performance.now() - startedAt),
         }));
         return json({ ...(plan || { tools: [], confidence: 0, needs_clarification: false }), planning_available: Boolean(plan) }, 200, origin);
