@@ -990,7 +990,7 @@ assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not sho
 assert.match(html, /app\.js\?v=solina-natural-chat-v2/, "The app bundle cache key must change so devices load the fixed conversational flow");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
-assert.match(edge, /getInstantSocialReply\(latestUserText\)/, "The server must independently short-circuit pure social greetings");
+assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must send greetings through the normal conversational AI route instead of canned shortcuts");
 assert.match(edge, /AbortSignal\.timeout\(15000\)/, "Each main model attempt must have a bounded deadline");
 assert.match(edge, /usableModels\.slice\(0, 2\)/, "Chat fallback must be bounded to two usable models");
 assert.match(edge, /aiPreference\?\.routing_mode === "multi"/, "Multi-agent calls must require explicit opt-in instead of running automatically");
