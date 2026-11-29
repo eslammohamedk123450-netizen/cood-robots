@@ -951,5 +951,5 @@ assert.match(edge, /results\.length < 4/, "The lightweight search fallback must 
 assert.match(edge, /searchSource = "DuckDuckGo Lite"/, "The lightweight endpoint must identify itself as the active search source");
 
 assert.match(edge, /NOVA_SEARCH_NEWS_FALLBACK_UNAVAILABLE/, "A third independent news RSS provider must be tried when both DuckDuckGo endpoints return too few results");
-assert.match(edge, /https:\\/\\/news\\.google\\.com\\/rss\\/search/, "Live research must have a Google News RSS fallback with Arabic/Egypt localization");
+assert.ok(edge.includes("https://news.google.com/rss/search"), "Live research must have a Google News RSS fallback with Arabic/Egypt localization");
 assert.match(edge, /source: searchSource/, "The search response must report the actual provider that returned results");
