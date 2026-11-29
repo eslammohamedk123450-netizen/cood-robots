@@ -59,6 +59,63 @@ const speechAudioCache = new Map();
 const SPEECH_AUDIO_CACHE_MAX_ENTRIES = 6;
 const SPEECH_AUDIO_CACHE_MAX_BYTES = 4 * 1024 * 1024;
 let speechAudioCacheBytes = 0;
+const speechArchiveDbPromise = (() => {
+  if (!("indexedDB" in window)) return Promise.resolve(null);
+  return new Promise((resolve) => {
+    const request = indexedDB.open("solina-speech-archive-v1", 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains("audio")) db.createObjectStore("audio", { keyPath: "key" });
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => resolve(null);
+  });
+})();
+async function speechArchiveKey(conversationId, text) {
+  const raw = String(conversationId || "") + "\\n" + String(text || "");
+  if (crypto?.subtle) {
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+    return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+  }
+  return btoa(unescape(encodeURIComponent(raw))).slice(0, 180);
+}
+async function storeArchivedSpeech(text, result) {
+  try {
+    const db = await speechArchiveDbPromise;
+    const conversationId = state.conversationIds[state.persona];
+    if (!db || !conversationId || !result?.audio || !result?.mime_type) return;
+    const key = await speechArchiveKey(conversationId, text);
+    await new Promise((resolve) => {
+      const tx = db.transaction("audio", "readwrite");
+      tx.objectStore("audio").put({ key, audio: result.audio, mime_type: result.mime_type, provider: result.provider || "", voice: result.voice || "", saved_at: new Date().toISOString() });
+      tx.oncomplete = resolve; tx.onerror = resolve; tx.onabort = resolve;
+    });
+  } catch (error) { console.warn("SOLINA local speech archive unavailable:", error); }
+}
+async function replayArchivedSpeech(text, conversationId) {
+  const db = await speechArchiveDbPromise;
+  if (db) {
+    const key = await speechArchiveKey(conversationId, text);
+    const saved = await new Promise((resolve) => {
+      const tx = db.transaction("audio", "readonly");
+      const request = tx.objectStore("audio").get(key);
+      request.onsuccess = () => resolve(request.result || null);
+      request.onerror = () => resolve(null);
+    });
+    if (saved?.audio && saved?.mime_type) {
+      const binary = atob(saved.audio);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+      const url = URL.createObjectURL(new Blob([bytes], { type: saved.mime_type }));
+      const audio = new Audio(url);
+      state.audio = { pause: () => { audio.pause(); URL.revokeObjectURL(url); state.audio = null; } };
+      try { await audio.play(); await new Promise(resolve => { audio.onended = resolve; audio.onerror = resolve; }); }
+      finally { URL.revokeObjectURL(url); state.audio = null; }
+      return;
+    }
+  }
+  await speak(text);
+}
 function getSpeechAudioCache(key) {
   const cached = speechAudioCache.get(key);
   if (!cached) return null;
@@ -549,6 +606,7 @@ async function speak(text, segments = [], signal) {
       throw new Error("ملف WAV المستلم غير صالح.");
     }
     if (speechCacheKey && !signal?.aborted && !speechAudioCache.has(speechCacheKey)) rememberSpeechAudio(speechCacheKey, result);
+    void storeArchivedSpeech(spokenText, result);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     const audioBlob = new Blob([bytes], { type: mime });
@@ -681,7 +739,7 @@ function openSettingsPage(pageId) {
   if (content) content.scrollTop = 0;
   if (pageId === "reminders") void loadPersonalItems();
   if (pageId === "ai") void loadProviders();
-  if (pageId === "memory") { void loadOwnerMemory(); void loadPersonalItems(); }
+  if (pageId === "memory") { void loadOwnerMemory(); void loadPersonalItems(); void loadConversationArchive(); }
   if (pageId === "voice") void Promise.allSettled([loadSpeechSettings()]);
   if (pageId === "permissions") void refreshPermissionCards();
 }
@@ -1458,8 +1516,89 @@ async function loadConversationHistory(autoOpen = true) {
   } catch (error) { console.warn("SOLINA permanent conversation restore failed:", error); }
 }
 async function openSavedConversation(conversationId) {
-  try { const result = await invokeNova("history_load", { conversation_id: conversationId, persona: state.persona }); state.conversationIds[state.persona] = conversationId; localStorage.setItem("nova.activeConversation." + state.persona, conversationId); state.messages = (result.messages || []).map(m => ({ role: m.role, content: m.content })); state.messagesByPersona[state.persona] = state.messages.slice(); const log = $("conversationLog"); log.replaceChildren(); if (!result.messages?.length) { const empty = document.createElement("p"); empty.className = "empty-conversation"; empty.textContent = "محادثة فارغة."; log.append(empty); } (result.messages || []).forEach(m => addConversationLine(m.content, m.role === "user" ? "owner" : "nova")); } catch (error) { showToast("تعذر استعادة سجل سولينا: " + error.message); }
+  try {
+    const result = await invokeNova("history_load", { conversation_id: conversationId, persona: state.persona });
+    state.conversationIds[state.persona] = conversationId;
+    localStorage.setItem("nova.activeConversation." + state.persona, conversationId);
+    // Restore the private AI context without replaying the transcript into the
+    // visible home feed. The complete transcript belongs in Solina's notebook.
+    state.messages = (result.messages || []).map(m => ({ role: m.role, content: m.content }));
+    state.messagesByPersona[state.persona] = state.messages.slice();
+    const log = $("conversationLog");
+    if (log) {
+      log.replaceChildren();
+      const empty = document.createElement("p");
+      empty.className = "empty-conversation";
+      empty.textContent = "محادثتنا مستمرة من آخر نقطة 💗";
+      log.append(empty);
+    }
+  } catch (error) { showToast("تعذر استعادة سياق سولينا: " + error.message); }
 }
+async function loadConversationArchive() {
+  const container = $("conversationArchiveList");
+  if (!container) return;
+  if (!state.session) { container.textContent = "سجّل دخول المالك لعرض دفتر المحادثات."; return; }
+  container.textContent = "جاري تحميل دفتر المحادثات...";
+  try {
+    const listed = await invokeNova("history_list", { persona: "soleen" });
+    const conversation = Array.isArray(listed.conversations) ? listed.conversations[0] : null;
+    if (!conversation?.id) { container.textContent = "لسه مفيش محادثات محفوظة."; return; }
+    const result = await invokeNova("history_load", { conversation_id: conversation.id, persona: "soleen" });
+    const messages = Array.isArray(result.messages) ? result.messages : [];
+    if (!messages.length) { container.textContent = "لسه مفيش رسائل في الدفتر."; return; }
+    container.replaceChildren();
+    const groups = new Map();
+    for (const message of messages) {
+      const date = new Date(message.created_at || Date.now());
+      const key = Number.isNaN(date.getTime()) ? "غير محدد التاريخ" : new Intl.DateTimeFormat("ar-EG", { dateStyle: "full" }).format(date);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(message);
+    }
+    for (const [day, entries] of groups) {
+      const section = document.createElement("details");
+      section.className = "conversation-archive-day";
+      const summary = document.createElement("summary");
+      summary.textContent = day + " · " + entries.length + " رسالة";
+      section.append(summary);
+      for (const message of entries) {
+        const row = document.createElement("article");
+        row.className = "conversation-archive-message " + (message.role === "user" ? "owner" : "solina");
+        const heading = document.createElement("strong");
+        heading.textContent = message.role === "user" ? state.ownerName : "سولينا";
+        const body = document.createElement("p");
+        body.textContent = String(message.content || "");
+        const time = document.createElement("time");
+        const stamp = new Date(message.created_at || Date.now());
+        time.textContent = Number.isNaN(stamp.getTime()) ? "" : stamp.toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" });
+        row.append(heading, time, body);
+        if (message.role === "assistant") {
+          const replay = document.createElement("button");
+          replay.type = "button";
+          replay.className = "secondary-button archive-replay";
+          replay.textContent = "▶ اسمعي الرد";
+          replay.addEventListener("click", async () => {
+            replay.disabled = true;
+            const original = replay.textContent;
+            replay.textContent = "جاري تشغيل الصوت...";
+            try { await replayArchivedSpeech(message.content, conversation.id); }
+            catch (error) { showToast("تعذر تشغيل الرد المحفوظ: " + error.message); }
+            finally { replay.disabled = false; replay.textContent = original; }
+          });
+          row.append(replay);
+        }
+        section.append(row);
+      }
+      container.append(section);
+    }
+    const note = document.createElement("p");
+    note.className = "security-note";
+    note.textContent = "الرسائل محفوظة كاملة في حسابك. الردود القديمة التي لم يُحفظ ملفها الصوتي يمكن إعادة نطق نصها بالصوت الحالي.";
+    container.prepend(note);
+  } catch (error) {
+    container.textContent = "تعذر تحميل دفتر المحادثات: " + error.message;
+  }
+}
+
 function queueVoiceFinal(text, alternatives = []) {
   const part = String(text || "").trim();
   if (!part) return;
@@ -2440,6 +2579,7 @@ $("addProviderButton").addEventListener("click", () => void addProvider());
 $("reloadProvidersButton")?.addEventListener("click", () => void loadProviders());
 $("saveOwnerMemory")?.addEventListener("click", () => void saveOwnerMemory());
 $("reloadOwnerMemory")?.addEventListener("click", () => void loadOwnerMemory());
+$("refreshConversationArchive")?.addEventListener("click", () => void loadConversationArchive());
 $("saveSpeechSettings")?.addEventListener("click", () => void saveSpeechSettings());
 $("reloadSpeechVoices")?.addEventListener("click", async () => {
   const button = $("reloadSpeechVoices");
@@ -2517,9 +2657,9 @@ function activateOwnerSession(token) {
   void loadProviders();
   void loadOwnerMemory();
   state.speechSettingsReady = loadSpeechSettings();
-  // Restore the single permanent transcript before accepting a new user turn.
-  // This prevents a first message after refresh from accidentally creating a new thread.
-  state.historyRestorePromise = loadConversationHistory(true);
+  // Restore the one permanent conversation as private AI context only.
+  // The visible feed stays clean; the full transcript is opened from the notebook.
+  state.historyRestorePromise = loadConversationHistory(false);
   void loadPersonalItems();
 }
 window.addEventListener("nova:authenticated", (event) => activateOwnerSession(event.detail?.token || null));
