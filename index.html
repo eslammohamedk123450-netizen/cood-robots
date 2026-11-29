@@ -82,7 +82,7 @@
 <div class="permission-row"><div><strong>الإشعارات</strong><small>التذكيرات والتنبيهات</small><span data-permission-status="notifications">جاري التحقق...</span></div><button type="button" class="secondary-button" data-permission-action="notifications">تفعيل</button></div>
 <div class="permission-row"><div><strong>التنبيهات الدقيقة والمنبه</strong><small>تشغيل المنبه في الوقت المحدد حتى لو التطبيق مقفول</small><span data-permission-status="exactAlarms">جاري التحقق...</span></div><button type="button" class="secondary-button" data-permission-action="exactAlarms">فتح الإعداد</button></div>
 <div class="permission-row"><div><strong>عرض المنبه على كامل الشاشة</strong><small>إظهار شاشة الاستيقاظ فوق شاشة القفل</small><span data-permission-status="fullScreenIntent">جاري التحقق...</span></div><button type="button" class="secondary-button" data-permission-action="fullScreenIntent">فتح الإعداد</button></div>
-</div><p class="settings-feedback" id="permissionDeviceNote" role="status">جاري قراءة حالة الجهاز...</p><button type="button" class="save-button enabled-button" id="refreshPermissionsButton">تحديث حالة الصلاحيات</button></section></section>
+</div><p class="settings-feedback" id="permissionDeviceNote" role="status">جاري قراءة حالة الجهاز...</p><button type="button" class="save-button enabled-button" id="refreshPermissionsButton">تحديث حالة الصلاحيات</button><div class="settings-divider"></div><h3>اختصار سولينا على الشاشة الرئيسية</h3><p class="security-note">أضيف أيقونة مستقلة للموبايل؛ الضغط عليها يفتح سولينا ويبدأ الاستماع مباشرةً.</p><button type="button" class="save-button enabled-button" id="pinVoiceShortcutButton">إضافة أيقونة سولينا للاستماع</button><p class="settings-feedback" id="shortcutFeedback" role="status"></p></section></section>
 <section class="settings-page" data-settings-page="profile" hidden><div class="settings-page-intro"><span class="settings-page-kicker">SOLINA CONTROL CENTER</span><h3>الملف الشخصي</h3><p>بياناتك الأساسية وحساب المالك.</p></div><section class="settings-section">
         <h3>بيانات المالك</h3>
         <label class="field-label">الاسم اللي أناديك بيه<input id="ownerName" class="owner-code-input" value="إسلام" maxlength="40" autocomplete="nickname" spellcheck="false"></label>
@@ -197,6 +197,6 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="pin.js?v=persistent-owner-session-v25"></script>
   <script src="solina-wave.js?v=2"></script>
-  <script type="module" src="app.js?v=solina-android-tts-bridge-v39"></script>
+  <script type="module" src="app.js?v=solina-android-voice-shortcut-v40"></script>
 </body>
 </html>
