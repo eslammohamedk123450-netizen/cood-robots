@@ -1154,49 +1154,55 @@ Deno.serve(async (req: Request) => {
       if (kind === "search") {
         const query = cleanString(body?.query, 240);
         if (!query) return json({ error: "اكتب موضوع البحث." }, 400, origin);
-        const url = "https://html.duckduckgo.com/html/?" + new URLSearchParams({ q: query, kl: "eg-ar" }).toString();
-        const response = await fetch(url, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; SOLINA/1.0; +https://github.com/)" },
-          signal: AbortSignal.timeout(12000),
-          redirect: "follow",
-        });
-        if (!response.ok) throw new Error("محرك البحث غير متاح حاليًا.");
-        const html = (await response.text()).slice(0, 1_200_000);
         const results: Array<{ title: string; url: string; snippet: string }> = [];
         const seenResultUrls = new Set<string>();
-        const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#x27;|&#39;/g, "'").replace(/\s+/g, " ").trim();
-        const linkPattern = /<a\b([^>]*)>([\s\S]*?)<\/a>/gi;
-        for (const match of html.matchAll(linkPattern)) {
-          const attrs = match[1];
-          const resultClass = attrs.match(/\bclass\s*=\s*["']([^"']*)["']/i)?.[1] || "";
-          if (!/\bresult__a\b/i.test(resultClass)) continue;
-          const href = attrs.match(/\bhref\s*=\s*["']([^"']+)["']/i)?.[1];
-          if (!href) continue;
-          let target = href.replace(/&amp;/g, "&");
-          try {
-            const parsed = new URL(target, "https://duckduckgo.com");
-            const redirected = parsed.searchParams.get("uddg");
-            if (redirected) target = redirected;
-          } catch (_) { continue; }
-          let sourceUrl: URL;
-          try { sourceUrl = new URL(target); } catch (_) { continue; }
-          if (!["http:", "https:"].includes(sourceUrl.protocol) || sourceUrl.username || sourceUrl.password) continue;
-          const sourceHost = sourceUrl.hostname.toLowerCase();
-          if (!sourceHost || sourceHost === "duckduckgo.com" || sourceHost.endsWith(".duckduckgo.com") || sourceHost === "localhost" || sourceHost.endsWith(".local")) continue;
-          for (const key of [...sourceUrl.searchParams.keys()]) {
-            if (/^(?:utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) sourceUrl.searchParams.delete(key);
+        const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#x27;|&#39;/gi, "'").replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\\s+/g, " ").trim();
+        // Search is best-effort: a blocked/challenged primary endpoint must not
+        // prevent the independent lightweight endpoint from being tried.
+        try {
+          const url = "https://html.duckduckgo.com/html/?" + new URLSearchParams({ q: query, kl: "eg-ar" }).toString();
+          const response = await fetch(url, {
+            headers: { "User-Agent": "Mozilla/5.0 (compatible; SOLINA/1.0; +https://github.com/)", Accept: "text/html" },
+            signal: AbortSignal.timeout(10000), redirect: "follow",
+          });
+          if (!response.ok) throw new Error("Primary search returned HTTP " + response.status);
+          const html = (await response.text()).slice(0, 1_200_000);
+          const linkPattern = /<a\\b([^>]*)>([\\s\\S]*?)<\\/a>/gi;
+          for (const match of html.matchAll(linkPattern)) {
+            const attrs = match[1];
+            const resultClass = attrs.match(/\\bclass\\s*=\\s*["']([^"']*)["']/i)?.[1] || "";
+            if (!/\\bresult__a\\b/i.test(resultClass)) continue;
+            const href = attrs.match(/\\bhref\\s*=\\s*["']([^"']+)["']/i)?.[1];
+            if (!href) continue;
+            let target = href.replace(/&amp;/g, "&");
+            try {
+              const parsed = new URL(target, "https://duckduckgo.com");
+              const redirected = parsed.searchParams.get("uddg");
+              if (redirected) target = redirected;
+            } catch (_) { continue; }
+            let sourceUrl: URL;
+            try { sourceUrl = new URL(target); } catch (_) { continue; }
+            const host = sourceUrl.hostname.toLowerCase();
+            if (!["http:", "https:"].includes(sourceUrl.protocol) || sourceUrl.username || sourceUrl.password ||
+                !host || host === "duckduckgo.com" || host.endsWith(".duckduckgo.com") ||
+                host === "localhost" || host.endsWith(".local") || host.endsWith(".internal")) continue;
+            for (const key of [...sourceUrl.searchParams.keys()]) {
+              if (/^(?:utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) sourceUrl.searchParams.delete(key);
+            }
+            sourceUrl.hash = "";
+            target = sourceUrl.toString();
+            const canonicalKey = target.toLowerCase();
+            if (seenResultUrls.has(canonicalKey)) continue;
+            const title = clean(match[2]).slice(0, 240);
+            if (!title) continue;
+            seenResultUrls.add(canonicalKey);
+            const tail = html.slice((match.index ?? 0) + match[0].length, (match.index ?? 0) + match[0].length + 1800);
+            const snippetMatch = tail.match(/class=["']result__snippet["'][^>]*>([\\s\\S]*?)<\\/(?:a|td|div)>/i);
+            results.push({ title, url: target.slice(0, 1000), snippet: clean(snippetMatch?.[1] ?? "").slice(0, 600) });
+            if (results.length >= 8) break;
           }
-          sourceUrl.hash = "";
-          target = sourceUrl.toString();
-          const canonicalKey = target.toLowerCase();
-          if (seenResultUrls.has(canonicalKey)) continue;
-          const title = clean(match[2]).slice(0, 240);
-          if (!title) continue;
-          seenResultUrls.add(canonicalKey);
-          const tail = html.slice((match.index ?? 0) + match[0].length, (match.index ?? 0) + match[0].length + 1800);
-          const snippetMatch = tail.match(/class="result__snippet"[^>]*>([\s\S]*?)<\/(?:a|td|div)>/i);
-          results.push({ title, url: target.slice(0, 1000), snippet: clean(snippetMatch?.[1] ?? "").slice(0, 600) });
-          if (results.length >= 6) break;
+        } catch (primaryError) {
+          console.warn("NOVA_SEARCH_PRIMARY_UNAVAILABLE", String(primaryError).slice(0, 180));
         }
         // Retry against DuckDuckGo's lightweight HTML endpoint when the main
         // endpoint changes markup or returns a challenge page.
@@ -1223,12 +1229,12 @@ Deno.serve(async (req: Request) => {
                   if (redirected) target = redirected;
                   const sourceUrl = new URL(target);
                   if (!["http:", "https:"].includes(sourceUrl.protocol) || sourceUrl.username || sourceUrl.password ||
-                      sourceUrl.hostname.endsWith("duckduckgo.com") || sourceUrl.hostname === "localhost") continue;
+                      sourceUrl.hostname.endsWith("duckduckgo.com") || sourceUrl.hostname === "localhost" || sourceUrl.hostname.endsWith(".local") || sourceUrl.hostname.endsWith(".internal") || sourceUrl.username || sourceUrl.password) continue;
                   const title = clean(match[2]).slice(0, 240);
                   if (!title || seenResultUrls.has(sourceUrl.toString().toLowerCase())) continue;
                   seenResultUrls.add(sourceUrl.toString().toLowerCase());
                   results.push({ title, url: sourceUrl.toString().slice(0, 1000), snippet: "" });
-                  if (results.length >= 6) break;
+                  if (results.length >= 8) break;
                 } catch (_) { continue; }
               }
             }
@@ -1236,7 +1242,7 @@ Deno.serve(async (req: Request) => {
             console.warn("NOVA_SEARCH_FALLBACK_UNAVAILABLE", String(fallbackError).slice(0, 160));
           }
         }
-        return json({ kind, query, results, source: results.length ? "DuckDuckGo" : "none", checked_at: new Date().toISOString() }, 200, origin);
+        return json({ kind, query, results, source: results.length ? "DuckDuckGo (HTML + Lite fallback)" : "none", checked_at: new Date().toISOString() }, 200, origin);
       }
       if (kind === "prayer") {
         const city = cleanString(body?.city, 100) || "المحلة الكبرى";
