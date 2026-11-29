@@ -2100,7 +2100,9 @@ Deno.serve(async (req: Request) => {
       const runAgent = async (entry: typeof usableModels[number], instruction?: string) => {
         const startedAt = performance.now();
         const agentMessages = instruction ? buildAgentMessages(messages, instruction) : messages;
-        const modelDeadline = AbortSignal.timeout(15000);\n        const modelSignal = req.signal ? AbortSignal.any([req.signal, modelDeadline]) : modelDeadline;\n        const reply = await requestProviderChat(entry.providerType, entry.provider.base_url, entry.apiKey, entry.model.model_id, agentMessages, modelSignal);
+        const modelDeadline = AbortSignal.timeout(15000);
+        const modelSignal = req.signal ? AbortSignal.any([req.signal, modelDeadline]) : modelDeadline;
+        const reply = await requestProviderChat(entry.providerType, entry.provider.base_url, entry.apiKey, entry.model.model_id, agentMessages, modelSignal);
         console.info("NOVA_PROVIDER_TIMING", JSON.stringify({ model: entry.model.model_id, provider: entry.providerType, duration_ms: Math.round(performance.now() - startedAt), outcome: "success", role: instruction ? "worker" : "direct" }));
         return reply;
       };
