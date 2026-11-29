@@ -16,12 +16,23 @@ import android.os.IBinder;
 public class AlarmPlaybackService extends Service {
     public static final String ACTION_START = "com.solina.assistant.START_ALARM_AUDIO";
     public static final String ACTION_STOP = "com.solina.assistant.STOP_ALARM_AUDIO";
+    public static final String ACTION_PAUSE = "com.solina.assistant.PAUSE_ALARM_AUDIO";
+    public static final String ACTION_RESUME = "com.solina.assistant.RESUME_ALARM_AUDIO";
     private static final int NOTIFICATION_ID = 74102;
     private MediaPlayer player;
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             stopPlayback(); stopForeground(true); stopSelf(); return START_NOT_STICKY;
+        }
+        if (intent != null && ACTION_PAUSE.equals(intent.getAction())) {
+            if (player != null && player.isPlaying()) { try { player.pause(); } catch (Exception ignored) { } }
+            return START_STICKY;
+        }
+        if (intent != null && ACTION_RESUME.equals(intent.getAction())) {
+            if (player == null) startPlayback();
+            else if (!player.isPlaying()) { try { player.start(); } catch (Exception ignored) { startPlayback(); } }
+            return START_STICKY;
         }
         startForeground(NOTIFICATION_ID, buildNotification());
         if (player == null) startPlayback();
