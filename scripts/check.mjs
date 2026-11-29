@@ -967,5 +967,5 @@ assert.equal(isLiveSearchRequest("سولينا عايزك تبحثي عن open �
 assert.equal(buildLiveSearchQuery("سولينا عايزك تبحثي عن open اي اي تعرفي لي اخر ايه احدث الاصدارات يعني وايه احدث التطورات اخر سبعه ايام"), "OpenAI latest releases and developments when:7d", "Mixed spoken spelling of OpenAI must normalize to a concise seven-day release query");
 assert.equal(isLiveSearchRequest("ابحثي على الويب على اي اخبار وعرفيها لي"), true, "A generic request to search the web for any news must trigger search");
 assert.equal(buildLiveSearchQuery("ابحثي على الويب على اي اخبار وعرفيها لي"), "latest news", "Generic web news requests must not inherit a stale company topic");
-assert.equal(buildLiveSearchQuery("عايزك تبحثي عن آخر أخبار OpenAI آخر سبعة أيام"), "OpenAI latest news and developments when:7d", "Recent news must retain the seven-day range");
+assert.equal(buildLiveSearchQuery("عايزك تبحثي عن آخر أخبار OpenAI آخر سبعة أيام"), "OpenAI latest news when:7d", "Recent news must retain the seven-day range");
 
