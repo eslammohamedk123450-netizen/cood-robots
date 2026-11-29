@@ -1024,7 +1024,7 @@ assert.ok(app.includes("const speechVendor = useGeminiTts ? null : state.speechP
 assert.ok(app.includes('speechEngineSelect.value === "server" && state.speechProvider && state.speechProvider === $("speechProvider")?.value'), "Only server TTS may load the backend-confirmed cloud provider voice catalog; Gemini uses its own route");
 assert.match(app, /async function activateSpeechProvider\(provider\)/, "Selecting an already saved provider must activate it immediately");
 
-assert.ok(app.includes('" غير محفوظ بعد. الخدمة النشطة تظل "') || app.includes('" غير مفعّل بعد. الخدمة النشطة تظل "'), "Unconfigured TTS provider changes must not alter the active service");
+assert.ok(app.includes("غير مفعّل بعد. الخدمة النشطة تظل ") || app.includes('" غير محفوظ بعد. الخدمة النشطة تظل "'), "Unconfigured TTS provider changes must not alter the active service");
 assert.ok(app.includes('localStorage.setItem("nova.speech.provider", provider);') && app.includes('const validPreference = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(savedPreference) ? savedPreference : null;'), "The requested speech provider preference must persist across settings reloads without overriding the backend-confirmed active provider");
 assert.ok(app.includes('const preferencePending = selectedProvider !== state.speechProvider;'), "The UI must distinguish a saved provider preference from the actually active backend provider");
 
