@@ -989,6 +989,7 @@ assert.ok(app.includes("أقول\\s+لك") || app.includes("اقول\\s+لك"), 
 assert.match(app, /أعيدي نص آخر رد فعلي لك من سجل الرسائل كما هو/, "The assistant must repeat its stored prior answer instead of denying it");
 assert.ok(!app.includes('$("speechEngine").value = "server"'), "Saving a provider credential must not reset the independent speech engine selection");
 assert.match(app, /minimumSpeechDuration/, "Implausibly short generated audio must fall back to device speech instead of playing a chirp");
+assert.match(app, /HTTP\\\\s\*\(\?:402\|429\).*markSpeechQuotaExceeded|markSpeechQuotaExceeded\(speechQuotaProvider\)/, "Provider balance and quota failures must be cooled down before using device speech");
 assert.ok(app.includes("state.speechProvider = result.provider"), "The last verified TTS provider must be tracked separately from a pending UI selection");
 assert.match(app, /const speechVendor = state\.speechProvider \|\| localStorage\.getItem\("nova\.speech\.provider"\)/, "Speech requests must prefer the backend-verified active provider over a pending local selection");
 assert.ok(app.includes('speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value'), "Changing engine must not load voices from a different pending provider");
