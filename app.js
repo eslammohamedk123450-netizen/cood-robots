@@ -1973,19 +1973,20 @@ function renderScheduledTasks() {
     item.className = "scheduled-task";
     const details = document.createElement("div");
     const title = document.createElement("strong");
-    title.textContent = saved.item_type === "alarm" ? "منبه" : saved.item_type === "reminder" ? "تذكير" : "مهمة";
+    title.textContent = saved.metadata?.kind === "conditional_reminder" ? "تذكير عند عبارة" : saved.item_type === "alarm" ? "منبه" : saved.item_type === "reminder" ? "تذكير" : "مهمة";
     const description = document.createElement("p");
     description.textContent = String(saved.title || "مهمة") + (saved.scheduled_at ? " — " + formatTaskDate(personalItemDate(saved)) : "");
     details.append(title, description);
     const action = document.createElement("button");
     action.type = "button";
     action.className = "secondary-button";
-    action.textContent = saved.item_type === "task" ? "إكمال" : "إلغاء";
+    action.textContent = saved.item_type === "task" && saved.metadata?.kind !== "conditional_reminder" ? "إكمال" : "إلغاء";
     action.addEventListener("click", async () => {
       action.disabled = true;
       try {
-        await updatePersonalItem(saved.id, saved.item_type === "task" ? "completed" : "cancelled");
-        showToast(saved.item_type === "task" ? "اتسجلت المهمة كمكتملة." : "اتلغى الموعد من حسابك.");
+        const completeTask = saved.item_type === "task" && saved.metadata?.kind !== "conditional_reminder";
+        await updatePersonalItem(saved.id, completeTask ? "completed" : "cancelled");
+        showToast(completeTask ? "اتسجلت المهمة كمكتملة." : "اتلغى التذكير من حسابك.");
       } catch (error) { showToast("تعذر تحديث العنصر: " + error.message); action.disabled = false; }
     });
     item.append(details, action);
@@ -2271,13 +2272,17 @@ async function executeTaskIntent(intent) {
       .sort((a, b) => (personalItemDate(a) || Number.MAX_SAFE_INTEGER) - (personalItemDate(b) || Number.MAX_SAFE_INTEGER));
     if (!tasks.length) return "راجعت حسابك، ومفيش مهام أو تذكيرات أو منبهات محفوظة حاليًا.";
     return "دي العناصر المحفوظة في حسابك:" + String.fromCharCode(10) + tasks.map((task, index) =>
-      (index + 1) + ". " + (task.item_type === "alarm" ? "منبه" : task.item_type === "reminder" ? "تذكير" : "مهمة") +
+      (index + 1) + ". " + (task.metadata?.kind === "conditional_reminder" ? "تذكير عند عبارة" : task.item_type === "alarm" ? "منبه" : task.item_type === "reminder" ? "تذكير" : "مهمة") +
       ": " + task.title + (task.scheduled_at ? " — " + formatTaskDate(personalItemDate(task)) : "")
     ).join(String.fromCharCode(10));
   }
   if (intent.action === "cancel") {
-    const tasks = state.personalItems.filter(task => task.status === "active" &&
-      ["alarm", "reminder"].includes(task.item_type) && (!intent.type || task.item_type === intent.type));
+    const tasks = state.personalItems.filter(task => {
+      if (task.status !== "active") return false;
+      const conditional = task.item_type === "task" && task.metadata?.kind === "conditional_reminder";
+      const supported = ["alarm", "reminder"].includes(task.item_type) || conditional;
+      return supported && (!intent.type || task.item_type === intent.type || (intent.type === "reminder" && conditional));
+    });
     if (!tasks.length) return "ملقتش موعد من النوع ده في حسابك عشان ألغيه.";
     if (!intent.all && tasks.length > 1) {
       const options = tasks.slice(0, 6).map((task) => ({ id: String(task.id), title: String(task.title || "موعد محفوظ") }));
@@ -2300,7 +2305,7 @@ async function executeTaskIntent(intent) {
     try {
       await loadPersonalItems();
       const selected = state.personalItems.filter(task => ids.includes(String(task.id)) &&
-        task.status === "active" && ["alarm", "reminder"].includes(task.item_type));
+        task.status === "active" && (["alarm", "reminder"].includes(task.item_type) || (task.item_type === "task" && task.metadata?.kind === "conditional_reminder")));
       if (selected.length !== ids.length) return "قائمة المواعيد اتغيرت من وقت التأكيد؛ ما ألغيتش أي حاجة. راجع المواعيد وحاول تاني.";
       for (const task of selected) await updatePersonalItem(task.id, "cancelled");
       return selected.length > 1 ? "حاضر، ألغيت المواعيد اللي أكدت عليها." : "حاضر، ألغيت الموعد اللي أكدته.";
