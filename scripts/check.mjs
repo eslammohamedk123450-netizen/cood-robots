@@ -36,6 +36,9 @@ assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 
 assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "أيوه", false)?.intent, "conversation", "Confirmation must not execute without a pending action");
 assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "تمام", true)?.intent, "confirm_pending", "AI confirmation is accepted only when a pending action exists");
 assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, conversation_relation: "topic_change" }, "خلينا نغير الموضوع ونحكي نكتة")?.conversation_relation, "topic_change", "AI topic relation must be retained without phrase matching");
+assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99, target_description: "الرقم", new_value: "123" }, "خلينا نغير الموضوع ونحكي نكتة")?.intent, "conversation", "A stale correction classification must be neutralized when the user explicitly switches topics");
+assert.equal(validateConversationIntent({ intent: "archive_item", confidence: 0.99 }, "خلينا نغير الموضوع واحكي لي نكتة")?.intent, "conversation", "A topic switch must not accidentally archive saved items");
+assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99 }, "خلينا نغير الموضوع احفظي الرقم 1 2 3")?.intent, "save_memory", "An explicit save command in the topic-switch turn must remain actionable");
 
 const graphFixture = buildMemoryGraph("المشروع ألف ميزانيته 5000 جنيه وموعده الخميس، والمشروع باء ميزانيته 7000 جنيه.", {
   summary: "مشروعان لكل منهما ميزانية وموعد مختلف",
