@@ -666,7 +666,11 @@ async function speak(text, segments = [], signal) {
       void storeArchivedSpeech(spokenText, result);
     }
   } catch (error) {
-    if (error?.code === "SPEECH_QUOTA_EXCEEDED") markSpeechQuotaExceeded(speechQuotaProvider);
+    if (error?.code === "SPEECH_QUOTA_EXCEEDED" || /HTTP\\s*(?:402|429)|insufficient balance|exceeded.*quota/i.test(String(error?.message || ""))) {
+      // A zero provider wallet or exhausted quota should not be retried on every reply.
+      // Cool it down and immediately rely on the free on-device speech fallback.
+      markSpeechQuotaExceeded(speechQuotaProvider);
+    }
     if (playbackId !== speechPlaybackId) return;
     state.speaking = false;
     state.audio = null;
