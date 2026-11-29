@@ -32,7 +32,7 @@ export function buildLiveSearchQuery(currentText, priorUserTurns = []) {
     priorUserTurns.some((turn) => RECENT_WINDOW.test(normalizeArabic(turn)));
   if (company) {
     const asksReleases = /احدث\s+الاصدارات|الاصدارات\s+الجديده|latest\s+release/i.test(normalized);
-    const topic = asksReleases ? " latest releases and developments" : " latest news and developments";
+    const topic = asksReleases ? " latest releases and developments" : " latest news";
     return company + topic + (recent ? " when:7d" : "");
   }
   if (/(?:اي|أي)\s+اخبار|على\s+(?:اي|أي)\s+اخبار|اخبار\s+عامه|اخر\s+الاخبار|احدث\s+الاخبار/.test(normalized)) {
