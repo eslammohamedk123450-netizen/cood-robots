@@ -507,7 +507,7 @@ assert.match(edge, /action === "personal_items_list"/, "The owner API must list 
 assert.match(edge, /action === "personal_item_save"/, "The owner API must save personal items");
 assert.match(edge, /action === "personal_item_update"/, "The owner API must update completion and snooze state");
 assert.match(edge, /action === "personal_item_delete"/, "The owner API must delete notes");
-assert.match(app, /const asksClock =/, "Clock questions must be answered from the device clock without depending on an AI provider");
+assert.match(app, /name === "device_clock"/, "Clock questions must be routed to the local device clock through semantic planning");
 assert.match(app, /Prayer intent takes precedence over generic clock phrases/, "Prayer intent must be evaluated before generic clock intent");
 assert.match(app, /const remainingMinutes = Math\.max\(0, Math\.ceil\(/, "Prayer countdowns must be calculated from the device clock rather than guessed by the model");
 assert.match(app, /prayerRemaining = "الوقت المتبقي محسوب برمجيًا/, "The exact prayer countdown must be supplied to the response model");
@@ -520,7 +520,7 @@ assert.match(edge, /item.role === "system" \? 24000 : 12000/, "The system prompt
 assert.match(edge, /total > 220000/, "The chat payload limit must leave room for the system prompt and live tool context");
 
 assert.match(app, /hourCycle: "h12"/, "The live clock response must format the device's local time");
-assert.ok(app.includes("الساعة\u0020") && app.includes("كام") && app.includes("asksClock"), "Common Egyptian Arabic clock phrases must be recognized");
+assert.match(app, /name === "device_clock"/, "The app must not require fixed clock phrases to choose the local clock tool");
 assert.match(app, /invokeNova\("plan"/, "The client must request an AI-generated semantic tool plan instead of classifying search phrases locally");
 assert.match(edge, /html\.duckduckgo\.com\/html\//, "Live web search must use the server-side search integration");
 assert.match(edge, /api\.aladhan\.com\/v1\/timingsByCity/, "Prayer times must come from the live AlAdhan service");
