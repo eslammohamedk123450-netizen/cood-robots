@@ -388,7 +388,6 @@ const solinaPromptStart = app.indexOf('      content: "أنتِ سولينا، �
 const solinaPromptEnd = app.indexOf("\n    });", solinaPromptStart);
 assert.ok(solinaPromptStart >= 0 && solinaPromptEnd > solinaPromptStart, "A compact Solina system prompt must be present");
 assert.ok(solinaPromptEnd - solinaPromptStart < 3000, "The client-side system prompt must stay compact to reduce latency and token cost");
-assert.match(app, /قاعدة إخراج النص[\\s\\S]{0,400}OpenAI[\\s\\S]{0,200}folder وfile/, "Every turn must preserve English names and technical words in Latin script");
 assert.match(app, /الرد على الموضوع الحالي أولًا/, "The current user request must take priority over unrelated memory");
 assert.match(app, /افهمي العلاقة بين الرسالة الحالية والسياق من المعنى الكامل/, "Solina must not force continuity across unrelated topics");
 assert.ok(!app.includes("state.profile ||"), "Owner profile must not be duplicated in the client prompt because the backend injects it");
@@ -948,7 +947,7 @@ assert.match(app, /المقطع \" \+ \(index \+ 1\)/, "ASR corrections must com
 assert.doesNotMatch(app, /voiceAlternatives\.map\(\(item\) => String\(item\.text/, "Separate ASR segments must never be flattened into competing whole-utterance candidates");
 
 assert.ok(app.includes("isLiveSearchRequest") && app.includes("buildLiveSearchQuery"), "The client must use the shared Arabic search intent and query normalizer");
-assert.match(app, /قاعدة إخراج النص[\s\S]{0,500}OpenAI[\s\S]{0,250}folder\/file/, "Every turn must preserve English brand names and technical terms in Latin script");
+assert.match(app, /قاعدة إخراج النص[\s\S]{0,400}OpenAI[\s\S]{0,200}folder وfile/, "Every turn must preserve English names and technical words in Latin script");
 assert.match(edge, /NOVA_SEARCH_PRIMARY_UNAVAILABLE/, "A blocked primary search endpoint must fall through to the independent lightweight search endpoint");
 assert.match(edge, /results\.length < 4/, "The lightweight search fallback must supplement sparse primary search results");
 assert.match(edge, /results\.length < 4 \|\| requiresRecentSources/, "Recent-only search must always query RSS even when DuckDuckGo has results");
