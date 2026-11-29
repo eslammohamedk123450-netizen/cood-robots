@@ -89,10 +89,10 @@ export function validateConversationIntent(value, latestUserText, hasPendingActi
 export function getInstantSocialReply(input) {
   const normalized = String(input ?? "")
     .normalize("NFKC")
-    .replace(/[\\u064B-\\u065F\\u0670]/g, "")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
     .replace(/[ـ]/g, "")
     .replace(/[،,.!؟?؛…]+/g, " ")
-    .replace(/\\s+/g, " ")
+    .replace(/\s+/g, " ")
     .trim()
     .toLocaleLowerCase("ar");
   if (!normalized || normalized.length > 90) return null;
