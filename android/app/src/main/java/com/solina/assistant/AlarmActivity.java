@@ -5,19 +5,37 @@ import android.app.NotificationManager;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.RecognitionListener;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.media.AudioAttributes;
 import android.view.Gravity;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class AlarmActivity extends Activity {
     private SpeechRecognizer speechRecognizer;
     private String taskId = "";
+    private TextToSpeech textToSpeech;
+    private boolean ttsReady = false;
+    private boolean alarmDismissed = false;
+    private boolean reminderMode = false;
+    private String spokenPrompt = "";
+    private final Handler alarmHandler = new Handler(Looper.getMainLooper());
+    private final Runnable repeatSpokenPrompt = () -> {
+        if (alarmDismissed || isFinishing()) return;
+        stopWakeWordRecognition();
+        pauseAlarmSound();
+        speakAlarmPrompt();
+    };
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -42,6 +60,11 @@ public class AlarmActivity extends Activity {
         layout.addView(brand);
         org.json.JSONObject task = TaskStore.find(this, taskId);
         boolean reminder = task != null && "reminder".equals(task.optString("type"));
+        reminderMode = reminder;
+        String taskTitle = task == null ? "موعدك" : task.optString("title", "موعدك");
+        spokenPrompt = reminder
+                ? "أنا سولينا. موعدك دلوقتي: " + taskTitle + ". لما تخلص قولي خلصت، أو قولي أجليها."
+                : "صباح الخير، أنا سولينا. صحيت؟ قولي أنا صحيت أو لسه.";
         TextView message = new TextView(this);
         message.setText(task == null ? "حان موعدك" : task.optString("title"));
         message.setTextSize(24);
@@ -50,21 +73,28 @@ public class AlarmActivity extends Activity {
         layout.addView(message);
         Button stop = new Button(this);
         stop.setText(reminder ? "خلصت — إيقاف التذكير" : "أنا قمت — إيقاف المنبه");
-        stop.setOnClickListener(view -> stopAlarm());
+        stop.setOnClickListener(view -> acknowledgeAndStop());
         layout.addView(stop);
         TextView voiceHint = new TextView(this);
-        voiceHint.setText(reminder ? "قولي: خلصت، أو خلاص، أو أوقفي التذكير" : "قولي: أنا قمت، أو خلاص، أو أوقفي المنبه");
+        voiceHint.setText(reminder ? "سولينا هتفكرك صوتيًا، وبعدها قولي: خلصت أو لسه" : "سولينا هتناديكي صوتيًا، وبعدها قولي: أنا صحيت أو لسه");
         voiceHint.setTextSize(16);
         voiceHint.setGravity(Gravity.CENTER);
         layout.addView(voiceHint);
         setContentView(layout);
         Intent audio = new Intent(this, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_START);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(audio); else startService(audio);
-        startWakeWordRecognition();
+        startSpokenPrompt();
     }
 
     private void stopAlarm() {
+        alarmDismissed = true;
+        alarmHandler.removeCallbacks(repeatSpokenPrompt);
         stopWakeWordRecognition();
+        if (textToSpeech != null) {
+            try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) { }
+            textToSpeech = null;
+            ttsReady = false;
+        }
         stopService(new Intent(this, AlarmPlaybackService.class));
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(taskId.hashCode());
         ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74102);
@@ -87,12 +117,12 @@ public class AlarmActivity extends Activity {
                 @Override public void onError(int error) { restartWakeRecognition(); }
                 @Override public void onResults(Bundle results) {
                     ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (matches != null) for (String phrase : matches) if (isStopPhrase(phrase)) { runOnUiThread(() -> stopAlarm()); return; }
+                    if (matches != null) for (String phrase : matches) if (isStopPhrase(phrase)) { runOnUiThread(() -> acknowledgeAndStop()); return; }
                     restartWakeRecognition();
                 }
                 @Override public void onPartialResults(Bundle partial) {
                     ArrayList<String> matches = partial.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (matches != null) for (String phrase : matches) if (isStopPhrase(phrase)) { runOnUiThread(() -> stopAlarm()); return; }
+                    if (matches != null) for (String phrase : matches) if (isStopPhrase(phrase)) { runOnUiThread(() -> acknowledgeAndStop()); return; }
                 }
                 @Override public void onEvent(int eventType, Bundle params) { }
             });
@@ -132,7 +162,13 @@ public class AlarmActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        alarmHandler.removeCallbacks(repeatSpokenPrompt);
+        if (!alarmDismissed) resumeAlarmSound();
         stopWakeWordRecognition();
+        if (textToSpeech != null) {
+            try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) { }
+            textToSpeech = null;
+        }
         super.onDestroy();
     }
 }
