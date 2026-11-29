@@ -521,8 +521,8 @@ assert.match(edge, /total > 220000/, "The chat payload limit must leave room for
 assert.match(app, /hourCycle: "h12"/, "The live clock response must format the device's local time");
 assert.match(app, /name === "device_clock"/, "The app must not require fixed clock phrases to choose the local clock tool");
 assert.match(app, /invokeNova\("plan"/, "The client must request an AI-generated semantic tool plan instead of classifying search phrases locally");
-assert.match(app, /showProgressLine\(acknowledgement\)/, "Every AI turn must visibly acknowledge receipt before waiting for the response");
-assert.match(app, /voiceTurn \? speak\(acknowledgement/, "Voice turns must speak a short acknowledgement while the actual task starts");
+assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
+assert.match(app, /taskAckSpeech = speak\("حاضر، بنفّذ طلبك دلوقتي\."/ , "Actual task intents must still receive an immediate spoken acknowledgement");
 assert.match(app, /onProgress\("حاضر، بدوّر دلوقتي في المصادر الحديثة\."/,"Live web research must show a task-specific progress state after semantic planning");
 assert.match(app, /onProgress\("لقيت النتائج، براجع المصادر وبجهّزلك الخلاصة\."/,"Search progress must advance after live results return");
 assert.match(app, /removeProgressLine\(\)/, "Transient progress messages must be removed when the final response arrives or the turn is cancelled");
