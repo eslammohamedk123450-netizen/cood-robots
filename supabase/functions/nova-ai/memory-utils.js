@@ -170,6 +170,8 @@ export function parseExplicitMemoryCorrection(value) {
     .replace(/\s+(?:يا\s+)?(?:سولينا|لينا|سيلينا|سلينا)[.!؟،\s]*$/u, "")
     .trim();
   if (isMemoryTopicSwitch(text)) return null;
+  const directHistoryCorrection = text.match(/(?:الرقم|المعلومة)\s+(?:المحفوظ|القديم)\s+(?:غلط|خطا|مش\s+صحيح|غير\s+صحيح)[\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\s*[:،]?\s*([\s\S]{2,12000})$/iu);
+  if (directHistoryCorrection?.[1]?.trim()) return { target: "", value: directHistoryCorrection[1].trim() };
   const verbs = ["استبدلي", "استبدل", "صححي", "صحح", "عدلي", "عدل", "بدلي", "بدل", "غيري", "غير", "أغير", "اغير"];
   const verb = verbs.find((candidate) => text.startsWith(candidate + " "));
   if (!verb) return null;
