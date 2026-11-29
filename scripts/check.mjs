@@ -126,7 +126,7 @@ assert.match(app, /private AI context without replaying the transcript into the[
 assert.match(app, /async function loadConversationArchive\(\)/, "The full transcript must be accessible from the private notebook");
 assert.match(app, /async function replayArchivedSpeech\(/, "Archived assistant replies must offer speech replay");
 assert.match(app, /clearTimeout\(timeoutId\).*startedAt = performance\.now\(\)/s, "Native TTS startup watchdog must stop after confirmed start");
-assert.match(app, /SOLINA archived audio playback failed; fallback to fresh TTS/, "Archived audio failure must fall through to live TTS");
+assert.match(app, /SOLINA archived audio playback failed; fallback to text TTS/, "Archived audio failure must fall through to live TTS");
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
