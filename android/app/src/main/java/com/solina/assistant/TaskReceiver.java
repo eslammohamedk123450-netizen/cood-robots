@@ -95,7 +95,7 @@ public class TaskReceiver extends BroadcastReceiver {
     }
 
     private void startReminderAlarm(Context context, JSONObject task, String id) {
-        Intent audio = new Intent(context, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_START);
+        Intent audio = new Intent(context, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_START).putExtra("task_id", id);
         try {
             if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(audio);
             else context.startService(audio);
