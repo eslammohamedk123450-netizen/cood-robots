@@ -286,10 +286,10 @@ assert.equal(clearSpeechQuotaCooldown("elevenlabs", fakeSpeechStorage), true, "A
 assert.match(speechQuotaCooldownKey("elevenlabs"), /elevenlabs$/, "Cooldown keys must be isolated by provider");
 assert.match(app, /SPEECH_QUOTA_EXCEEDED/, "The client must recognize a provider quota response and fall back to device speech");
 assert.match(app, /speechQuotaProvider = useGeminiTts \? "gemini" : speechVendor/, "Speech quota cooldowns must be isolated by the actually selected TTS provider");
-assert.doesNotMatch(app, /state\\.speechProvider \\|\\| "sonexlabs"/, "Speech playback must never silently default to Sonex Labs");
-assert.match(app, /if \\(engine === "server" && !speechVendor\\)/, "Server TTS must fail closed when no cloud provider is confirmed active");
-assert.match(app, /const speechPayload = useGeminiTts[\\s\\S]{0,180}\\? \\{ text: spokenText, persona \\}/, "Gemini TTS must use its own request contract without inheriting another provider's voice ID");
-assert.match(app, /speechEngineSelect\\.value === "server" && state\\.speechProvider/, "Changing to Gemini must not load the selected server vendor's voice catalog");
+assert.ok(!app.includes('state.speechProvider || "sonexlabs"'), "Speech playback must never silently default to Sonex Labs");
+assert.ok(app.includes('if (engine === "server" && !speechVendor)'), "Server TTS must fail closed when no cloud provider is confirmed active");
+assert.ok(app.includes('? { text: spokenText, persona }'), "Gemini TTS must use its own request contract without inheriting another provider's voice ID");
+assert.ok(app.includes('speechEngineSelect.value === "server" && state.speechProvider'), "Changing to Gemini must not load the selected server vendor's voice catalog");
 assert.match(app, /if \(isSpeechQuotaCoolingDown\(quotaProvider\)\) return null/, "Stop acknowledgements must honor provider cooldowns too");
 assert.match(app, /if \(!result\)\s*\{\s*result = await invokeNova\(speechAction,[\s\S]*?clearSpeechQuotaCooldown\(speechQuotaProvider\);\s*\}/, "A provider cooldown may only clear after a fresh successful request to the selected cloud provider, not cached playback");
 assert.match(edge, /SPEECH_QUOTA_EXCEEDED/, "The edge function must return a safe quota-specific response");
