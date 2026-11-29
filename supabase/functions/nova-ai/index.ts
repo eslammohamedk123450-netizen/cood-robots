@@ -699,7 +699,7 @@ Deno.serve(async (req: Request) => {
       try {
         const proposal = await runMemoryInterpreter(admin, userId, SEMANTIC_TOOL_PLANNING_INSTRUCTION, {
           recent_dialogue: recentDialogue, latest_user_turn: latestUserText,
-          available_tools: ["web_search", "prayer_times"],
+          available_tools: ["web_search", "prayer_times", "device_clock"],
         }, req.signal, 1, interpreterContextCache);
         const plan = validateSemanticToolPlan(proposal);
         console.info("NOVA_SEMANTIC_TOOL_PLAN", JSON.stringify({
