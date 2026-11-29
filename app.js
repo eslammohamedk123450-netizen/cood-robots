@@ -1083,7 +1083,7 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
     state.messagesByPersona[state.persona] = state.messages.slice();
     return exactReply;
   }
-  const asksWeb = /ابحث|ابحثي|دور\s+(?:لي\s+)?على|دوري\s+(?:لي\s+)?على|شوفي\s+(?:لي\s+)?على\s+(?:النت|الإنترنت|الانترنت)|على\s+(?:النت|الإنترنت|الانترنت)|من\s+(?:النت|الإنترنت|الانترنت)|جوجل|هات\s+لي\s+مصادر|مصادر\s+عن|آخر\s+الأخبار|اخر\s+الاخبار|سعر|أسعار|اسعار|بكام|قارن|مقارنة|أفضل\s+سعر|متاح\s+للشراء|شراء\s+اونلاين/i.test(liveQuery);
+  const asksWeb = /ابحث|ابحثي|بحث\s+عن|اعملي?\s+بحث|دور\s+(?:لي\s+)?على|دوري\s+(?:لي\s+)?على|شوفي\s+(?:لي\s+)?على\s+(?:النت|الإنترنت|الانترنت)|على\s+(?:النت|الإنترنت|الانترنت)|من\s+(?:النت|الإنترنت|الانترنت)|جوجل|هات\s+لي\s+مصادر|مصادر\s+عن|آخر\s+الأخبار|اخر\s+الاخبار|سعر|أسعار|اسعار|بكام|قارن|مقارنة|قارنلي|قارن\s+لي|أفضل\s+سعر|متاح\s+للشراء|شراء\s+اونلاين/i.test(liveQuery);
   if (asksPrayer || asksWeb) {
     try {
       let liveData;
@@ -1118,7 +1118,7 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
           return exactPrayerReply;
         }
       } else {
-        const query = liveQuery.replace(/^(?:يا\s*)?سولينا[،,:\s]*/i, "").replace(/^(?:من فضلك\s*)?(?:ابحثي?|دوري?|شوفي)\s*(?:لي\s*)?(?:على\s*)?(?:النت|الإنترنت|الانترنت)?\s*/i, "").trim().slice(0, 220) || liveQuery.slice(0, 220);
+        const query = liveQuery.replace(/^(?:يا\s*)?سولينا[،,:\s]*/i, "").replace(/^(?:من فضلك\s*)?(?:اعملي?|ابحثي?|دوري?|شوفي)\s*(?:لي\s*)?(?:بحث\s+عن|بحث|على\s*)?(?:النت|الإنترنت|الانترنت)?\s*/i, "").replace(/^بحث\s+عن\s+/i, "").trim().slice(0, 220) || liveQuery.slice(0, 220);
         liveData = await invokeNova("live_info", { kind: "search", query }, { signal });
       }
       let prayerRemaining = "";
