@@ -1506,9 +1506,11 @@ Deno.serve(async (req: Request) => {
       traceChatPhase("pending_confirmation_read", pendingReadStartedAt);
       // The semantic model owns intent classification. Server validation and
       // record-scoped executors retain control of every state-changing operation.
+      // Ordinary chat bypasses the intent-classifier model. Action keywords and pending confirmations remain classified.
+      const needsIntentInterpretation = Boolean(pendingRows?.length) || /(?:احفظ|خلي(?:كي)? فاكر|سجل(?:ي)?|فاكر(?:ي)?|افتكر|تذكر|امسح|احذف|حذف|الغ[ىي]|إلغاء|cancel|delete|reminder|تذكير|منبه|صحح|عدل|عدّل|غير|تغيير|معلومة|ذاكرة|رقم|فكرين[ىي]|ذكرين[ىي]|موعد)/iu.test(latestUserText);
       let intentPlan: any = null;
       const intentStartedAt = performance.now();
-      try {
+      if (needsIntentInterpretation) try {
         const recentDialogue = messages.filter((item) => item.role === "user" || item.role === "assistant").slice(-8)
           .map((item) => ({ role: item.role, content: String(item.content || "").slice(-1600) }));
         const proposedIntent = await runMemoryInterpreter(admin, userId, CONVERSATION_INTENT_INSTRUCTION, {
@@ -1524,7 +1526,7 @@ Deno.serve(async (req: Request) => {
       } catch (intentError) {
         console.warn("NOVA_CONVERSATION_INTENT_UNAVAILABLE", String(intentError).slice(0, 180));
       }
-      traceChatPhase("intent_interpretation", intentStartedAt);
+      if (needsIntentInterpretation) traceChatPhase("intent_interpretation", intentStartedAt);
       const affirmative = intentPlan?.intent === "confirm_pending";
       const negative = intentPlan?.intent === "reject_pending";
       if (intentPlan?.conversation_relation === "topic_change" && pendingRows?.length) {
