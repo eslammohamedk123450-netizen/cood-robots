@@ -677,12 +677,21 @@ async function speak(text, segments = [], signal) {
   if (speechAudioElement) { try { speechAudioElement.pause(); } catch (_) {} speechAudioElement = null; }
   if (currentSpeechUrl) { URL.revokeObjectURL(currentSpeechUrl); currentSpeechUrl = null; }
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "server";
-  // Never invent a cloud provider. Use only the backend-confirmed vendor in server mode.
-  // Gemini has a separate route and must not inherit Sonex/other provider voice IDs.
+  // The provider selected in Settings is authoritative. Never silently route
+  // a request to the previously active backend provider when the selection differs.
+  // Gemini has a separate route and never inherits a cloud-provider voice ID.
   const useGeminiTts = engine === "gemini";
-  const speechVendor = useGeminiTts ? null : state.speechProvider;
+  const selectedSpeechProvider = $("speechProvider")?.value ||
+    localStorage.getItem("nova.speech.provider") || state.speechProvider || "";
+  const speechVendor = useGeminiTts ? null : selectedSpeechProvider;
   if (engine === "server" && !speechVendor) {
-    throw new Error("لم يتم تفعيل مزود صوت سحابي. اختَر مزودًا واحفظ مفتاحه واختبره أولًا، أو غيّر مصدر الصوت إلى Gemini أو صوت الجهاز.");
+    throw new Error("لم تختاري مزود صوت سحابي. اختاري مزودًا من الإعدادات واحفظي مفتاحه واختبريه أولًا.");
+  }
+  if (engine === "server" && !state.speechProviders.includes(speechVendor)) {
+    throw new Error("المزود المحدد " + speechVendor + " ليس لديه مفتاح محفوظ ومختبر في حسابك. لم أرسل الطلب إلى أي مزود آخر. احفظي مفتاح هذا المزود واختبريه أولًا.");
+  }
+  if (engine === "server" && state.speechProvider !== speechVendor) {
+    throw new Error("المزود المحدد " + speechVendor + " غير مفعّل على الخادم بعد؛ المزود النشط حاليًا مختلف. لم أرسل الطلب إلى المزود القديم. أعيدي اختيار المزود بعد حفظ مفتاحه وتفعيله.");
   }
   const speechQuotaProvider = useGeminiTts ? "gemini" : speechVendor;
   let finished = false;
