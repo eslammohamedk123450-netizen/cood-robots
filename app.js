@@ -1202,7 +1202,8 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
           return exactPrayerReply;
         }
       } else {
-        const freshnessSuffix = searchTool.freshness === "last_7_days" ? " when:7d"
+        const freshnessSuffix = searchTool.freshness === "last_5_days" ? " when:5d"
+          : searchTool.freshness === "last_7_days" ? " when:7d"
           : searchTool.freshness === "last_30_days" ? " when:30d"
           : searchTool.freshness === "last_365_days" ? " when:1y" : "";
         const query = String(searchTool.query || "").trim().slice(0, 220) + freshnessSuffix;
