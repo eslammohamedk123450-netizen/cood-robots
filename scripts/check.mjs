@@ -1084,6 +1084,7 @@ assert.ok(app.includes("canonical.id"), "Always select the canonical permanent t
 assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "Do not clear the active transcript to create a new session");
 assert.ok(app.includes("trying browser/device speech"), "Native Android TTS failures must fall back to browser/device speech");
 assert.ok(app.includes('localStorage.getItem("nova.speech.provider")'), "Use the selected cloud provider for speech routing");
+assert.match(app, /const speechVendor = state\.speechProvider \|\| localStorage\.getItem\("nova\.speech\.provider"\)/, "The backend-confirmed provider must win over a pending local provider selection");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
 assert.match(html, /solina-single-thread-speech-v8/, "Invalidate stale web assets after the fix");
