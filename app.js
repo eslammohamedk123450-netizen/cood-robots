@@ -1154,7 +1154,12 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   const plannedSearchTool = plannedTools.find((tool) => tool?.name === "web_search");
   const looksLikeCurrentResearch = /(?:أخبار|اخبار|خبر|تطور|مستجد|الذكاء الاصطناعي|تقنية|تقنيات|آخر المستجدات|اخر المستجدات)/iu.test(text);
   const fallbackFreshness = /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:5|خمسه|خمسة|خمس)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_5_days" : "last_7_days";
-  const searchTool = plannedSearchTool || (looksLikeCurrentResearch ? { name: "web_search", query: text.slice(0, 220), freshness: fallbackFreshness } : null);
+  const fallbackSearchQuery = text
+    .replace(/الذكاء\\s+الاصطناعي|الذكاء\\s+الاصطناعى/giu, "artificial intelligence")
+    .replace(/تطورات?|مستجدات?|أخبار|اخبار/giu, "developments news")
+    .replace(/شوفي|شوف|هات|اعرضي|اعرض|ابحثي|ابحث|خلال|آخر|اخر|خمس|خمسة|أيام|ايام|في|عن/giu, " ")
+    .replace(/\\s+/g, " ").trim().slice(0, 220);
+  const searchTool = plannedSearchTool || (looksLikeCurrentResearch ? { name: "web_search", query: fallbackSearchQuery || text.slice(0, 220), freshness: fallbackFreshness } : null);
   const clockTool = plannedTools.find((tool) => tool?.name === "device_clock");
   if (searchTool) onProgress("حاضر، بدوّر دلوقتي في المصادر الحديثة.", "thinking");
   else if (prayerTool) onProgress("حاضر، بجيب مواقيت الصلاة وبراجعها.", "thinking");
