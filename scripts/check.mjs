@@ -257,7 +257,7 @@ assert.match(html, /اختبار نطق جملة عربية من الجهاز/, 
 assert.match(app, /فشل الصوت السحابي:[\s\S]{0,240}وفشل صوت الجهاز:/, "When both cloud and device TTS fail, both root errors must be shown");
 assert.match(app, /تم التحويل إلى صوت الجهاز/, "A successful device fallback must be reported transparently");
 assert.match(html, /لا يتم الانتقال إلى مزود سحابي آخر تلقائيًا/, "Speech settings must promise no alternate cloud provider fallback");
-assert.match(html, /القائمة تحدد المزود الذي تريدين تفعيله[\s\S]{0,280}كل مزود يحتاج مفتاحه/, "Provider selector must explain that each cloud provider needs its own verified credential");
+assert.match(html, /اختيار مزود محفوظ يبدّل خدمة توليد الصوت السحابي فورًا[\s\S]{0,420}مزود الصوت هنا خاص بتحويل الرد المكتوب إلى كلام/, "Speech provider settings must explain immediate activation and distinguish TTS from the AI response provider");
 assert.match(html, /بدون صوت — رد مكتوب فقط/, "User must be able to disable speech output");
 assert.match(app, /engine === "mute"/, "Mute mode must return text-only replies without invoking TTS");
 assert.match(app, /allowedEngines = \["gemini", "server", "device", "mute"\]/, "Only explicitly selected speech engines may be restored");
@@ -1015,7 +1015,7 @@ assert.match(app, /source\.connect\(outputGain\)[\s\S]{0,100}outputGain\.connect
 assert.match(app, /measuredRms < 0\.00001/, "Silent provider audio must be detected and reported instead of animating as successful speech");
 assert.match(app, /HTTP\\\\s\*\(\?:402\|429\).*markSpeechQuotaExceeded|markSpeechQuotaExceeded\(speechQuotaProvider\)/, "Provider balance and quota failures must be cooled down before using device speech");
 assert.ok(app.includes("state.speechProvider = result.configured ? (result.provider || null) : null"), "The backend-confirmed TTS provider must be the single source of truth");
-assert.match(app, /const speechVendor = state\.speechProvider \|\| localStorage\.getItem\("nova\.speech\.provider"\)/, "Speech requests must prefer the backend-verified active provider over a pending local selection");
+assert.match(app, /const speechVendor = state\.speechProvider \|\| "sonexlabs"/, "Speech requests must use only the backend-confirmed active provider, never a pending local selection");
 assert.ok(app.includes('speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value'), "Changing engine must not load voices from a different pending provider");
 assert.match(app, /async function activateSpeechProvider\(provider\)/, "Selecting an already saved provider must activate it immediately");
 
@@ -1119,7 +1119,7 @@ assert.ok(app.includes("canonical.id"), "Always select the canonical permanent t
 assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "Do not clear the active transcript to create a new session");
 assert.ok(app.includes("trying browser/device speech"), "Native Android TTS failures must fall back to browser/device speech");
 assert.ok(app.includes('state.speechProvider'), "Use only the server-confirmed active cloud provider for speech routing");
-assert.match(app, /const speechVendor = state\.speechProvider \|\| localStorage\.getItem\("nova\.speech\.provider"\)/, "The backend-confirmed provider must win over a pending local provider selection");
+assert.match(app, /const speechVendor = state\.speechProvider \|\| "sonexlabs"/, "The backend-confirmed provider must win over a pending local provider selection");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
 assert.match(html, /solina-multi-speech-provider-v18/, "Invalidate stale web assets after the fix");
