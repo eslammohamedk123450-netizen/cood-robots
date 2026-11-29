@@ -134,7 +134,7 @@ assert.match(app, /SOLINA archived audio playback failed; fallback to text TTS/,
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
-assert.match(html, /app\.js\?v=solina-android-tts-bridge-v25/, "The app bundle cache key must refresh after conversation archive changes");
+assert.match(html, /app\.js\?v=solina-android-tts-bridge-v26/, "The app bundle cache key must refresh after conversation archive changes");
 
 const css = read("../style.css") + read("../solina-voice.css");
 const workflow = read("../.github/workflows/pages.yml");
@@ -164,10 +164,10 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-android-tts-bridge-v25/, "The web bundle must use the natural-chat cache key");
+assert.match(html, /app\.js\?v=solina-android-tts-bridge-v26/, "The web bundle must use the natural-chat cache key");
 assert.doesNotMatch(html, /solina-fast-social-v1/, "HTML must not keep the old social-fast-path bundle key");
 assert.match(app, /task-manager\.js\?v=conditional-reminder-v4/, "The reminder parser bundle must receive a fresh cache key after weekday parsing changes");
-assert.match(androidMain, /solina-android-tts-bridge-v25/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
+assert.match(androidMain, /solina-android-tts-bridge-v26/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
 assert.doesNotMatch(androidMain, /solina-fast-social-v1/, "Android WebView must not keep the old cached app bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
@@ -1101,7 +1101,7 @@ assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع �
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
-assert.match(html, /app\.js\?v=solina-android-tts-bridge-v25/, "Web client cache key refreshes for voice-first composer behavior");
+assert.match(html, /app\.js\?v=solina-android-tts-bridge-v26/, "Web client cache key refreshes for voice-first composer behavior");
 assert.match(html, /<form class="text-entry solina-text-entry hidden" id="textForm" aria-hidden="true">/, "Web text composer must start hidden");
 assert.match(html, /id="drawerTextButton" type="button" aria-controls="textForm" aria-expanded="false"/, "The drawer must expose an accessible control for opening the text composer");
 assert.match(css, /\.solina-text-entry\.hidden\s*\{\s*display:none!important/, "The hidden composer must remain hidden despite its visible layout rules");
@@ -1118,12 +1118,12 @@ assert.match(app, /scrollIntoView\(\{ block: "nearest", behavior: "auto" \}\)/, 
 assert.match(androidMain, /SOFT_INPUT_ADJUST_RESIZE/, "Android WebView must resize above the soft keyboard");
 assert.match(html, /viewport-fit=cover, interactive-widget=resizes-content/, "Viewport metadata must support safe areas and keyboard resizing");
 assert.match(css, /\.settings-dialog\[open\]\s*\{\s*display:block/, "Settings dialog remains explicitly visible when opened");
-assert.match(androidMain, /solina-android-tts-bridge-v25/, "Android cache key refreshes for latency optimization");
+assert.match(androidMain, /solina-android-tts-bridge-v26/, "Android cache key refreshes for latency optimization");
 
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
 assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not shortcut greetings around the natural AI conversation pipeline");
-assert.match(html, /app\.js\?v=solina-android-tts-bridge-v25/, "The app bundle cache key must change so devices load the fixed conversational flow");
+assert.match(html, /app\.js\?v=solina-android-tts-bridge-v26/, "The app bundle cache key must change so devices load the fixed conversational flow");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must send greetings through the normal conversational AI route instead of canned shortcuts");
@@ -1145,5 +1145,5 @@ assert.ok(app.includes("const speechVendor = useGeminiTts ? null : selectedSpeec
 assert.ok(app.includes("state.speechProviders.includes(speechVendor)") && app.includes("state.speechProvider !== speechVendor"), "TTS must fail closed unless the selected provider is configured and active on the backend");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
-assert.match(html, /solina-android-tts-bridge-v25/, "Invalidate stale web assets after the fix");
+assert.match(html, /solina-android-tts-bridge-v26/, "Invalidate stale web assets after the fix");
 assert.ok(edge.includes("requestedProvider !== settings.region"), "Reject a mismatched TTS provider instead of silently using the previous provider");
