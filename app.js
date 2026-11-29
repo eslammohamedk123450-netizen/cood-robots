@@ -1155,7 +1155,7 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
       requestMessages[requestMessages.length - 1].content += String.fromCharCode(10, 10) + "[تعذر جلب البيانات الحية هذه المرة: " + String(liveError?.message || "خطأ غير معروف") + ". لا تدّعِ أنك بحثت أو حصلت على مواقيت حديثة، ووضح للمستخدم باختصار أن الخدمة غير متاحة الآن.]";
     }
   } else if (semanticPlan?.planning_available === false) {
-    requestMessages[0].content += "\nتعذر تشغيل مخطط الأدوات الدلالي في هذه الرسالة. لا تدّعِ إجراء بحث ويب أو جلب بيانات حية أو استخدام أداة لم تُنفذ. إذا كان طلب المستخدم يعتمد على معلومات حديثة، وضح أن أداة التحقق غير متاحة بدل اختلاق إجابة.";
+    requestMessages[0].content += String.fromCharCode(10) + "تعذر تشغيل مخطط الأدوات الدلالي في هذه الرسالة. لا تدّعِ إجراء بحث ويب أو جلب بيانات حية أو استخدام أداة لم تُنفذ. إذا كان طلب المستخدم يعتمد على معلومات حديثة، وضح أن أداة التحقق غير متاحة بدل اختلاق إجابة.";
   }
   const normalizedRequestMessages = prepareConversationRequestMessages(requestMessages);
   if (!normalizedRequestMessages) throw new Error("تعذر تجهيز سجل المحادثة. راجع آخر رسالة وحاول مرة تانية.");
