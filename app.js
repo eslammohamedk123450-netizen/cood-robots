@@ -1994,17 +1994,6 @@ window.addEventListener("solina-task-permissions-updated", async () => {
   await speak(message);
   renderScheduledTasks();
 });
-async function getInstantSocialReply(input) {
-  const normalized = String(input ?? "").normalize("NFKC")
-    .replace(/[\u064B-\u065F\u0670]/g, "").replace(/[ـ]/g, "")
-    .replace(/[،,.!؟?؛…]+/g, " ").replace(/\s+/g, " ").trim().toLocaleLowerCase("ar");
-  if (!normalized || normalized.length > 90) return null;
-  if (/^(صباح الخير|صباح النور|صباح الفل|صباح الورد)$/.test(normalized)) return "صباح النور، صباحك جميل 😊";
-  if (/^(مساء الخير|مساء النور|مساء الفل|مساء الورد)$/.test(normalized)) return "مساء النور، إزيك؟ 😊";
-  if (/^(تصبح على خير|تصبحي على خير|تصبحوا على خير|ليلة سعيدة)$/.test(normalized)) return "وأنت من أهل الخير، ليلة هادية وأحلام سعيدة 😊";
-  if (/^(السلام عليكم|السلام عليكم ورحمة الله)$/.test(normalized)) return "وعليكم السلام ورحمة الله وبركاته 😊";
-  return null;
-}
 async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives = []) {
   const clean = text.trim();
   if (!clean || state.processing || (voiceTurn && !state.listening)) return;
@@ -2023,26 +2012,6 @@ async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives =
     void persistConversationMessage("user", clean).catch((historyError) => console.warn("NOVA user message save failed:", historyError));
     addConversationLine(clean, "owner");
     state.debugStage = "task_dialogue_parse";
-    const socialReply = await getInstantSocialReply(clean);
-    if (socialReply) {
-      state.messages.push({ role: "user", content: clean }, { role: "assistant", content: socialReply });
-      state.messagesByPersona[state.persona] = state.messages.slice();
-      addConversationLine(socialReply, "nova");
-      $("liveTranscript").textContent = socialReply;
-      setStatus("سولينا ردّت", "idle");
-      void persistConversationMessage("assistant", socialReply).catch((error) => console.warn("SOLINA greeting save failed:", error));
-      if (voiceTurn) {
-        const playbackId = ++speechPlaybackId;
-        state.speaking = true;
-        try { await speakWithDevice(socialReply, []); }
-        catch (error) { console.warn("SOLINA local greeting speech unavailable:", error); }
-        finally {
-          if (playbackId === speechPlaybackId) state.speaking = false;
-          resetSpeechMouth();
-        }
-      }
-      return;
-    }
     const taskFlow = handleTaskDialogue(clean);
     if (taskFlow.handled) {
       let taskProgress = false;
