@@ -39,7 +39,7 @@ document.addEventListener("focusout", () => requestAnimationFrame(() => {
 const state = {
   persona: "soleen", emotion: "idle", listening: false, speaking: false,
   recognition: null, restartRecognition: false, processing: false, nativeSpeech: false, voiceSessionActive: false, voiceDraft: "", voicePauseTimer: null, passwordRecovery: false, recoveryEmail: "", ownerName: "إسلام",
-  messages: [], voiceAlternatives: [], pendingTaskDraft: null, pendingTaskPermissionIntent: null, messagesByPersona: { soleen: [] }, conversationIds: { soleen: null }, historyQueues: { soleen: Promise.resolve() }, requestController: null, requestSequence: 0, interruptRecognition: null, session: null, providers: [], models: [], audio: null, profile: "", personalItems: []
+  messages: [], voiceAlternatives: [], pendingTaskDraft: null, pendingTaskPermissionIntent: null, messagesByPersona: { soleen: [] }, conversationIds: { soleen: null }, historyQueues: { soleen: Promise.resolve() }, requestController: null, requestSequence: 0, interruptRecognition: null, session: null, providers: [], models: [], audio: null, profile: "", personalItems: [], speechProvider: null
 };
 const VOICE_TURN_PAUSE_MS = 480;
 const personas = { soleen: { name: "سولينا", description: "مساعدتك الصوتية 💗", color: "#b9a5ff", accent: "#7959d6", intro: "سولينا معاكي" } };
@@ -488,7 +488,7 @@ async function speak(text, segments = [], signal) {
   if (speechAudioElement) { try { speechAudioElement.pause(); } catch (_) {} speechAudioElement = null; }
   if (currentSpeechUrl) { URL.revokeObjectURL(currentSpeechUrl); currentSpeechUrl = null; }
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "server";
-  const speechVendor = $("speechProvider")?.value || localStorage.getItem("nova.speech.provider") || "elevenlabs";
+  const speechVendor = state.speechProvider || $("speechProvider")?.value || localStorage.getItem("nova.speech.provider") || "elevenlabs";
   const useGeminiTts = engine === "gemini";
   const speechQuotaProvider = useGeminiTts ? "gemini" : speechVendor;
   let finished = false;
@@ -1051,7 +1051,11 @@ async function loadSpeechSettings() {
   try {
     const result = await invokeNova("speech_get");
     if (result.configured) {
-      if ($("speechProvider")) $("speechProvider").value = result.provider || localStorage.getItem("nova.speech.provider") || "elevenlabs";
+      // The backend provider is the active provider. Keep a different local
+      // selection visible as pending, but never send it as if its key were saved.
+      state.speechProvider = result.provider || null;
+      const selectedProvider = localStorage.getItem("nova.speech.provider") || state.speechProvider || "elevenlabs";
+      if ($("speechProvider")) $("speechProvider").value = selectedProvider;
       const storedEngine = localStorage.getItem("nova.speech.engine");
       const allowedEngines = ["gemini", "server", "device", "mute"];
       const savedEngine = allowedEngines.includes(storedEngine) ? storedEngine : "server";
@@ -1059,10 +1063,17 @@ async function loadSpeechSettings() {
       if ($("speechEngine")) $("speechEngine").value = savedEngine;
       if (!localStorage.getItem("nova.speech.engine")) localStorage.setItem("nova.speech.engine", "server");
       setFeedback("speechEngineFeedback", speechEngineDescription(savedEngine));
-      setFeedback("speechFeedback", "مفتاح " + result.provider + " محفوظ في Vault. جاري تحميل الأصوات.");
-      try { await loadSpeechVoices(); }
-      catch (voiceError) { setFeedback("speechFeedback", "المفتاح محفوظ، لكن تعذر تحميل الأصوات: " + voiceError.message, true); }
-    } else setFeedback("speechFeedback", "لا يوجد مزود صوت سحابي محفوظ. يمكنك إعداد صوت سولينا النسائي من هنا.");
+      if (selectedProvider === state.speechProvider) {
+        setFeedback("speechFeedback", "مفتاح " + result.provider + " محفوظ في Vault. جاري تحميل الأصوات.");
+        try { await loadSpeechVoices(); }
+        catch (voiceError) { setFeedback("speechFeedback", "المفتاح محفوظ، لكن تعذر تحميل الأصوات: " + voiceError.message, true); }
+      } else {
+        setFeedback("speechFeedback", "الخدمة النشطة حاليًا: " + state.speechProvider + ". اختيار " + selectedProvider + " معلّق فقط؛ أدخل مفتاحه واختبره واحفظه لتفعيله.");
+      }
+    } else {
+      state.speechProvider = null;
+      setFeedback("speechFeedback", "لا يوجد مزود صوت سحابي محفوظ. الاختيار الحالي غير نشط حتى تحفظ مفتاح المزود.");
+    }
   } catch (error) {
     setFeedback("speechFeedback", "تعذر قراءة إعدادات الصوت: " + error.message, true);
   }
@@ -1307,7 +1318,7 @@ function isStopVoiceCommand(value) {
 async function getStopAudioCache() {
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "auto";
   if (engine === "device" || engine === "mute") return null;
-  const vendor = $("speechProvider")?.value || localStorage.getItem("nova.speech.provider") || "elevenlabs";
+  const vendor = state.speechProvider || $("speechProvider")?.value || localStorage.getItem("nova.speech.provider") || "elevenlabs";
   const voicePrefix = vendor === "elevenlabs" ? "nova.elevenlabs.voice." : "nova.sonex.voice.";
   const voiceId = localStorage.getItem(voicePrefix + "female") || "";
   const quotaProvider = engine === "gemini" ? "gemini" : vendor;
@@ -2431,11 +2442,11 @@ $("speechProvider")?.addEventListener("change", () => {
   const provider = $("speechProvider").value;
   $("speechApiKey").placeholder = "الصق مفتاح " + ({ elevenlabs: "ElevenLabs", sonexlabs: "Sonex Labs", ttsforfree: "TTSForFree" }[provider] || provider) + " هنا";
   localStorage.setItem("nova.speech.provider", provider);
-  // The server still has the previously saved provider until this provider's
-  // own API key is verified and stored. Do not fetch the old provider's voices
-  // and display them under the newly selected provider.
+  // The server still uses the last verified provider until this provider's
+  // credential is saved. Keep the new selection visible but mark it pending.
   $("speechFemaleVoice")?.replaceChildren(new Option("احفظ مفتاح المزود الجديد أولًا", ""));
-  setFeedback("speechFeedback", "المزود المحدد مؤقتًا: " + provider + ". لن يصبح نشطًا إلا بعد إدخال مفتاحه واختباره وحفظه.");
+  const activeProvider = state.speechProvider || "لا توجد خدمة سحابية محفوظة";
+  setFeedback("speechFeedback", "الخدمة النشطة: " + activeProvider + ". اختيار " + provider + " معلّق ولن يعمل قبل حفظ مفتاحه.");
 });
 const savedSpeechProvider = localStorage.getItem("nova.speech.provider");
 if (savedSpeechProvider && !["elevenlabs", "sonexlabs", "ttsforfree"].includes(savedSpeechProvider)) localStorage.removeItem("nova.speech.provider");
