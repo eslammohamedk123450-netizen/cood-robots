@@ -36,10 +36,11 @@ public class MainActivity extends Activity {
     private SpeechRecognizer speechRecognizer;
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
+    private boolean ttsInitializationFailed = false;
     private String pendingTtsText = null;
     private String pendingTtsRequestId = null;
     private String activeTtsRequestId = null;
-    private final String appUrl = "https://eslammohamedk123450-netizen.github.io/cood-robots/?solina=solina-memory-conversation-audio-v7";
+    private final String appUrl = "https://eslammohamedk123450-netizen.github.io/cood-robots/?solina=solina-single-thread-speech-v8";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -47,7 +48,11 @@ public class MainActivity extends Activity {
         textToSpeech = new TextToSpeech(this, status -> {
             if (status != TextToSpeech.SUCCESS) {
                 ttsReady = false;
-                dispatchTtsEvent("error", "تعذر تهيئة محرك تحويل النص إلى كلام في أندرويد.", null);
+                ttsInitializationFailed = true;
+                String failedId = pendingTtsRequestId;
+                pendingTtsText = null;
+                pendingTtsRequestId = null;
+                dispatchTtsEvent("error", "تعذر تهيئة محرك تحويل النص إلى كلام في أندرويد.", failedId);
                 return;
             }
             int language = textToSpeech.setLanguage(new Locale("ar", "EG"));
@@ -56,16 +61,21 @@ public class MainActivity extends Activity {
             textToSpeech.setSpeechRate(1.05f);
             if (language < TextToSpeech.LANG_AVAILABLE) {
                 ttsReady = false;
-                dispatchTtsEvent("error", "حزمة الصوت العربية غير مثبتة على الجهاز.", null);
+                ttsInitializationFailed = true;
+                String failedId = pendingTtsRequestId;
+                pendingTtsText = null;
+                pendingTtsRequestId = null;
+                dispatchTtsEvent("error", "حزمة الصوت العربية غير مثبتة على الجهاز.", failedId);
                 return;
             }
             if (Build.VERSION.SDK_INT >= 21) {
                 textToSpeech.setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build());
             }
             ttsReady = true;
+            ttsInitializationFailed = false;
             if (pendingTtsText != null) {
                 String pending = pendingTtsText;
                 String pendingRequestId = pendingTtsRequestId;
@@ -518,6 +528,7 @@ public class MainActivity extends Activity {
             if (text == null || text.trim().isEmpty() || requestId == null || requestId.trim().isEmpty()) return "{\"ok\":false,\"error\":\"invalid_request\"}";
             String safeText = text.length() > 3900 ? text.substring(0, 3900) : text;
             String safeRequestId = requestId.length() > 64 ? requestId.substring(0, 64) : requestId;
+            if (activity.ttsInitializationFailed) return "{\"ok\":false,\"error\":\"android_tts_initialization_failed\"}";
             activity.runOnUiThread(() -> {
                 if (activity.ttsReady) activity.speakNativeTextNow(safeText, safeRequestId);
                 else {
