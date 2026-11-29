@@ -922,6 +922,7 @@ assert.deepEqual(separateMemoryBundle, [
 assert.equal(classifyMemoryKind("الموعد: يوم الثلاثاء الساعة 6 مساء"), "appointment", "Appointment facts must retain their own type");
 assert.match(toolPlanner, /last_5_days/, "The search planner must preserve an explicit five-day freshness window");
 assert.match(app, /fallbackFreshness = .*last_5_days/, "Search fallback must not silently widen an explicit five-day request");
+assert.match(app, /fallbackSearchQuery[\s\S]*artificial intelligence/, "Arabic AI-news fallback must be translated into an international search phrase");
 assert.match(edge, /when:\(5d\|7d\|30d\|1y\)/, "The backend must parse five-day freshness markers");
 assert.match(edge, /providerQuery \+ \(requiresRecentSources \? " when:" \+ freshnessMatch!\[1\]\.toLowerCase\(\)/, "Bing News fallback must honor the same freshness window");
 
