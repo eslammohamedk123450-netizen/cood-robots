@@ -1,6 +1,7 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
 import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=weekday-reminder-v2";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
+import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "./conversation-quality.js?v=conversation-quality-v1";
 
 import { isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown } from "./speech-quota.js?v=quota-fallback-v1";
 const $ = (id) => document.getElementById(id);
@@ -1326,6 +1327,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   state.messagesByPersona[state.persona] = state.messages.slice();
   try {
     const requestMessages = state.messages.slice();
+    requestMessages.splice(1, 0, { role: "system", content: SOLINA_CONVERSATION_QUALITY_GUIDANCE });
     requestMessages.splice(1, 0, { role: "system", content: "صدق الصوت: لا تقولي أبدًا إن الصوت واضح أو مسموع أو واصل، ولا تدّعي أنك سمعتِ المستخدم أو تحققتِ من السماعة؛ أنتِ لا تملكين وصولًا سمعيًا إلى خرج الجهاز. بدء محرك النطق أو حركة الفم لا يثبت أن المستخدم سمع شيئًا. إذا قال المستخدم إنه لا يسمع، اعتذري وصدّقي بلاغه، ولا تلومي الجهاز أو إعداداته دون دليل، ولا تدّعي نجاح التشغيل. اشرحي أن الرد المكتوب قد يظهر حتى لو فشل الصوت." });
 
     requestMessages.splice(1, 0, { role: "system", content: "إدارة المواضيع: اتبعي الموضوع الحالي. عند انتقال المستخدم لموضوع جديد، لا تعودي للقديم إلا بإشارة منه أو لحاجة مباشرة. لا تكرري التشجيع أو السؤال عن حدث سبق التعليق عليه، ولا تفرضي سؤال متابعة." });
