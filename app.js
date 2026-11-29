@@ -665,6 +665,9 @@ async function speak(text, segments = [], signal) {
     source.buffer = audioBuffer;
     source.onended = finish;
     const analyser = connectSpeechAnalyser(source);
+    // The analyser is only a visualization layer. If it cannot be created or
+    // connected, audio must still reach the speakers directly.
+    if (!analyser) source.connect(speechAudioContext.destination);
     let playbackStartedAt = 0;
     state.audio = { pause: () => { try { source.stop(); } catch (_) {} finish(); } };
     if (analyser) {
