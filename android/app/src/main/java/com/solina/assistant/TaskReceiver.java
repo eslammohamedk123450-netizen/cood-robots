@@ -65,7 +65,8 @@ public class TaskReceiver extends BroadcastReceiver {
             long next = System.currentTimeMillis() + FOLLOW_UP_INTERVAL;
             TaskStore.setNextFollowUp(context, id, next);
             AlarmScheduler.scheduleFollowUp(context, id, next);
-            startReminderAlarm(context, task, id);
+            // A reminder is a normal Android notification, not an alarm:
+            // do not start alarm audio or force a full-screen activity.
         }
         showReminder(context, manager, task, id, stage, due);
     }
@@ -96,17 +97,6 @@ public class TaskReceiver extends BroadcastReceiver {
         manager.notify(id.hashCode(), builder.build());
     }
 
-    private void startReminderAlarm(Context context, JSONObject task, String id) {
-        Intent audio = new Intent(context, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_START).putExtra("task_id", id);
-        try {
-            if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(audio);
-            else context.startService(audio);
-        } catch (Exception ignored) { }
-        Intent alarmScreen = new Intent(context, AlarmActivity.class).putExtra("task_id", id)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        try { context.startActivity(alarmScreen); } catch (Exception ignored) { }
-    }
-
     private void showReminder(Context context, NotificationManager manager, JSONObject task, String id, String stage, boolean due) {
         String title = task.optString("title", "موعدك");
         String body;
@@ -125,9 +115,8 @@ public class TaskReceiver extends BroadcastReceiver {
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(due ? "سولينا — متابعة الموعد" : "سولينا — تذكير مسبق")
                 .setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body))
-                .setContentIntent(openPending).setCategory(due ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER)
-                .setPriority(due ? Notification.PRIORITY_MAX : Notification.PRIORITY_HIGH).setAutoCancel(!due)
-                .setFullScreenIntent(due ? openPending : null, due)
+                .setContentIntent(openPending).setCategory(Notification.CATEGORY_REMINDER)
+                .setPriority(Notification.PRIORITY_HIGH).setAutoCancel(!due)
                 .addAction(android.R.drawable.checkbox_on_background, "خلصت", complete)
                 .addAction(android.R.drawable.ic_lock_idle_alarm, "بعد 10 دقايق", snooze);
         if (due) builder.setOngoing(true);
