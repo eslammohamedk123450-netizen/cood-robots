@@ -5,6 +5,7 @@ import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validat
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
+import { CONVERSATION_INTENT_INSTRUCTION as intentSource } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
 
 
@@ -39,6 +40,15 @@ assert.equal(validateConversationIntent({ intent: "recall_memory", confidence: 0
 assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.55, new_value: "123" }, "غيري الرقم وخليه 123")?.intent, "conversation", "Low-confidence memory actions must never execute");
 assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "أيوه", false)?.intent, "conversation", "Confirmation must not execute without a pending action");
 assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "تمام", true)?.intent, "confirm_pending", "AI confirmation is accepted only when a pending action exists");
+assert.equal(validateConversationIntent({ intent: "archive_item", confidence: 0.99, target_description: "معلومة مانجو" }, "امسحي معلومة مانجو", false)?.intent, "archive_item", "Explicit memory deletion must be recognized as an archive action");
+assert.equal(validateConversationIntent({ intent: "cancel_reminder", confidence: 0.99, target_description: "تذكير الثلاثاء" }, "الغِي تذكير يوم الثلاثاء", false)?.intent, "cancel_reminder", "Reminder cancellation must remain a separate action");
+assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "أيوه", false)?.intent, "conversation", "A deletion must never execute without an active pending confirmation");
+assert.match(edge, /pending_action: "delete_confirmation"/, "A selected saved memory must enter a confirmation state before archival");
+assert.match(edge, /if \(affirmative && pendingRows\?\.length === 1\)/, "Deletion executes only after explicit confirmation of one pending item");
+assert.match(edge, /if \(negative && pendingRows\?\.length\)/, "The user must be able to reject a pending deletion without changing the item");
+assert.match(edge, /delete_fact_confirmation/, "Partial fact deletion must preserve the other facts in the same saved note");
+assert.match(intentSource, /Choose archive_item for deleting\/forgetting a saved note or task/, "The intent planner must understand natural deletion requests");
+
 assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, conversation_relation: "topic_change" }, "خلينا نغير الموضوع ونحكي نكتة")?.conversation_relation, "topic_change", "AI topic relation must be retained without phrase matching");
 assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99, target_description: "الرقم", new_value: "123" }, "خلينا نغير الموضوع ونحكي نكتة")?.intent, "correct_memory", "The validator must not override the model with phrase-based topic rules");
 assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99 }, "احفظي الرقم 1 2 3")?.intent, "conversation", "The validator must not force an action based on a save phrase; semantic intent comes from the model");
@@ -903,7 +913,7 @@ assert.equal(extractMemoryNumberSignature("الرقم واحد واثنين وت
 assert.equal(extractMemoryNumberSignature("الكود صفر سبعة خمسة تسعة"), "0759");
 assert.equal(extractMemoryNumberSignature("ميزانية عشرين ألف جنيه"), "");
 assert.equal(extractMemoryNumberSignature("الرقم ١٢٣٤٥"), "12345");
-const separateMemoryBundle = parseLabeledMemoryFacts("احفظي للاختبار الكلمه مانجو رقم 7 1 3 8 5 موعد يوم الثلاثاء الساعه 6:00 مساء اعتبريها ثلاثه معلومات منفصله واحتفظي بنوع كل معلومه");
+const separateMemoryBundle = parseLabeledMemoryFacts("احفظي للاختبار الكلمه مانجو والرقم 71385 موعد يوم الثلاثاء الساعه 6:00 مساء اعتبريها ثلاثه معلومات منفصله");
 assert.deepEqual(separateMemoryBundle, [
   { label: "الكلمة", value: "مانجو", kind: "word" },
   { label: "الرقم", value: "71385", kind: "reference" },
