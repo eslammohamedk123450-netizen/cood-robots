@@ -1274,8 +1274,8 @@ Deno.serve(async (req: Request) => {
               const title = clean(decodeXml(field("title"))).slice(0, 240);
               const link = clean(decodeXml(field("link"))).slice(0, 1000);
               const snippet = clean(decodeXml(field("description"))).slice(0, 600);
-              const publishedAt = clean(decodeXml(/<pubDate\\b[^>]*>([\\s\\S]*?)<\\/pubDate>/i.exec(block)?.[1] ?? "")).slice(0, 100);
-              const publisher = clean(decodeXml(/<source\\b[^>]*>([\\s\\S]*?)<\\/source>/i.exec(block)?.[1] ?? "")).slice(0, 120);
+              const publishedAt = clean(decodeXml(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i.exec(block)?.[1] ?? "")).slice(0, 100);
+              const publisher = clean(decodeXml(/<source\b[^>]*>([\s\S]*?)<\/source>/i.exec(block)?.[1] ?? "")).slice(0, 120);
               if (!title || !link) continue;
               try {
                 const articleUrl = new URL(link);
