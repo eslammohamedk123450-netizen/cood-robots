@@ -245,7 +245,7 @@ export function parseLabeledMemoryFacts(value) {
     const start = (match.index ?? 0) + match[0].length;
     const end = index + 1 < matches.length ? (matches[index + 1].index ?? source.length) : source.length;
     let factValue = source.slice(start, end).trim();
-    factValue = factValue.replace(/\s+(?:اعتبريها|اعتبرها|اعتبرهم|اعتبريهم|واحتفظي|واحتفظ|احتفظي|احتفظ|وخلي|وما\s+تخلطي|وما\s+تخلط|مع\s+الاحتفاظ)\b[\s\S]*$/iu, "").trim();
+    factValue = factValue.replace(/\s+(?:اعتبريها|اعتبرها|اعتبرهم|اعتبريهم|واحتفظي|واحتفظ|احتفظي|احتفظ|وخلي|وما\s+تخلطي|وما\s+تخلط|مع\s+الاحتفاظ)(?=\s|$)[\s\S]*$/iu, "").trim();
     factValue = factValue.replace(/^[\s:：،,;؛-]+|[\s،,;؛.!؟]+$/gu, "").trim();
     if (!factValue) continue;
     const normalizedLabel = normalizeMemoryText(label);
