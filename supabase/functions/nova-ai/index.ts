@@ -1274,6 +1274,8 @@ Deno.serve(async (req: Request) => {
               const title = clean(decodeXml(field("title"))).slice(0, 240);
               const link = clean(decodeXml(field("link"))).slice(0, 1000);
               const snippet = clean(decodeXml(field("description"))).slice(0, 600);
+              const publishedAt = clean(decodeXml(/<pubDate\\b[^>]*>([\\s\\S]*?)<\\/pubDate>/i.exec(block)?.[1] ?? "")).slice(0, 100);
+              const publisher = clean(decodeXml(/<source\\b[^>]*>([\\s\\S]*?)<\\/source>/i.exec(block)?.[1] ?? "")).slice(0, 120);
               if (!title || !link) continue;
               try {
                 const articleUrl = new URL(link);
@@ -1286,7 +1288,7 @@ Deno.serve(async (req: Request) => {
                 const canonical = articleUrl.toString();
                 if (seenResultUrls.has(canonical.toLowerCase())) continue;
                 seenResultUrls.add(canonical.toLowerCase());
-                results.push({ title, url: canonical, snippet });
+                results.push({ title, url: canonical, snippet, ...(publisher ? { publisher } : {}), ...(publishedAt ? { published_at: publishedAt } : {}) });
                 searchSource = "Google News RSS";
                 if (results.length >= 8) break;
               } catch (_) { continue; }
