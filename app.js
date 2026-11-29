@@ -2047,7 +2047,8 @@ async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives =
     state.debugStage = "ai_request";
     const reply = await requestAIReply(clean, controller.signal, voiceAlternatives, (message, mood) => updateProgressLine(message, mood));
     if (controller.signal.aborted || requestId !== state.requestSequence || (voiceTurn && !state.listening)) { removeProgressLine(); return; }
-    await acknowledgementSpeech;
+    // A slow speech provider must never hold the completed answer hostage.
+    await Promise.race([acknowledgementSpeech, new Promise(resolve => window.setTimeout(resolve, 4500))]);
     removeProgressLine();
     state.debugStage = "reply_tone_analysis";
     setSpeechSegmentTone(state.replyEmotion || inferReplyTone(reply));
@@ -2061,6 +2062,7 @@ async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives =
     void loadConversationHistory(false);
   } catch (error) {
     removeProgressLine();
+    if (state.speaking) stopSpeechPlaybackOnly();
     if (error?.name !== "AbortError") {
       const failedStage = state.debugStage || "unknown";
       console.error("NOVA turn failed:", { stage: failedStage, error });
