@@ -1124,7 +1124,7 @@ assert.ok(app.includes("canonical.id"), "Always select the canonical permanent t
 assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "Do not clear the active transcript to create a new session");
 assert.ok(app.includes("trying browser/device speech"), "Native Android TTS failures must fall back to browser/device speech");
 assert.ok(app.includes('state.speechProvider'), "Use only the server-confirmed active cloud provider for speech routing");
-assert.match(app, /const speechVendor = state\.speechProvider \|\| "sonexlabs"/, "The backend-confirmed provider must win over a pending local provider selection");
+assert.ok(app.includes("const speechVendor = useGeminiTts ? null : state.speechProvider"), "TTS routing must use only the backend-confirmed cloud provider and keep Gemini isolated");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
 assert.match(html, /solina-tts-routing-fix-v19/, "Invalidate stale web assets after the fix");
