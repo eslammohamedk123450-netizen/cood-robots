@@ -2005,7 +2005,7 @@ async function getInstantSocialReply(input) {
   if (/^(السلام عليكم|السلام عليكم ورحمة الله)$/.test(normalized)) return "وعليكم السلام ورحمة الله وبركاته 😊";
   return null;
 }
-function handleRecognizedText(text, voiceTurn = false, voiceAlternatives = []) {
+async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives = []) {
   const clean = text.trim();
   if (!clean || state.processing || (voiceTurn && !state.listening)) return;
   const requestId = ++state.requestSequence;
