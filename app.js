@@ -1,5 +1,5 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
-import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v5";
+import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v6";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "./conversation-quality.js?v=conversation-quality-v1";
 
@@ -1979,7 +1979,7 @@ function renderScheduledTasks() {
     const title = document.createElement("strong");
     title.textContent = saved.metadata?.kind === "conditional_reminder" ? "تذكير عند عبارة" : saved.item_type === "alarm" ? "منبه" : saved.item_type === "reminder" ? "تذكير" : "مهمة";
     const description = document.createElement("p");
-    description.textContent = String(saved.title || "مهمة") + (saved.scheduled_at ? " — " + formatTaskDate(personalItemDate(saved)) : "");
+    description.textContent = String(saved.title || "مهمة") + (saved.metadata?.kind === "conditional_reminder" ? " — لما تقولي: " + String(saved.metadata.trigger_phrase || "") : saved.scheduled_at ? " — " + formatTaskDate(personalItemDate(saved)) : "");
     details.append(title, description);
     const action = document.createElement("button");
     action.type = "button";
