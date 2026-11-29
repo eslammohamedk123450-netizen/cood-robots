@@ -768,8 +768,8 @@ assert.match(taskReceiver, /بعد 10 دقايق/, "Reminder notifications must 
 assert.match(taskStore, /setNextFollowUp/, "The next follow-up time must be persisted");
 assert.doesNotMatch(androidMain, /notification_permission_required/, "A disabled notification permission must not block native alarm scheduling");
 assert.match(scheduler, /manager\.setAlarmClock\(new AlarmManager\.AlarmClockInfo\(at, show\), pending\)/, "Reminder due times must be registered as Android alarm-clock alarms");
-assert.match(receiver, /startReminderAlarm\(context, task, id\)/, "Due reminders must start audible native alarm playback even without notification permission");
-assert.match(receiver, /setFullScreenIntent\(due \? openPending : null, due\)/, "Due reminders must request the full-screen alarm experience");
+assert.match(receiver, /due \? AlarmActivity\.class : MainActivity\.class/, "Due reminders must open the interactive native SOLINA reminder activity");
+assert.match(receiver, /if \(due\) builder\.setOngoing\(true\)\.setFullScreenIntent\(openPending, true\)/, "Due reminders must request the full-screen alarm experience");
 assert.match(receiver, /context\.stopService\(new Intent\(context, AlarmPlaybackService\.class\)\)/, "Completing or snoozing a reminder must stop its ringing audio");
 assert.match(activity, /خلصت — إيقاف التذكير/, "Reminder alarm screen must provide a clear completion action");
 assert.match(activity, /clean\.contains\("خلصت"\)/, "Saying «خلصت» must stop an audible reminder");
