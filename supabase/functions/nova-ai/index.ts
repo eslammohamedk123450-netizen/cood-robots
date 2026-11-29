@@ -1990,7 +1990,23 @@ Deno.serve(async (req: Request) => {
           const semanticIds = validateSemanticRecallIds(semanticResult, (correctionHistoryRecall ? correctedMemoriesForQuery : notes).map((note: any) => note.id));
           const confidence = Number(semanticResult?.confidence);
           if (semanticIds.length && Number.isFinite(confidence) && confidence >= 0.35) {
-            recallPool = (correctionHistoryRecall ? correctedMemoriesForQuery : notes).filter((note: any) => semanticIds.includes(note.id));
+            const candidatePool = correctionHistoryRecall ? correctedMemoriesForQuery : notes;
+            const selectedNotes = candidatePool.filter((note: any) => semanticIds.includes(note.id));
+            const normalizedRecallQuery = normalizeMemoryText(latestUserText);
+            const requestedFactLabels = [
+              /(?:^|\\s)(?:كلمه|الكلمه)(?:\\s|$)/u,
+              /(?:^|\\s)(?:رقم|الرقم|كود|الكود)(?:\\s|$)/u,
+              /(?:^|\\s)(?:موعد|الموعد|ميعاد|الميعاد)(?:\\s|$)/u,
+            ].filter((pattern) => pattern.test(normalizedRecallQuery)).length;
+            const asksForFactSet = requestedFactLabels >= 2 ||
+              /(?:قارن|قارني|مقارنه|مقارنة|كل المعلومات|المعلومات الجديده|المعلومات الجديدة|الاختبار الاخير|الاختبار الأخير)/u.test(normalizedRecallQuery);
+            const selectedBundleIds = new Set(selectedNotes
+              .map((note: any) => note.metadata?.memory_bundle_id)
+              .filter((id: any) => typeof id === "string" && id));
+            recallPool = candidatePool.filter((note: any) =>
+              semanticIds.includes(note.id) ||
+              (asksForFactSet && selectedBundleIds.has(note.metadata?.memory_bundle_id))
+            );
           }
         }
         const seenRecallValues = new Set<string>();
