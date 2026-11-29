@@ -19,7 +19,7 @@ Legend: [x] implemented or deployed; [ ] not yet implemented or not yet verified
 - [x] Add owner-only RLS policies for provider keys, models, preferences and the memory table.
 - [x] Keep one unified owner-scoped personal-items table for explicit notes, reminders, alarms and tasks.
 - [x] Add Vault-backed secret storage/retrieval SQL functions callable only by service_role.
-- [x] Deploy `nova-ai` Edge Function; latest verified deployment is active version 122 and validates the bearer session with Supabase Auth.
+- [x] Deploy `nova-ai` Edge Function; latest verified deployment is active version 147 and validates the bearer session with Supabase Auth.
 - [x] Commit the deployed Edge Function source and the applied SQL migration history under `supabase/`.
 - [x] Add multiple provider-key records, server-side model discovery, per-model enable/disable, and automatic fallback across enabled models.
 - [x] Add provider dropdown presets for Gemini, OpenRouter, OpenAI, Claude/Anthropic and custom OpenAI-compatible endpoints.
