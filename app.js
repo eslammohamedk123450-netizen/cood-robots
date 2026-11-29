@@ -1365,7 +1365,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   }
   // Routine dialogue skips the separate tool-planning model round trip.
   // Conservative: explicit live-info, device, memory, reminder, and action phrases still use semantic planning.
-  const needsToolPlanning = /(?:ابحث|بحث|دور(?:ي)?|آخر الأخبار|اخر الاخبار|أخبار|اخبار|خبر|تطورات?|مستجدات?|الذكاء الاصطناعي|تقنيات?|آخر|اخر|حديث|النهارده|النهاردة|الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|فاكر[ىي]|افتكر|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير|كملي|كمل من|المرة اللي فاتت|قبل كده|كنا بنتكلم)/iu.test(text);
+  const needsToolPlanning = /(?:ابحث|بحث|على النت|على الإنترنت|آخر الأخبار|اخر الاخبار|أخبار|اخبار|خبر|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|النهارده|النهاردة|الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|فاكر[ىي]|افتكر|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير|كملي|كمل من|المرة اللي فاتت|قبل كده|كنا بنتكلم)/iu.test(text);
   const planningMessages = prepareConversationRequestMessages(requestMessages);
   if (!planningMessages) throw new Error("تعذر تجهيز سياق التخطيط. راجع آخر رسالة وحاول مرة تانية.");
   let semanticPlan = { tools: [], planning_available: true };
