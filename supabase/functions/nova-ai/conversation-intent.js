@@ -82,3 +82,23 @@ export function validateConversationIntent(value, latestUserText, hasPendingActi
 
   return result;
 }
+
+
+// Fast path for standalone social courtesies. This is deliberately limited to
+// complete greetings/farewells; all requests and mixed messages remain semantic-AI driven.
+export function getInstantSocialReply(input) {
+  const normalized = String(input ?? "")
+    .normalize("NFKC")
+    .replace(/[\\u064B-\\u065F\\u0670]/g, "")
+    .replace(/[ـ]/g, "")
+    .replace(/[،,.!؟?؛…]+/g, " ")
+    .replace(/\\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("ar");
+  if (!normalized || normalized.length > 90) return null;
+  if (/^(صباح الخير|صباح النور|صباح الفل|صباح الورد)$/.test(normalized)) return "صباح النور، صباحك جميل 😊";
+  if (/^(مساء الخير|مساء النور|مساء الفل|مساء الورد)$/.test(normalized)) return "مساء النور، إزيك؟ 😊";
+  if (/^(تصبح على خير|تصبحي على خير|تصبحوا على خير|ليلة سعيدة)$/.test(normalized)) return "وأنت من أهل الخير، ليلة هادية وأحلام سعيدة 😊";
+  if (/^(السلام عليكم|السلام عليكم ورحمة الله)$/.test(normalized)) return "وعليكم السلام ورحمة الله وبركاته 😊";
+  return null;
+}
