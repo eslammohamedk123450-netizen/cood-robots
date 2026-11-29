@@ -9,7 +9,7 @@ export const SEMANTIC_TOOL_PLANNING_INSTRUCTION = [
   "Return exactly one valid JSON object and no Markdown or surrounding prose. Required shape: {confidence:0.95,tools:[{name:\"web_search\",query:\"clear description of the research topic\",freshness:\"any\"}],needs_clarification:false,clarification:\"\"}. Tool names must be exactly web_search, prayer_times, or device_clock. For web research, include one web_search tool with a meaningful query. Return an empty tools array only when no external tool is genuinely needed. Select at most one tool per turn."
 ].join(" ");
 const ALLOWED_TOOLS = new Set(["web_search", "prayer_times", "device_clock"]);
-const ALLOWED_FRESHNESS = new Set(["any", "last_7_days", "last_30_days", "last_365_days"]);
+const ALLOWED_FRESHNESS = new Set(["any", "last_5_days", "last_7_days", "last_30_days", "last_365_days"]);
 const ALLOWED_PRAYERS = new Set(["fajr", "dhuhr", "asr", "maghrib", "isha"]);
 export function validateSemanticToolPlan(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
