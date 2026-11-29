@@ -735,7 +735,8 @@ assert.match(edge, /if \(itemType === "note" && typeof metadata\.memory_kind !==
 assert.match(edge, /resolveMemoryFactIndex\(facts, semanticCorrection\)/, "AI correction must resolve the exact fact before updating a multi-fact note");
 assert.match(edge, /selectedCorrectionIds\.length !== 1/, "AI correction must stop and ask when it cannot resolve exactly one target memory");
 assert.match(edge, /usableModels\.slice\(0, Math\.max\(1, Math\.min\(2, maxAttempts\)\)\)/, "Memory interpretation must support one fast preferred-model attempt and a bounded fallback over usable providers");
-assert.match(edge, /AbortSignal\.timeout\(12000\)/, "Memory interpretation attempts must have a bounded latency budget");
+assert.match(edge, /AbortSignal\.timeout\(timeoutMs\)/, "Memory interpretation must use its configurable latency budget");
+assert.match(edge, /interpreterContextCache, 5000\)/, "Ordinary conversation intent planning must have a five-second cap");
 
 assert.ok(edge.includes('timeZone: "Africa/Cairo"'), "Conversation recall must interpret relative dates in the owner's Egypt timezone");
 assert.match(edge, /hourMatch/, "Conversation recall must narrow historical results by a requested hour");
