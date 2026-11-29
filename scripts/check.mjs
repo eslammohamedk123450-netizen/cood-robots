@@ -138,10 +138,10 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-adaptive-latency-v1/, "The web bundle must use the natural-chat cache key");
+assert.match(html, /app\.js\?v=solina-voice-first-v2/, "The web bundle must use the natural-chat cache key");
 assert.doesNotMatch(html, /solina-fast-social-v1/, "HTML must not keep the old social-fast-path bundle key");
 assert.match(app, /task-manager\.js\?v=weekday-reminder-v2/, "The reminder parser bundle must receive a fresh cache key after weekday parsing changes");
-assert.match(androidMain, /solina-adaptive-latency-v1/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
+assert.match(androidMain, /solina-voice-first-v2/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
 assert.doesNotMatch(androidMain, /solina-fast-social-v1/, "Android WebView must not keep the old cached app bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
@@ -990,17 +990,21 @@ assert.match(app, /const needsToolPlanning = \//, "Routine chat must bypass sema
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
-assert.match(html, /app\.js\?v=solina-adaptive-latency-v1/, "Web client cache key refreshes for latency optimization");
-assert.match(html, /<form class="text-entry solina-text-entry" id="textForm">/, "Web text composer is visible by default");
-assert.doesNotMatch(html, /<form class="text-entry solina-text-entry hidden" id="textForm">/, "Web text composer must not ship hidden");
-assert.match(css, /\.solina-text-entry\s*\{[\s\S]{0,180}display:flex!important/, "Web text composer layout remains visible");
+assert.match(html, /app\.js\?v=solina-voice-first-v2/, "Web client cache key refreshes for voice-first composer behavior");
+assert.match(html, /<form class="text-entry solina-text-entry hidden" id="textForm" aria-hidden="true">/, "Web text composer must start hidden");
+assert.match(html, /id="drawerTextButton" type="button" aria-controls="textForm" aria-expanded="false"/, "The drawer must expose an accessible control for opening the text composer");
+assert.match(css, /\.solina-text-entry\.hidden\s*\{\s*display:none!important/, "The hidden composer must remain hidden despite its visible layout rules");
+assert.match(app, /const setTextComposerVisible = \(visible\) =>/, "The composer must have one explicit visibility controller");
+assert.match(app, /setTextComposerVisible\(Boolean\(showComposer\)\)/, "The drawer action must be the only entry point that reveals the composer");
+assert.match(app, /void submitText\(message\);\s*setTextComposerVisible\(false\)/, "The composer must close after sending a typed message");
+assert.match(css, /padding-top:env\(safe-area-inset-top\)/, "Top controls must respect mobile safe-area insets");
 assert.match(css, /\.settings-dialog\[open\]\s*\{\s*display:block/, "Settings dialog remains explicitly visible when opened");
-assert.match(androidMain, /solina-adaptive-latency-v1/, "Android cache key refreshes for latency optimization");
+assert.match(androidMain, /solina-voice-first-v2/, "Android cache key refreshes for latency optimization");
 
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
 assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not shortcut greetings around the natural AI conversation pipeline");
-assert.match(html, /app\.js\?v=solina-adaptive-latency-v1/, "The app bundle cache key must change so devices load the fixed conversational flow");
+assert.match(html, /app\.js\?v=solina-voice-first-v2/, "The app bundle cache key must change so devices load the fixed conversational flow");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must send greetings through the normal conversational AI route instead of canned shortcuts");
