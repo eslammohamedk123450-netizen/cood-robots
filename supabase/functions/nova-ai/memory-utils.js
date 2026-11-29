@@ -163,23 +163,23 @@ export function isMemoryCorrectionIntent(value) {
 export function parseExplicitMemoryCorrection(value) {
   let text = String(value ?? "").trim();
   text = text
-    .replace(/^(?:(?:يا\\s+)?(?:سولينا|لينا|سيلينا|سلينا)\\s+)+/u, "")
-    .replace(/^(?:(?:انا|أنا)\\s+)?(?:عايزك|عاوزك|ممكن)\\s+/u, "")
-    .replace(/^(?:عايز|عاوز|عايزة|عاوزة)\\s+/u, "")
-    .replace(/^ت(?=(?:صححي|صحح|عدلي|عدل|بدلي|استبدلي|غيري|غير)\\s)/u, "")
-    .replace(/\\s+(?:يا\\s+)?(?:سولينا|لينا|سيلينا|سلينا)[.!؟،\\s]*$/u, "")
+    .replace(/^(?:(?:يا\s+)?(?:سولينا|لينا|سيلينا|سلينا)\s+)+/u, "")
+    .replace(/^(?:(?:انا|أنا)\s+)?(?:عايزك|عاوزك|ممكن)\s+/u, "")
+    .replace(/^(?:عايز|عاوز|عايزة|عاوزة)\s+/u, "")
+    .replace(/^ت(?=(?:صححي|صحح|عدلي|عدل|بدلي|استبدلي|غيري|غير)\s)/u, "")
+    .replace(/\s+(?:يا\s+)?(?:سولينا|لينا|سيلينا|سلينا)[.!؟،\s]*$/u, "")
     .trim();
   if (isMemoryTopicSwitch(text)) return null;
   const verbs = "(?:صححي|صحح|عدلي|عدل|بدلي|استبدلي|غيري|غير|أغير|اغير)";
   const changePhrase = "(?:وخليه|وخليها|خليه|خليها|إلى|الى|ب|بال|الصحيح|الصح|الجديد)";
   const targetMatch = text.match(new RegExp(verbs + "\\s+(?:لي\\s+)?(?:ال)?(?:رقم|المعلومة)\\s+(?:(?:الخاص\\s+ب|بتاع|بتاعة|المتعلق\\s+ب)\\s*)?(.+?)\\s+" + changePhrase + "\\s*[:،]?\\s*([\\s\\S]{2,12000})$", "iu"));
-  if (targetMatch && !/^(?:المحفوظ|القديم|ده|دي|دا|اللي\\s+(?:انت\\s+)?حفظتيه)$/u.test(normalizeMemoryText(targetMatch[1]))) {
-    const target = targetMatch[1].trim().replace(/^(?:ال)?(?:رقم|المعلومة)\\s+/u, "");
+  if (targetMatch && !/^(?:المحفوظ|القديم|ده|دي|دا|اللي\s+(?:انت\s+)?حفظتيه)$/u.test(normalizeMemoryText(targetMatch[1]))) {
+    const target = targetMatch[1].trim().replace(/^(?:ال)?(?:رقم|المعلومة)\s+/u, "");
     const correctedValue = targetMatch[2].trim().replace(/^["'«»]+|["'«»]+$/g, "").trim();
     if (target && correctedValue.length >= 2) return { target, value: correctedValue };
   }
-  const genericMatch = text.match(new RegExp(verbs + "\\s+(?:لي\\s+)?(?:ال)?(?:رقم|المعلومة)(?:\\s+(?:المحفوظ|القديم|ده|دي|دا|اللي\\s+(?:انت\\s+)?حفظتيه))?\\s*(?:[:،]\\s*|(?:غلط|خطا|مش\\s+صحيح|غير\\s+صحيح)[\\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\\s*[:،]?\\s*|(?:والصحيح|والصح|والجديد|وخليه|وخليها|خليه|خليها|الصحيح|الصح|الجديد|\\u0625لى|إلى|الى|ب)\\s*[:،]?\\s*)([\\s\\S]{2,12000})$", "iu"));
-  const wrongOldMatch = text.match(/(?:الرقم|المعلومة)\\s+(?:المحفوظ|القديم)\\s+(?:غلط|خطا|مش\\s+صحيح|غير\\s+صحيح)[\\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\\s*[:،]?\\s*([\\s\\S]{2,12000})$/iu);
+  const genericMatch = text.match(new RegExp(verbs + "\\s+(?:لي\\s+)?(?:ال)?(?:رقم|المعلومة)(?:\\s+(?:المحفوظ|القديم|ده|دي|دا|اللي\\s+(?:انت\\s+)?حفظتيه))?\\s*(?:[:،]\\s*|(?:غلط|خطا|مش\\s+صحيح|غير\\s+صحيح)[\\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\\s*[:،]?\\s*|(?:والصحيح|والصح|والجديد|وخليه|وخليها|خليه|خليها|الصحيح|الصح|الجديد|إلى|الى|ب)\\s*[:،]?\\s*)([\\s\\S]{2,12000})$", "iu"));
+  const wrongOldMatch = text.match(/(?:الرقم|المعلومة)\s+(?:المحفوظ|القديم)\s+(?:غلط|خطا|مش\s+صحيح|غير\s+صحيح)[\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\s*[:،]?\s*([\s\S]{2,12000})$/iu);
   const match = genericMatch || wrongOldMatch;
   const correctedValue = match?.[1]?.trim().replace(/^["'«»]+|["'«»]+$/g, "").trim();
   if (correctedValue && correctedValue.length >= 2) return { target: "", value: correctedValue };
