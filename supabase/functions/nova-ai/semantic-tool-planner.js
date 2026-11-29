@@ -1,0 +1,37 @@
+export const SEMANTIC_TOOL_PLANNING_INSTRUCTION = [
+  "You are SOLINA's semantic tool planner. Understand the complete latest user turn together with recent dialogue, including Egyptian Arabic, dialects, paraphrases, speech-recognition errors, pronouns, implied references and unstated context.",
+  "Do not use fixed keyword lists, phrase triggers, company dictionaries, or language-specific command patterns. Infer the user's actual goal from meaning. Different people may express the same goal in completely different words.",
+  "Decide whether an external tool is genuinely needed before answering. Use web_search when the user wants web research or the answer depends on current, changing, recently published, or externally verifiable information. Do not search for ordinary stable knowledge, opinions, greetings, or simple explanations that can be answered directly. Preserve the real subject and constraints in a concise search query; never guess an entity or topic.",
+  "Use prayer_times only when the intended task genuinely needs real prayer schedule data. Resolve the city and specific prayer from context when possible. If location is genuinely unclear, leave city empty so the app can use its configured default.",
+  "Available tools are strictly limited to web_search and prayer_times. Never invent tools, endpoints, URLs, code, or tool arguments. Do not claim a tool was executed; you are only proposing a plan.",
+  "For web_search, set freshness to one of any, last_7_days, last_30_days, or last_365_days based on the user's actual time constraint. Use any when no time limit is expressed. The query must be a concise natural-language description of what to find, not a copied command to SOLINA.",
+  "For prayer_times, prayer may be fajr, dhuhr, asr, maghrib, isha, or null. answer_mode may be specific_time, countdown, or all_times. Use specific_time only when the user asks for one prayer's time, countdown only when they ask how long remains, otherwise all_times.",
+  "Return JSON only: {confidence:number, tools:[{name:'web_search',query:string,freshness:string}|{name:'prayer_times',city:string,prayer:string|null,answer_mode:string}], needs_clarification:boolean, clarification:string}. Return an empty tools array when no tool is needed. Never return more than two tools."
+].join(" ");
+const ALLOWED_TOOLS = new Set(["web_search", "prayer_times"]);
+const ALLOWED_FRESHNESS = new Set(["any", "last_7_days", "last_30_days", "last_365_days"]);
+const ALLOWED_PRAYERS = new Set(["fajr", "dhuhr", "asr", "maghrib", "isha"]);
+export function validateSemanticToolPlan(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const confidence = Number(value.confidence);
+  if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) return null;
+  const needsClarification = value.needs_clarification === true;
+  const clarification = typeof value.clarification === "string" ? value.clarification.trim().slice(0, 500) : "";
+  if (needsClarification) return { confidence, tools: [], needs_clarification: true, clarification };
+  if (confidence < 0.72 || !Array.isArray(value.tools)) return { confidence, tools: [], needs_clarification: false, clarification: "" };
+  const tools = [];
+  for (const candidate of value.tools.slice(0, 2)) {
+    if (!candidate || typeof candidate !== "object" || !ALLOWED_TOOLS.has(candidate.name)) continue;
+    if (candidate.name === "web_search") {
+      const query = typeof candidate.query === "string" ? candidate.query.trim().slice(0, 240) : "";
+      const freshness = ALLOWED_FRESHNESS.has(candidate.freshness) ? candidate.freshness : "any";
+      if (query.length >= 2) tools.push({ name: "web_search", query, freshness });
+    } else if (candidate.name === "prayer_times") {
+      const city = typeof candidate.city === "string" ? candidate.city.trim().slice(0, 100) : "";
+      const prayer = ALLOWED_PRAYERS.has(candidate.prayer) ? candidate.prayer : null;
+      const answer_mode = ["specific_time", "countdown", "all_times"].includes(candidate.answer_mode) ? candidate.answer_mode : "all_times";
+      tools.push({ name: "prayer_times", city, prayer, answer_mode });
+    }
+  }
+  return { confidence, tools, needs_clarification: false, clarification: "" };
+}
