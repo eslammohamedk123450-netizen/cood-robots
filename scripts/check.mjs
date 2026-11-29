@@ -1088,7 +1088,7 @@ assert.match(edge, /if \(req\.signal\.aborted\) return json\(\{ error: "تم إ�
 assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry must be recorded without exposing credentials");
 
 // Permanent conversation and actual speech-provider routing regressions.
-assert.ok(app.includes("historyRestorePromise = loadConversationHistory(true)"), "Restore the permanent transcript before accepting a new turn");
+assert.ok(app.includes("historyRestorePromise = loadConversationHistory(false)"), "Restore the permanent transcript privately before accepting a new turn");
 assert.ok(app.includes("canonical.id"), "Always select the canonical permanent transcript");
 assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "Do not clear the active transcript to create a new session");
 assert.ok(app.includes("trying browser/device speech"), "Native Android TTS failures must fall back to browser/device speech");
