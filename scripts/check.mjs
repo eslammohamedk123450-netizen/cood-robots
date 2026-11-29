@@ -883,6 +883,15 @@ assert.match(edge, /correctionHistoryRecall[\s\S]{0,500}correction_history/, "Re
 assert.match(edge, /seenRecallValues/, "Vague number recall must deduplicate repeated saved values");
 assert.match(edge, /const correctionHistoryRecall = intentPlan\?\.recall_scope === "correction_history"/, "Correction history must be selected by AI semantic intent");
 assert.match(edge, /semanticResult = await runMemoryInterpreter\(admin, userId, MEMORY_RECALL_INSTRUCTION/, "Saved-memory matching must use the semantic model");
+assert.match(edge, /parseLabeledMemoryFacts\(saveNotePayload\)/, "Explicitly separate facts must be stored as independent memory rows");
+assert.match(edge, /memory_bundle_id: bundleId/, "Independent facts must retain a shared bundle identity for complete recall");
+assert.match(edge, /asksForFactSet && selectedBundleIds\.has/, "Recall of a multi-fact set must expand to every fact in the same saved bundle");
+assert.ok(edge.includes('candidates.join("\\n")'), "Memory recall must render real line breaks rather than literal slash-n text");
+assert.match(edge, /newsQuery = providerQuery/, "Recent Google News searches must not send the internal freshness token as query text");
+assert.match(edge, /q: providerQuery, format: "rss"/, "Bing News fallback must search the cleaned query");
+assert.match(toolPlanner, /prefer a concise English search query/, "Arabic current-research requests must be translated for broader international search coverage");
+assert.match(app, /تاريخ النشر كما ورد واسم الناشر ورابط الخبر/, "Research answers must show publication dates, publishers, and links");
+
 assert.match(edge, /let recallPool = asksToday \|\| asksYesterday \|\| asksThisWeek \? matchedNotes : \[\]/, "Non-date memory recall must not fall back to keyword-selected notes");
 assert.doesNotMatch(edge, /const numberRecall =|const wordRecall =|const genericKeywordRecall =/, "Memory retrieval must not route by hardcoded number or word keywords");
 console.log("SOLINA memory-context integration checks added.");
