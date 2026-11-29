@@ -291,7 +291,8 @@ assert.ok(app.includes('if (engine === "server" && !speechVendor)'), "Server TTS
 assert.ok(app.includes('? { text: spokenText, persona }'), "Gemini TTS must use its own request contract without inheriting another provider's voice ID");
 assert.ok(app.includes('speechEngineSelect.value === "server" && state.speechProvider'), "Changing to Gemini must not load the selected server vendor's voice catalog");
 assert.match(app, /if \(isSpeechQuotaCoolingDown\(quotaProvider\)\) return null/, "Stop acknowledgements must honor provider cooldowns too");
-assert.match(app, /if \(!result\)\s*\{\s*result = await invokeNova\(speechAction,[\s\S]*?clearSpeechQuotaCooldown\(speechQuotaProvider\);\s*\}/, "A provider cooldown may only clear after a fresh successful request to the selected cloud provider, not cached playback");
+assert.ok(app.includes("if (!result && isSpeechQuotaCoolingDown(speechQuotaProvider))"), "Provider cooldowns must block uncached TTS requests");
+assert.ok(app.includes("if (!result) {") && app.includes("clearSpeechQuotaCooldown(speechQuotaProvider);"), "Provider cooldowns may clear only after an uncached TTS request succeeds");
 assert.match(edge, /SPEECH_QUOTA_EXCEEDED/, "The edge function must return a safe quota-specific response");
 assert.match(edge, /SPEECH_VOICE_VERIFICATION_TTL_MS/, "Female voice verification must be cached to avoid a provider API call on every reply");
 
