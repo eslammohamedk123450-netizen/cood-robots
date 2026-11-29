@@ -1381,7 +1381,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   const plannedTools = Array.isArray(semanticPlan?.tools) ? semanticPlan.tools : [];
   const prayerTool = plannedTools.find((tool) => tool?.name === "prayer_times");
   const plannedSearchTool = plannedTools.find((tool) => tool?.name === "web_search");
-  const asksCurrentBusinessMetrics = /(?:كم|كام|قد\s+ايه|سنويا|سنوي).{0,90}(?:شركة|شركات|صناعة|نموذج|ذكاء|استثمار|إنفاق|انفاق|تكلفة|أرباح|ارباح|إيرادات|ايرادات|تمويل)|(?:شركة|شركات|صناعة|نموذج).{0,90}(?:تصرف|بتصرف|إنفاق|انفاق|أرباح|ارباح|إيرادات|ايرادات|تكلفة|تمويل).{0,40}(?:كم|كام|قد\s+ايه|سنويا|سنوي)/iu.test(text);
+  const asksCurrentBusinessMetrics = /(?:كم|كام|قد\s+ايه|سنويا|سنوي).{0,90}(?:شركة|شركات|صناعة|نموذج|ذكاء|استثمار|إنفاق|انفاق|تكلفة|أرباح|ارباح|إيرادات|ايرادات|تمويل|ربح|بتربح|بتكسب|قيمة|تقييم)|(?:شركة|شركات|صناعة|نموذج|أرباح|ارباح|إيرادات|ايرادات|إنفاق|انفاق|تكلفة|تمويل|ربح|بتربح|بتكسب|قيمة|تقييم).{0,90}(?:تصرف|بتصرف|تكسب|تربح|كم|كام|قد\s+ايه|سنويا|سنوي)/iu.test(text);
   const looksLikeCurrentResearch = /(?:ابحث|على النت|على الإنترنت|الإنترنت|آخر الأخبار|اخر الاخبار|أحدث الأخبار|احدث الاخبار|أخبار|اخبار|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|اليوم|هذا الأسبوع|هذا الشهر)/iu.test(text) || asksCurrentBusinessMetrics;
   const fallbackFreshness = /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:5|خمسه|خمسة|خمس)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_5_days"
     : /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:7|سبعه|سبعة|سبع)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_7_days"
