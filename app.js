@@ -1381,8 +1381,11 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   const plannedTools = Array.isArray(semanticPlan?.tools) ? semanticPlan.tools : [];
   const prayerTool = plannedTools.find((tool) => tool?.name === "prayer_times");
   const plannedSearchTool = plannedTools.find((tool) => tool?.name === "web_search");
-  const looksLikeCurrentResearch = /(?:أخبار|اخبار|خبر|تطور|مستجد|الذكاء الاصطناعي|تقنية|تقنيات|آخر المستجدات|اخر المستجدات)/iu.test(text);
-  const fallbackFreshness = /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:5|خمسه|خمسة|خمس)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_5_days" : "last_7_days";
+  const looksLikeCurrentResearch = /(?:ابحث|على النت|على الإنترنت|الإنترنت|آخر الأخبار|اخر الاخبار|أحدث الأخبار|احدث الاخبار|أخبار|اخبار|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|اليوم|هذا الأسبوع|هذا الشهر)/iu.test(text);
+  const fallbackFreshness = /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:5|خمسه|خمسة|خمس)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_5_days"
+    : /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:7|سبعه|سبعة|سبع)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_7_days"
+    : /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:30|ثلاثين)\s+(?:يوم|أيام|ايام)/iu.test(text) ? "last_30_days"
+    : /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:سنه|سنة|عام)/iu.test(text) ? "last_365_days" : "any";
   const fallbackSearchQuery = text
     .replace(/الذكاء\s+الاصطناعي|الذكاء\s+الاصطناعى/giu, "artificial intelligence")
     .replace(/تطورات?|مستجدات?|أخبار|اخبار/giu, "developments news")
