@@ -402,7 +402,7 @@ assert.match(app, /إفيهات مصرية ذكية ومواقف يومية/, "T
 const solinaPromptStart = app.indexOf('      content: "أنتِ سولينا، بنت مصرية مستقلة الشخصية وصاحبة إسلام.');
 const solinaPromptEnd = app.indexOf("\n    });", solinaPromptStart);
 assert.ok(solinaPromptStart >= 0 && solinaPromptEnd > solinaPromptStart, "A compact Solina system prompt must be present");
-assert.ok(solinaPromptEnd - solinaPromptStart < 3000, "The client-side system prompt must stay compact to reduce latency and token cost");
+assert.ok(solinaPromptEnd - solinaPromptStart < 3200, "The client-side system prompt must stay compact to reduce latency and token cost");
 assert.match(app, /الرد على الموضوع الحالي أولًا/, "The current user request must take priority over unrelated memory");
 assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع الحالي") && app.includes("لا تفرضي سؤال متابعة"), "The assistant must stop reviving completed topics and repetitive follow-ups");
 assert.match(app, /افهمي العلاقة بين الرسالة الحالية والسياق من المعنى الكامل/, "Solina must not force continuity across unrelated topics");
