@@ -1211,7 +1211,7 @@ Deno.serve(async (req: Request) => {
         }
         // Retry against DuckDuckGo's lightweight HTML endpoint when the main
         // endpoint changes markup or returns a challenge page.
-        if (results.length < 4) {
+        if (results.length < 4 || requiresRecentSources) {
           try {
             const liteUrl = "https://lite.duckduckgo.com/lite/?" + new URLSearchParams({ q: providerQuery, kl: "eg-ar" }).toString();
             const liteResponse = await fetch(liteUrl, {
@@ -1250,7 +1250,7 @@ Deno.serve(async (req: Request) => {
         }
         // Independent news-search fallback. This is especially useful when DuckDuckGo
         // blocks server-side requests; RSS supplies real article URLs and publication dates.
-        if (results.length < 4) {
+        if (results.length < 4 || requiresRecentSources) {
           try {
             const newsUrl = "https://news.google.com/rss/search?" + new URLSearchParams({
               q: query, hl: "ar", gl: "EG", ceid: "EG:ar",
@@ -1302,7 +1302,7 @@ Deno.serve(async (req: Request) => {
         }
         // Independent Bing News RSS fallback if Google News and both DuckDuckGo
         // endpoints are blocked or provide too few usable links.
-        if (results.length < 4) {
+        if (results.length < 4 || requiresRecentSources) {
           try {
             const bingUrl = "https://www.bing.com/news/search?" + new URLSearchParams({ q: query, format: "rss", setlang: "ar-EG" }).toString();
             const bingResponse = await fetch(bingUrl, {
