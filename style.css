@@ -770,3 +770,11 @@ body{background:radial-gradient(ellipse at 50% 43%,rgba(28,51,86,.46),transparen
 .scheduled-task{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid var(--line,rgba(255,255,255,.12));border-radius:14px;background:rgba(128,110,190,.07)}
 .scheduled-task p{margin:5px 0 0;line-height:1.6}
 .scheduled-task .secondary-button{flex:0 0 auto;min-height:36px}
+
+
+/* SOLINA live task acknowledgement and progress feedback */
+.conversation-progress{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--persona) 34%,transparent)!important;background:linear-gradient(110deg,color-mix(in srgb,var(--persona) 9%,transparent),rgba(255,255,255,.025))!important}
+.conversation-progress p{display:flex;align-items:center;gap:9px}
+.progress-indicator{display:inline-block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:var(--persona);box-shadow:0 0 12px color-mix(in srgb,var(--persona) 65%,transparent);animation:solina-progress-pulse 1.15s ease-in-out infinite}
+@keyframes solina-progress-pulse{0%,100%{opacity:.45;transform:scale(.78)}50%{opacity:1;transform:scale(1.12)}}
+@media(prefers-reduced-motion:reduce){.progress-indicator{animation:none}}
