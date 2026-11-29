@@ -182,7 +182,7 @@ export function parseExplicitMemoryCorrection(value) {
     target = target.replace(/^(?:ال)?(?:رقم|المعلومة)\s+/u, "").replace(/^(?:الخاص\s+ب|بتاع|بتاعة|المتعلق\s+ب)\s*/u, "").trim();
     if (/^(?:المحفوظ|القديم|السابق)$/u.test(normalizeMemoryText(target))) target = "";
     if (newValue.length >= 2) {
-      const genericTarget = !target || /^(?:القديم|المحفوظ|السابق|الرقم|رقم|المعلومة|معلومة|ده|دي|دا|اللي\s+(?:انت\s+)?حفظتيه)$/u.test(normalizeMemoryText(target));
+      const genericTarget = !target || /^(?:القديم|المحفوظ|السابق|الرقم|رقم|المعلومة|معلومة|اللي\s+(?:انت\s+)?حفظتيه)$/u.test(normalizeMemoryText(target));
       return { target: genericTarget ? "" : target, value: newValue };
     }
   }
