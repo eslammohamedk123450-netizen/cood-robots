@@ -1020,8 +1020,8 @@ assert.match(app, /source\.connect\(outputGain\)[\s\S]{0,100}outputGain\.connect
 assert.match(app, /measuredRms < 0\.00001/, "Silent provider audio must be detected and reported instead of animating as successful speech");
 assert.match(app, /HTTP\\\\s\*\(\?:402\|429\).*markSpeechQuotaExceeded|markSpeechQuotaExceeded\(speechQuotaProvider\)/, "Provider balance and quota failures must be cooled down before using device speech");
 assert.ok(app.includes("state.speechProvider = result.configured ? (result.provider || null) : null"), "The backend-confirmed TTS provider must be the single source of truth");
-assert.match(app, /const speechVendor = state\.speechProvider \|\| "sonexlabs"/, "Speech requests must use only the backend-confirmed active provider, never a pending local selection");
-assert.ok(app.includes('speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value'), "Changing engine must not load voices from a different pending provider");
+assert.ok(app.includes("const speechVendor = useGeminiTts ? null : state.speechProvider"), "Speech requests must use the backend-confirmed active provider and never default to Sonex");
+assert.ok(app.includes('speechEngineSelect.value === "server" && state.speechProvider && state.speechProvider === $("speechProvider")?.value'), "Only server TTS may load the backend-confirmed cloud provider voice catalog; Gemini uses its own route");
 assert.match(app, /async function activateSpeechProvider\(provider\)/, "Selecting an already saved provider must activate it immediately");
 
 assert.ok(app.includes('" غير محفوظ بعد. الخدمة النشطة تظل "'), "Unconfigured TTS provider changes must not alter the active service");
