@@ -235,7 +235,7 @@ export function extractMemoryNumberSignature(value) {
 export function parseLabeledMemoryFacts(value) {
   const source = String(value ?? "").trim();
   if (!/(?:اعتبريها|اعتبرها|اعتبرهم|اعتبريهم)\s+(?:ثلاثه?|ثلاثة|3)\s+(?:معلومات|حاجات)\s+(?:منفصله|منفصلة)|(?:كل\s+معلومه|كل\s+معلومة)\s+(?:لوحدها|منفصله|منفصلة)/iu.test(source)) return [];
-  const pattern = /(?:^|[\s،,;؛])((?:الكلمة|الكلمه|كلمة|كلمه|الرقم|رقم|الكود|كود|الموعد|موعد|ميعاد))\s*[:：]?\s*/giu;
+  const pattern = /(?:^|[\s،,;؛])(?:و)?((?:الكلمة|الكلمه|كلمة|كلمه|الرقم|رقم|الكود|كود|الموعد|موعد|ميعاد))\s*[:：]?\s*/giu;
   const matches = [...source.matchAll(pattern)];
   if (matches.length < 2 || matches.length > 8) return [];
   const facts = [];
