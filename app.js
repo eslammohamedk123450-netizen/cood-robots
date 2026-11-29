@@ -2160,7 +2160,7 @@ function handleTaskDialogue(clean) {
     state.pendingTaskDraft = null;
     return { handled: false };
   }
-  if (pending) {
+  if (pending && pending.stage !== "conditional_waiting") {
     const isPeriodAnswer = /^(?:بالليل|ليل|مساء|مساءً|الصبح|صباح|صباحا|بالنهار|الظهر)$/i.test(answerText);
     const isTimeAnswer = /(?:\d|واحد|واحدة|اتنين|اثنين|تلات|ثلاث|اربعه|أربعة|خمسة|خمس|ستة|سبعة|تمانية|ثمانية|تسعة|عشرة|حداشر|اتناشر|بعد)/.test(answerText);
     const isTitleAnswer = answerText.length >= 2 && !/^(?:لا|لأ|مش عارف|مش عارفة)$/i.test(answerText);
