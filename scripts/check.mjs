@@ -5,7 +5,6 @@ import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validat
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
-import { CONVERSATION_INTENT_INSTRUCTION as intentSource } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
 
 
@@ -47,7 +46,7 @@ assert.match(edge, /pending_action: "delete_confirmation"/, "A selected saved me
 assert.match(edge, /if \(affirmative && pendingRows\?\.length === 1\)/, "Deletion executes only after explicit confirmation of one pending item");
 assert.match(edge, /if \(negative && pendingRows\?\.length\)/, "The user must be able to reject a pending deletion without changing the item");
 assert.match(edge, /delete_fact_confirmation/, "Partial fact deletion must preserve the other facts in the same saved note");
-assert.match(intentSource, /Choose archive_item for deleting\/forgetting a saved note or task/, "The intent planner must understand natural deletion requests");
+assert.match(edge, /Choose archive_item for deleting\/forgetting a saved note or task/, "The intent planner must understand natural deletion requests");
 
 assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, conversation_relation: "topic_change" }, "خلينا نغير الموضوع ونحكي نكتة")?.conversation_relation, "topic_change", "AI topic relation must be retained without phrase matching");
 assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99, target_description: "الرقم", new_value: "123" }, "خلينا نغير الموضوع ونحكي نكتة")?.intent, "correct_memory", "The validator must not override the model with phrase-based topic rules");
