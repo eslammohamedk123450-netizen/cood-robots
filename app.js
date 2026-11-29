@@ -1083,7 +1083,7 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
     state.messagesByPersona[state.persona] = state.messages.slice();
     return exactReply;
   }
-  const webIntentPattern = /ابحث|ابحثي|بحث\s+عن|اعملي?\s+بحث|دور(?:ي)?\s+(?:لي\s+)?على|شوفي|شوف\s+(?:لي\s+)?|على\s+(?:النت|الإنترنت|الانترنت)|من\s+(?:النت|الإنترنت|الانترنت)|جوجل|هات\s+لي\s+مصادر|مصادر\s+عن|آخر\s+(?:الأخبار|الاخبار|التطورات)|اخر\s+(?:الأخبار|الاخبار|التطورات)|التطورات\s+(?:في|عن)|الأخبار\s+(?:عن|في)|اخبار\s+(?:عن|شركة|شركات)|سعر|أسعار|اسعار|بكام|قارن|مقارنة|قارنلي|قارن\s+لي|أفضل\s+سعر|متاح\s+للشراء|شراء\s+اونلاين/i;
+  const webIntentPattern = /ابحث|ابحثي|بحث\s+عن|اعملي?\s+بحث|دور(?:ي)?\s+(?:لي\s+)?على|شوفي\s+(?:لي|على|آخر|اخر|ايه|إيه)|شوف\s+(?:لي|على|آخر|اخر|ايه|إيه)|على\s+(?:النت|الإنترنت|الانترنت)|من\s+(?:النت|الإنترنت|الانترنت)|جوجل|هات\s+لي\s+مصادر|مصادر\s+عن|آخر\s+(?:الأخبار|الاخبار|التطورات)|اخر\s+(?:الأخبار|الاخبار|التطورات)|التطورات\s+(?:في|عن)|الأخبار\s+(?:عن|في)|اخبار\s+(?:عن|شركة|شركات)|سعر|أسعار|اسعار|بكام|قارن|مقارنة|قارنلي|قارن\s+لي|أفضل\s+سعر|متاح\s+للشراء|شراء\s+اونلاين/i;
   const priorUserTurns = requestMessages.filter((message) => message?.role === "user").slice(-5, -1).map((message) => String(message.content || ""));
   const priorWebContext = priorUserTurns.some((message) => webIntentPattern.test(message) || /آخر\s+سبعة\s+أيام|آخر\s+7\s+أيام|اخر\s+اسبوع|آخر\s+أسبوع/i.test(message));
   const companyFollowUp = /\bopen\s*ai\b|openai|أوبن\s*إيه\s*آي|جوجل|google|anthropic|انثروبيك|meta|ميتا|microsoft|مايكروسوفت|nvidia|نفيديا|شركة|شركات/i.test(liveQuery);
