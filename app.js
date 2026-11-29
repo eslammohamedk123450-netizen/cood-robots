@@ -634,8 +634,7 @@ async function speakWithDevice(text, segments = []) {
     utterance.onstart = () => {
       if (startTimer) clearTimeout(startTimer);
       setStatus("محرك الصوت بدأ طلب النطق...", "speaking");
-      // Do not fake mouth movement from elapsed time. Browser TTS audio is not
-      // exposed to Web Audio; animate only when the engine reports text boundaries.
+      // Browser TTS audio is not exposed to Web Audio; animate only when the engine reports text boundaries.
       endTimer = window.setTimeout(() => settle(new Error("محرك الجهاز بدأ الطلب لكنه لم يُكمل النطق ضمن المهلة.")), Math.min(120000, Math.max(18000, text.length * 260 + 9000)));
     };
     utterance.onboundary = (event) => {
