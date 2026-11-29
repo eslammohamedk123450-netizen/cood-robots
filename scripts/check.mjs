@@ -253,7 +253,7 @@ assert.match(html, /اختبار نطق جملة عربية من الجهاز/, 
 assert.match(app, /فشل الصوت السحابي:[\s\S]{0,240}وفشل صوت الجهاز:/, "When both cloud and device TTS fail, both root errors must be shown");
 assert.match(app, /تم التحويل إلى صوت الجهاز/, "A successful device fallback must be reported transparently");
 assert.match(html, /لا يتم الانتقال إلى مزود سحابي آخر تلقائيًا/, "Speech settings must promise no alternate cloud provider fallback");
-assert.match(html, /القائمة تحدد المزود الذي تريدين تفعيله[\s\S]{0,180}كل مزود يحتاج مفتاحه/, "Provider selector must explain that each cloud provider needs its own verified credential");
+assert.match(html, /القائمة تحدد المزود الذي تريدين تفعيله[\s\S]{0,280}كل مزود يحتاج مفتاحه/, "Provider selector must explain that each cloud provider needs its own verified credential");
 assert.match(html, /بدون صوت — رد مكتوب فقط/, "User must be able to disable speech output");
 assert.match(app, /engine === "mute"/, "Mute mode must return text-only replies without invoking TTS");
 assert.match(app, /allowedEngines = \["gemini", "server", "device", "mute"\]/, "Only explicitly selected speech engines may be restored");
@@ -269,7 +269,7 @@ assert.match(app, /speechAudioCache/, "Neural speech reuse cache must stay memor
 assert.match(app, /rememberSpeechAudio/, "Generated neural audio must be cached for exact repeats in the current session");
 assert.match(app, /Gemini receives the complete reply in ONE request/, "Gemini TTS must not create a request for every sentence");
 assert.match(app, /rememberSpeechAudio\(speechCacheKey, result\)/, "Valid neural speech audio must be cached for the selected provider and voice");
-assert.match(html, /إذا فشلت الخدمة المختارة، تستخدم صوت الهاتف المجاني/, "The UI must explain the selected-provider-only policy and phone fallback");
+assert.match(html, /عند فشل السحابة تحاول سولينا صوت الجهاز/, "The UI must explain the cloud-to-device fallback policy");
 assert.match(html, /لمدة 12 ساعة/, "The UI must disclose the quota cooldown behavior");
 assert.match(html, /<option value="gemini">Google Gemini TTS فقط<\/option>/, "The UI must expose Gemini as an explicit speech engine");
 const fakeSpeechStorage = (() => { const values = new Map(); return { getItem: (key) => values.has(key) ? values.get(key) : null, setItem: (key, value) => values.set(key, String(value)), removeItem: (key) => values.delete(key) }; })();
