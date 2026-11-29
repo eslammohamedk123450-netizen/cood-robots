@@ -5,7 +5,6 @@ import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validat
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
-import { requiresMultiAgentWork } from "../supabase/functions/nova-ai/routing-policy.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
 
 
@@ -41,9 +40,10 @@ assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 
 assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "أيوه", false)?.intent, "conversation", "Confirmation must not execute without a pending action");
 assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "تمام", true)?.intent, "confirm_pending", "AI confirmation is accepted only when a pending action exists");
 assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, conversation_relation: "topic_change" }, "خلينا نغير الموضوع ونحكي نكتة")?.conversation_relation, "topic_change", "AI topic relation must be retained without phrase matching");
-assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99, target_description: "الرقم", new_value: "123" }, "خلينا نغير الموضوع ونحكي نكتة")?.intent, "conversation", "A stale correction classification must be neutralized when the user explicitly switches topics");
-assert.equal(validateConversationIntent({ intent: "archive_item", confidence: 0.99 }, "خلينا نغير الموضوع واحكي لي نكتة")?.intent, "conversation", "A topic switch must not accidentally archive saved items");
-assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99 }, "خلينا نغير الموضوع احفظي الرقم 1 2 3")?.intent, "save_memory", "An explicit save command in the topic-switch turn must remain actionable");
+assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99, target_description: "الرقم", new_value: "123" }, "خلينا نغير الموضوع ونحكي نكتة")?.intent, "correct_memory", "The validator must not override the model with phrase-based topic rules");
+assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99 }, "احفظي الرقم 1 2 3")?.intent, "conversation", "The validator must not force an action based on a save phrase; semantic intent comes from the model");
+assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, reasoning_mode: "multi" }, "أي صياغة لطلب معقد")?.reasoning_mode, "multi", "The model may request parallel analysis based on semantic task complexity");
+assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, reasoning_mode: "invalid" }, "سؤال عادي")?.reasoning_mode, "single", "Invalid or missing reasoning modes must safely default to one model");
 
 const graphFixture = buildMemoryGraph("المشروع ألف ميزانيته 5000 جنيه وموعده الخميس، والمشروع باء ميزانيته 7000 جنيه.", {
   summary: "مشروعان لكل منهما ميزانية وموعد مختلف",
@@ -102,7 +102,6 @@ const app = read("../app.js");
 const conversationRequest = read("../conversation-request.js");
 const pin = read("../pin.js");
 const edge = read("../supabase/functions/nova-ai/index.ts");
-const routing = read("../supabase/functions/nova-ai/routing-policy.js");
 const toolPlanner = read("../supabase/functions/nova-ai/semantic-tool-planner.js");
 const memoryUtils = read("../supabase/functions/nova-ai/memory-utils.js");
 const taskManager = read("../task-manager.js");
@@ -911,7 +910,6 @@ assert.match(app, /stage === "choose_due_action"/, "Multiple due items must ask 
 assert.match(app, /dueItems\.length > 1/, "Ambiguous due-task actions must present choices instead of selecting the first record");
 assert.match(app, /pending\.action === "complete"/, "The selected due item must preserve the requested completion or snooze action");
 assert.doesNotMatch(app, /dueReminders\[0\]/, "The app must not silently act on the first due reminder when several exist");
-assert.match(edge, /import \{ requiresMultiAgentWork \} from "\.\/routing-policy\.js"/, "The edge function must import the shared routing policy");
 assert.match(app, /name === "device_clock"/, "The client must execute the local clock only when the model selects it");
 assert.match(edge, /action === "plan"/, "The edge function must expose an authenticated semantic planning action");
 assert.match(edge, /SEMANTIC_TOOL_PLANNING_INSTRUCTION/, "The edge function must use the semantic tool planner prompt");
@@ -921,20 +919,14 @@ assert.match(app, /invokeNova\("plan"/, "The client must ask the backend model t
 assert.match(app, /name === "web_search"/, "The client must execute only a server-planned web search");
 assert.match(app, /name === "prayer_times"/, "The client must execute only a server-planned prayer-time lookup");
 assert.match(toolPlanner, /ALLOWED_TOOLS/, "The planner must enforce a strict server-side tool allowlist");
-assert.match(routing, /const EXPLICIT_PERSONAL_ACTION/, "Personal actions must have a deterministic routing guard");
-assert.match(routing, /const EXPLICIT_RESEARCH/, "Explicit research must have a separate routing path");
-assert.equal(requiresMultiAgentWork("فكريني بعد نص ساعة"), false, "Personal reminders must stay on one model");
-assert.equal(requiresMultiAgentWork("فاكرة الرقم اللي حفظته؟"), false, "Memory recall must stay on one model");
-assert.equal(requiresMultiAgentWork("هات مصادر عن الذكاء الاصطناعي"), true, "Explicit research may use independent analysis");
-assert.equal(requiresMultiAgentWork("إيه الأخبار؟"), false, "Short everyday chat must stay on the fast path");
-assert.match(edge, /if \(multiAgent\)/, "Complex work must retain bounded parallel reasoning and synthesis");
+assert.match(edge, /intentPlan\?\.reasoning_mode === "multi"/, "Parallel reasoning must be selected by semantic model judgment, not phrase rules");
+assert.match(edge, /reasoning_mode \(single or multi\)/, "The intent model must decide whether independent reasoning is useful");
 
 // Conversation context is interpreted semantically by the active AI model, not a client keyword classifier.
 assert.match(app, /استنتجي من كامل الحوار هل الرسالة متابعة أم موضوع مستقل أم انتقال لموضوع جديد/, "The AI prompt must infer conversation relation from full context");
 assert.match(app, /لا تعتمدي على كلمات مفتاحية ثابتة لتحديد قصد المستخدم/, "The client must not use fixed keyword lists for conversational intent");
 assert.equal(app.includes("\\\\s"), false, "Client regexes must not contain double-escaped whitespace tokens");
 assert.equal(edge.includes("\\\\s"), false, "Edge regexes must not contain double-escaped whitespace tokens");
-assert.equal(requiresMultiAgentWork("قارن بين الخيارات مع مصادر متعددة"), true, "Comparison and source requests must use the research route");
 
 assert.match(app, /speechCacheKey = JSON\.stringify\(\[persona, speechAction, speechQuotaProvider, speechCacheVoiceId, spokenText\]\)/, "Neural speech cache must be keyed by the actual provider, engine, voice and exact text");
 assert.match(app, /getSpeechAudioCache\(speechCacheKey\)/, "Repeated speech must reuse cached audio within the current page session");
