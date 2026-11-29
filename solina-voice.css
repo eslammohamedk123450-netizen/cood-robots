@@ -288,3 +288,10 @@ body.solina-keyboard-open .solina-hint{display:none}
   .solina-mic{width:58px;height:58px}
   .solina-conversation-feed{min-height:38px;max-height:10dvh}
 }
+
+body.solina-keyboard-open .solina-text-entry:not(.hidden){
+  position:sticky;
+  bottom:0;
+  align-self:stretch;
+  margin-top:auto;
+}
