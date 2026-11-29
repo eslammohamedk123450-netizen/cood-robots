@@ -245,3 +245,10 @@ Not yet complete or not yet verified:
 
 ## Confirmed conversation bugfix — 2026-11-29
 A pure greeting is returned by `getInstantSocialReply` asynchronously. The client must await that promise before truthiness checks, transcript rendering, history persistence, and speech. The previous unawaited call could render `[object Promise]`, then pass the promise into history persistence and trigger `content?.trim is not a function`. A regression assertion now protects this call-site pattern. CI/device verification remains pending.
+
+
+## Natural conversational response behavior — 2026-11-29
+- Removed the client and server canned greeting fast-path so greetings and casual phrases follow the normal semantic conversation pipeline and can respond dynamically, with conversational context and model-generated wording.
+- Updated the web app script cache key so deployed browsers do not reuse the old client bundle.
+- Added regression checks asserting that neither client nor server bypasses the conversation route and that the new cache key is present.
+- The source edits are committed on main; actual workflow results and server-function deployment remain unverified.
