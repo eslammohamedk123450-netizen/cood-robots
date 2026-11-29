@@ -388,6 +388,7 @@ const solinaPromptStart = app.indexOf('      content: "أنتِ سولينا، �
 const solinaPromptEnd = app.indexOf("\n    });", solinaPromptStart);
 assert.ok(solinaPromptStart >= 0 && solinaPromptEnd > solinaPromptStart, "A compact Solina system prompt must be present");
 assert.ok(solinaPromptEnd - solinaPromptStart < 3000, "The client-side system prompt must stay compact to reduce latency and token cost");
+assert.match(app, /قاعدة إخراج النص[\\s\\S]{0,400}OpenAI[\\s\\S]{0,200}folder وfile/, "Every turn must preserve English names and technical words in Latin script");
 assert.match(app, /الرد على الموضوع الحالي أولًا/, "The current user request must take priority over unrelated memory");
 assert.match(app, /افهمي العلاقة بين الرسالة الحالية والسياق من المعنى الكامل/, "Solina must not force continuity across unrelated topics");
 assert.ok(!app.includes("state.profile ||"), "Owner profile must not be duplicated in the client prompt because the backend injects it");
