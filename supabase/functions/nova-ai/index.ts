@@ -744,7 +744,7 @@ Deno.serve(async (req: Request) => {
     if (action === "history_list") {
       const persona = body?.persona === "soleen" ? "soleen" : "";
       if (!persona) return json({ error: "هذه الشخصية غير مدعومة. سولينا هي الشخصية الوحيدة." }, 400, origin);
-      const { data, error } = await admin.from("nova_conversations").select("id,title,updated_at").eq("user_id", userId).eq("persona", persona).order("updated_at", { ascending: false }).limit(50);
+      const { data, error } = await admin.from("nova_conversations").select("id,title,updated_at").eq("user_id", userId).eq("persona", persona).order("created_at", { ascending: true }).limit(1);
       if (error) throw error; return json({ conversations: data ?? [] }, 200, origin);
     }
     if (action === "history_load") {
@@ -753,7 +753,7 @@ Deno.serve(async (req: Request) => {
       if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return json({ error: "معرّف المحادثة غير صالح." }, 400, origin);
       const { data: conversation, error: conversationError } = await admin.from("nova_conversations").select("id").eq("id", conversationId).eq("user_id", userId).eq("persona", persona).maybeSingle();
       if (conversationError) throw conversationError; if (!conversation) return json({ error: "المحادثة غير موجودة." }, 404, origin);
-      const { data, error } = await admin.from("nova_messages").select("role,content,created_at").eq("conversation_id", conversationId).eq("user_id", userId).order("created_at", { ascending: true }).limit(500);
+      const { data, error } = await admin.from("nova_messages").select("role,content,created_at").eq("conversation_id", conversationId).eq("user_id", userId).order("created_at", { ascending: true }).limit(2000);
       if (error) throw error; return json({ messages: data ?? [] }, 200, origin);
     }
     if (action === "history_append") {
@@ -768,7 +768,14 @@ Deno.serve(async (req: Request) => {
         if (!existing) conversationId = "";
       }
       if (!conversationId) {
-        const title = (role === "user" ? content : "محادثة جديدة").replace(/\s+/g," ").slice(0,72);
+        const { data: canonical, error: canonicalError } = await admin.from("nova_conversations")
+          .select("id").eq("user_id", userId).eq("persona", persona)
+          .order("created_at", { ascending: true }).limit(1).maybeSingle();
+        if (canonicalError) throw canonicalError;
+        if (canonical?.id) conversationId = canonical.id;
+      }
+      if (!conversationId) {
+        const title = (role === "user" ? content : "محادثة سولينا المستمرة").replace(/\s+/g," ").slice(0,72);
         const { data: created, error: createError } = await admin.from("nova_conversations").insert({ user_id: userId, persona, title }).select("id").single();
         if (createError) throw createError;
         conversationId = created.id;
@@ -853,7 +860,8 @@ Deno.serve(async (req: Request) => {
       if (!persona || !userText || !assistantText) return json({ error: "بيانات المحادثة غير مكتملة." }, 400, origin);
       let conversationId = typeof body?.conversation_id === "string" && /^[0-9a-f-]{36}$/i.test(body.conversation_id) ? body.conversation_id : "";
       if (conversationId) { const { data: existing, error: existingError } = await admin.from("nova_conversations").select("id").eq("id", conversationId).eq("user_id", userId).eq("persona", persona).maybeSingle(); if (existingError) throw existingError; if (!existing) conversationId = ""; }
-      if (!conversationId) { const title = userText.replace(/\s+/g," ").slice(0,72) || "محادثة جديدة"; const { data: created, error: createError } = await admin.from("nova_conversations").insert({ user_id: userId, persona, title }).select("id").single(); if (createError) throw createError; conversationId = created.id; }
+      if (!conversationId) { const { data: canonical, error: canonicalError } = await admin.from("nova_conversations").select("id").eq("user_id", userId).eq("persona", persona).order("created_at", { ascending: true }).limit(1).maybeSingle(); if (canonicalError) throw canonicalError; if (canonical?.id) conversationId = canonical.id; }
+       if (!conversationId) { const title = userText.replace(/\s+/g," ").slice(0,72) || "محادثة سولينا المستمرة"; const { data: created, error: createError } = await admin.from("nova_conversations").insert({ user_id: userId, persona, title }).select("id").single(); if (createError) throw createError; conversationId = created.id; }
       const { error: messageError } = await admin.from("nova_messages").insert([{ conversation_id: conversationId, user_id: userId, role: "user", content: userText },{ conversation_id: conversationId, user_id: userId, role: "assistant", content: assistantText }]); if (messageError) throw messageError;
       const { error: updateError } = await admin.from("nova_conversations").update({ updated_at: new Date().toISOString() }).eq("id", conversationId).eq("user_id", userId); if (updateError) throw updateError;
       return json({ saved: true, conversation_id: conversationId }, 200, origin);
@@ -1169,6 +1177,8 @@ Deno.serve(async (req: Request) => {
         .select("secret_id,region").eq("user_id", userId).maybeSingle();
       if (settingsError) throw settingsError;
       if (!settings?.secret_id) return json({ error: "احفظ مفتاح مزود الصوت من إعدادات الصوت أولًا." }, 409, origin);
+      const requestedProvider = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(body?.provider) ? body.provider : settings.region;
+      if (requestedProvider !== settings.region) return json({ error: "الخدمة المختارة " + requestedProvider + " ليست هي الخدمة المفعّلة. أدخل مفتاحها واختبره واحفظه أولًا؛ لن أستخدم مزودًا آخر بدلًا منها." }, 409, origin);
       const { data: apiKey, error: keyError } = await admin.rpc("nova_read_api_secret", { p_secret_id: settings.secret_id });
       if (keyError || typeof apiKey !== "string" || !apiKey) throw new Error("Speech provider credential unavailable");
       const validVoiceId = settings.region === "ttsforfree" ? /^v1:[A-Za-z0-9_-]{12,180}$/.test(voiceId) : /^[A-Za-z0-9_-]{8,100}$/.test(voiceId);
@@ -2149,9 +2159,12 @@ Deno.serve(async (req: Request) => {
         if (oldConversationsError) throw oldConversationsError;
         const oldById = new Map((oldConversations ?? []).map((item: any) => [item.id, item]));
         const excludeId = typeof body?.exclude_conversation_id === "string" ? body.exclude_conversation_id : "";
+        const currentUserText = Array.isArray(body?.messages) ? String([...body.messages].reverse().find((item: any) => item?.role === "user")?.content ?? "").trim() : "";
         const oldContext = oldRows.filter((row: any) => {
           const convo: any = oldById.get(row.conversation_id);
-          return convo && (!excludeId || convo.id !== excludeId);
+          // The permanent transcript is also the archive; excluding the active ID
+          // would otherwise make every older turn invisible to long-term recall.
+          return convo && (!excludeId || convo.id === excludeId) && String(row.content || "").trim() !== currentUserText;
         }).slice(0, 8).map((row: any, index: number) => {
           const convo: any = oldById.get(row.conversation_id);
           return `${index + 1}. [سولينا | ${row.role === "user" ? "إسلام" : "سولينا"}] ${String(row.content).slice(0, 1200)}`;
