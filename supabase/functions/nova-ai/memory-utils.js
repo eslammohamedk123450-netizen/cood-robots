@@ -253,7 +253,7 @@ export function parseLabeledMemoryFacts(value) {
     if (isNumber && /^[\d٠-٩\s-]+$/u.test(factValue)) {
       factValue = factValue.replace(/[٠-٩]/g, (digit) => String(ARABIC_DIGITS.indexOf(digit))).replace(/[\s-]+/g, "");
     }
-    const kind = /^(?:ال)?(?:كلمه)$/u.test(normalizedLabel) ? "word"
+    const kind = /^(?:ال)?(?:كلمة|كلمه)$/u.test(normalizedLabel) ? "word"
       : isNumber ? "reference"
       : "appointment";
     const displayLabel = kind === "word" ? "الكلمة" : kind === "reference" ? "الرقم" : "الموعد";
