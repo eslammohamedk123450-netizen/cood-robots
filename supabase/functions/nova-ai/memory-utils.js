@@ -174,7 +174,7 @@ export function parseExplicitMemoryCorrection(value) {
   const verb = verbs.find((candidate) => text.startsWith(candidate + " "));
   if (!verb) return null;
   const rest = text.slice(verb.length).trim();
-  const changeMarker = /\s+(?:وخليه|وخليها|خليه|خليها|والصحيح|والجديد|الصحيح|الجديد|إلى|الى|بال)\s*[:،]?\s*/u;
+  const changeMarker = /\s+(?:وخليها|وخليه|خليها|خليه|والصحيح|والجديد|الصحيح|الجديد|إلى|الى|بال)\s*[:،]?\s*/u;
   const marker = rest.match(changeMarker);
   if (marker) {
     let target = rest.slice(0, marker.index).trim();
