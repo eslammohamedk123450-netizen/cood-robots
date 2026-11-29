@@ -740,7 +740,7 @@ assert.match(alarmActivity, /أنا سولينا\. حان وقت الاستيق�
 assert.match(alarmActivity, /solina_alarm_ack/, "Solina must speak a completion acknowledgement before dismissing a voice-confirmed alarm");
 assert.match(alarmActivity, /acknowledgementInProgress/, "Repeated partial speech results must not start duplicate alarm acknowledgements");
 assert.match(alarmActivity, /acknowledgementTimeout/, "The alarm must not remain silent forever if Android TTS fails to finish its acknowledgement");
-assert.match(alarmActivity, /if \(userSpeaking\) \{ alarmHandler\.postDelayed\(repeatSpokenPrompt, 5000L\)/, "Spoken prompts must not interrupt the user while they are answering");
+assert.match(alarmActivity, /if \(userSpeaking\) \{ alarmHandler\.postDelayed\(this, 5000L\)/, "Spoken prompts must not interrupt the user while they are answering");
 assert.match(alarmActivity, /pauseAlarmSound\(\)[\s\S]*?speakAlarmPrompt\(\)/, "The ringtone must pause while Solina speaks to avoid overlapping audio");
 assert.match(alarmService, /ACTION_PAUSE[\s\S]*?player\.pause\(\)/, "The alarm foreground service must support pausing ringtone playback during spoken prompts");
 assert.match(alarmService, /putExtra\("task_id", activeTaskId\)/, "The foreground alarm notification must reopen its exact task instead of losing its owner task ID");
