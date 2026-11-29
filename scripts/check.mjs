@@ -158,7 +158,7 @@ const taskReceiver = receiver;
 const alarmActivity = activity;
 
 assert.ok(taskReceiver.includes("ACTION_COMPLETE.equals(intent.getAction())") && taskReceiver.includes("AlarmScheduler.cancel(context, id)") && taskReceiver.includes("TaskStore.remove(context, id)"), "Completing a reminder from its Android notification must cancel all scheduled stages before deleting its local task");
-assert.ok(scheduler.includes('"followup"') && scheduler.includes('AlarmManager.getSystemService') === false && scheduler.includes("manager.cancel(pending)"), "Native cancellation must clear due alarms and pending follow-up stages");
+assert.ok(scheduler.includes('"followup"') && scheduler.includes("PendingIntent.FLAG_NO_CREATE") && scheduler.includes(".cancel(pending)"), "Native cancellation must clear due alarms and pending follow-up stages");
 assert.ok(receiver.includes("ACTION_SNOOZE.equals(intent.getAction())") && receiver.includes("scheduleFollowUp(context, id, next)"), "Snoozing a native reminder must schedule a new device-side follow-up");
 assert.ok(receiver.includes("due ? AlarmActivity.class : MainActivity.class") && receiver.includes("setFullScreenIntent(openPending, true)"), "Due reminders must open the interactive full-screen SOLINA voice experience");
 assert.ok(receiver.includes("Notification.CATEGORY_ALARM") && receiver.includes("solina_reminders_voice_v2"), "Due reminders must use the high-priority audible reminder channel");
