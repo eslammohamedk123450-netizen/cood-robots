@@ -1,5 +1,5 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
-import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=weekday-reminder-v2";
+import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v3";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "./conversation-quality.js?v=conversation-quality-v1";
 
@@ -2056,6 +2056,28 @@ function handleTaskDialogue(clean) {
   const completionCommand = /^(?:انا\s*)?(?:خلصت|انتهيت|تم|خلصنا)(?:\s+منه)?[.!؟، ]*$/i.test(normalized);
   const snoozeCommand = /^(?:أجليها|اجليها|أجّلها|اجلها|فكريني\s+كمان|ذكريني\s+كمان|بعد\s+عشر\s+دقايق|بعد\s+10\s+دقايق|بعد\s+عشر\s+دقائق)/i.test(normalized);
   const pending = state.pendingTaskDraft;
+  if (pending?.stage === "conditional_confirmation") {
+    const answer = normalizeTaskText(clean);
+    if (/^(?:ايوه|أيوه|اه|آه|نعم|خلصت|تم|عملتها|عملت)$/.test(answer)) {
+      state.pendingTaskDraft = null;
+      return { handled: true, intent: { action: "complete_task", taskId: pending.taskId } };
+    }
+    if (/^(?:لا|لأ|لسه|مش لسه|ماعملتش|لم افعل)$/.test(answer)) {
+      state.pendingTaskDraft = null;
+      return { handled: true, reply: "تمام، خدي وقتك. لما تخلصي قوليلي «خلصت» وهسجل إن المهمة اتعملت." };
+    }
+    return { handled: true, reply: "عايز أتأكد: خلصت " + pending.title + "؟ قولي «أيوه» أو «لسه»." };
+  }
+  const conditionalRule = state.personalItems.find(item =>
+    item.item_type === "task" && item.status === "active" &&
+    item.metadata?.kind === "conditional_reminder" &&
+    typeof item.metadata?.trigger_normalized === "string" &&
+    (" " + normalizeTaskText(clean) + " ").includes(" " + item.metadata.trigger_normalized + " ")
+  );
+  if (conditionalRule) {
+    state.pendingTaskDraft = { stage: "conditional_confirmation", taskId: String(conditionalRule.id), title: String(conditionalRule.title || "المهمة") };
+    return { handled: true, reply: "افتكرت التذكير اللي طلبتيه. دلوقتي وقت " + conditionalRule.title + ". عملتيها؟" };
+  }
   if (pending?.stage === "choose_due_action") {
     const choiceText = normalizeTaskText(clean).replace(/^(?:يا\s*)?سولينا\s*/, "").trim();
     if (/^(?:لا|لأ|الغاء|إلغاء|تراجع|سيبها)$/.test(choiceText)) {
@@ -2151,6 +2173,17 @@ function handleTaskDialogue(clean) {
 }
 async function executeTaskIntent(intent) {
   const bridge = nativeTaskBridge();
+  if (intent.action === "create_conditional_reminder") {
+    try {
+      const saved = await savePersonalItem({
+        item_type: "task",
+        title: intent.title,
+        content: "تذكير مرتبط بعبارة: " + intent.triggerPhrase,
+        metadata: { kind: "conditional_reminder", trigger_phrase: intent.triggerPhrase, trigger_normalized: intent.triggerNormalized, trigger_mode: "conversation_phrase" }
+      });
+      return "حاضر، حفظت تذكيرك: " + saved.title + ". لما تقولي «" + intent.triggerPhrase + "» في محادثة معايا، هفكرك بيه. لازم تكون سولينا مفتوحة وتستقبل كلامك وقتها.";
+    } catch (error) { return "ماقدرتش أحفظ التذكير الشرطي: " + error.message; }
+  }
   if (intent.action === "create_personal_item") {
     try {
       const saved = await savePersonalItem({ item_type: intent.type, title: intent.title, content: intent.content || "" });
