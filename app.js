@@ -1242,9 +1242,12 @@ async function loadSpeechSettings() {
     const result = await invokeNova("speech_get");
     state.speechProviders = Array.isArray(result.configured_providers) ? result.configured_providers : [];
     state.speechProvider = result.configured ? (result.provider || null) : null;
-    const selectedProvider = state.speechProvider || localStorage.getItem("nova.speech.provider") || "elevenlabs";
+    // Keep the owner's last requested provider on this device even when the backend
+    // still has another provider active (for example, the requested provider has no key yet).
+    const savedPreference = localStorage.getItem("nova.speech.provider");
+    const validPreference = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(savedPreference) ? savedPreference : null;
+    const selectedProvider = validPreference || state.speechProvider || "elevenlabs";
     if ($("speechProvider")) $("speechProvider").value = selectedProvider;
-    if (state.speechProvider) localStorage.setItem("nova.speech.provider", state.speechProvider);
     const storedEngine = localStorage.getItem("nova.speech.engine");
     const allowedEngines = ["gemini", "server", "device", "mute"];
     const savedEngine = allowedEngines.includes(storedEngine) ? storedEngine : "server";
@@ -1253,11 +1256,16 @@ async function loadSpeechSettings() {
     if (!localStorage.getItem("nova.speech.engine")) localStorage.setItem("nova.speech.engine", "server");
     setFeedback("speechEngineFeedback", speechEngineDescription(savedEngine));
     if (state.speechProvider) {
-      setFeedback("speechFeedback", "الخدمة النشطة فعليًا لتوليد الصوت: " + state.speechProvider + ". الخدمات المحفوظة: " + (state.speechProviders.join("، ") || state.speechProvider) + ".");
-      try { await loadSpeechVoices(); }
-      catch (voiceError) { setFeedback("speechFeedback", "الخدمة النشطة " + state.speechProvider + "، لكن تعذر تحميل الأصوات: " + voiceError.message, true); }
+      const preferencePending = selectedProvider !== state.speechProvider;
+      setFeedback("speechFeedback", preferencePending
+        ? "اختيارك المحفوظ: " + selectedProvider + "، لكن الخدمة النشطة فعليًا على الخادم ما زالت " + state.speechProvider + ". لتفعيل اختيارك احفظ مفتاحه واختبره، أو أعد اختياره إذا كان مفتاحه محفوظًا. الخدمات ذات المفاتيح المحفوظة: " + (state.speechProviders.join("، ") || "لا يوجد") + "."
+        : "الخدمة النشطة فعليًا لتوليد الصوت: " + state.speechProvider + ". الخدمات المحفوظة: " + (state.speechProviders.join("، ") || state.speechProvider) + ".");
+      if (!preferencePending) {
+        try { await loadSpeechVoices(); }
+        catch (voiceError) { setFeedback("speechFeedback", "الخدمة النشطة " + state.speechProvider + "، لكن تعذر تحميل الأصوات: " + voiceError.message, true); }
+      }
     } else {
-      setFeedback("speechFeedback", "لا يوجد مزود صوت سحابي نشط. اختَر مزودًا وأضف مفتاحه واختبره لحفظه وتفعيله.");
+      setFeedback("speechFeedback", "اختيارك المحفوظ: " + selectedProvider + ". لا يوجد مزود صوت سحابي نشط بعد؛ احفظ مفتاح المزود واختبره لتفعيله.");
     }
   } catch (error) {
     setFeedback("speechFeedback", "تعذر قراءة إعدادات الصوت: " + error.message, true);
@@ -2764,9 +2772,12 @@ $("speechProvider")?.addEventListener("change", () => {
   if (state.speechProviders.includes(provider)) {
     void activateSpeechProvider(provider);
   } else {
+    // Persist the user's requested choice across closing/reopening settings and reloads.
+    // This is a preference only; actual TTS continues using the backend-confirmed provider.
+    localStorage.setItem("nova.speech.provider", provider);
     $("speechFemaleVoice")?.replaceChildren(new Option("احفظ مفتاح المزود أولًا", ""));
     const activeProvider = state.speechProvider || "لا توجد خدمة سحابية محفوظة";
-    setFeedback("speechFeedback", "المزود " + provider + " غير محفوظ بعد. الخدمة النشطة تظل " + activeProvider + " حتى تضيف مفتاح " + provider + " وتختبره وتحفظه.");
+    setFeedback("speechFeedback", "تم حفظ اختيارك " + provider + " على هذا الجهاز، لكنه غير مفعّل بعد. الخدمة النشطة تظل " + activeProvider + " حتى تضيف مفتاح " + provider + " وتختبره وتحفظه.");
   }
 });
 const savedSpeechProvider = localStorage.getItem("nova.speech.provider");
