@@ -86,6 +86,110 @@ public class AlarmActivity extends Activity {
         startSpokenPrompt();
     }
 
+    private void startSpokenPrompt() {
+        stopWakeWordRecognition();
+        pauseAlarmSound();
+        if (textToSpeech != null && ttsReady) {
+            speakAlarmPrompt();
+            return;
+        }
+        try {
+            textToSpeech = new TextToSpeech(this, status -> {
+                if (alarmDismissed || isFinishing()) return;
+                if (status != TextToSpeech.SUCCESS) {
+                    resumeAlarmSound();
+                    startWakeWordRecognition();
+                    return;
+                }
+                try {
+                    int language = textToSpeech.setLanguage(new Locale("ar", "EG"));
+                    if (language < TextToSpeech.LANG_AVAILABLE) language = textToSpeech.setLanguage(new Locale("ar"));
+                    if (language < TextToSpeech.LANG_AVAILABLE) {
+                        resumeAlarmSound();
+                        startWakeWordRecognition();
+                        return;
+                    }
+                    textToSpeech.setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ALARM)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
+                            .build());
+                    textToSpeech.setSpeechRate(0.96f);
+                    textToSpeech.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                        @Override public void onStart(String utteranceId) { }
+                        @Override public void onDone(String utteranceId) {
+                            runOnUiThread(() -> {
+                                if (alarmDismissed || isFinishing()) return;
+                                if ("solina_alarm_ack".equals(utteranceId)) {
+                                    stopAlarm();
+                                    return;
+                                }
+                                if ("solina_alarm_prompt".equals(utteranceId)) {
+                                    startWakeWordRecognition();
+                                    alarmHandler.removeCallbacks(repeatSpokenPrompt);
+                                    alarmHandler.postDelayed(repeatSpokenPrompt, 25000L);
+                                }
+                            });
+                        }
+                        @Override public void onError(String utteranceId) {
+                            runOnUiThread(() -> {
+                                if ("solina_alarm_ack".equals(utteranceId)) stopAlarm();
+                                else if (!alarmDismissed) {
+                                    resumeAlarmSound();
+                                    startWakeWordRecognition();
+                                }
+                            });
+                        }
+                    });
+                    ttsReady = true;
+                    speakAlarmPrompt();
+                } catch (Exception ignored) {
+                    resumeAlarmSound();
+                    startWakeWordRecognition();
+                }
+            });
+        } catch (Exception ignored) {
+            resumeAlarmSound();
+            startWakeWordRecognition();
+        }
+    }
+
+    private void speakAlarmPrompt() {
+        if (textToSpeech == null || !ttsReady || alarmDismissed) {
+            resumeAlarmSound();
+            startWakeWordRecognition();
+            return;
+        }
+        int result = textToSpeech.speak(spokenPrompt, TextToSpeech.QUEUE_FLUSH, null, "solina_alarm_prompt");
+        if (result == TextToSpeech.ERROR) {
+            resumeAlarmSound();
+            startWakeWordRecognition();
+        }
+    }
+
+    private void acknowledgeAndStop() {
+        stopWakeWordRecognition();
+        alarmHandler.removeCallbacks(repeatSpokenPrompt);
+        pauseAlarmSound();
+        if (textToSpeech != null && ttsReady) {
+            String acknowledgement = reminderMode
+                    ? "تمام، سجلت إنك خلصت الموعد. شكرًا."
+                    : "تمام، سجلت إنك صحيت. صباح النشاط!";
+            int result = textToSpeech.speak(acknowledgement, TextToSpeech.QUEUE_FLUSH, null, "solina_alarm_ack");
+            if (result != TextToSpeech.ERROR) return;
+        }
+        stopAlarm();
+    }
+
+    private void pauseAlarmSound() {
+        try { startService(new Intent(this, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_PAUSE)); }
+        catch (Exception ignored) { }
+    }
+
+    private void resumeAlarmSound() {
+        try { startService(new Intent(this, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_RESUME)); }
+        catch (Exception ignored) { }
+    }
+
     private void stopAlarm() {
         alarmDismissed = true;
         alarmHandler.removeCallbacks(repeatSpokenPrompt);
