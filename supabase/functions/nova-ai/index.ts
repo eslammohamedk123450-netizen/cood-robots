@@ -691,14 +691,14 @@ Deno.serve(async (req: Request) => {
     if (action === "plan") {
       const planningMessages = normalizeMessages(body?.messages);
       if (!planningMessages) return json({ error: "سجل المحادثة غير صالح أو تجاوز الحدود المسموحة" }, 400, origin);
-      const latestUserText = [...planningMessages].reverse().find((item) => item.role === "user")?.content ?? "";
-      if (!latestUserText.trim()) return json({ tools: [], planning_available: true, confidence: 1 }, 200, origin);
+      const planningLatestUserText = [...planningMessages].reverse().find((item) => item.role === "user")?.content ?? "";
+      if (!planningLatestUserText.trim()) return json({ tools: [], planning_available: true, confidence: 1 }, 200, origin);
       const recentDialogue = planningMessages.filter((item) => item.role === "user" || item.role === "assistant").slice(-8)
         .map((item) => ({ role: item.role, content: String(item.content || "").slice(-1600) }));
       const startedAt = performance.now();
       try {
         const proposal = await runMemoryInterpreter(admin, userId, SEMANTIC_TOOL_PLANNING_INSTRUCTION, {
-          recent_dialogue: recentDialogue, latest_user_turn: latestUserText,
+          recent_dialogue: recentDialogue, latest_user_turn: planningLatestUserText,
           available_tools: ["web_search", "prayer_times", "device_clock"],
         }, req.signal, 1, interpreterContextCache);
         const plan = validateSemanticToolPlan(proposal);
