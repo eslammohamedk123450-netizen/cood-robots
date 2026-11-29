@@ -138,10 +138,10 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-natural-chat-v2/, "The web bundle must use the natural-chat cache key");
+assert.match(html, /app\.js\?v=solina-adaptive-latency-v1/, "The web bundle must use the natural-chat cache key");
 assert.doesNotMatch(html, /solina-fast-social-v1/, "HTML must not keep the old social-fast-path bundle key");
 assert.match(app, /task-manager\.js\?v=weekday-reminder-v2/, "The reminder parser bundle must receive a fresh cache key after weekday parsing changes");
-assert.match(androidMain, /solina-natural-chat-v2/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
+assert.match(androidMain, /solina-adaptive-latency-v1/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
 assert.doesNotMatch(androidMain, /solina-fast-social-v1/, "Android WebView must not keep the old cached app bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
@@ -996,7 +996,7 @@ assert.match(android, /solina-adaptive-latency-v1/, "Android cache key refreshes
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
 assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not shortcut greetings around the natural AI conversation pipeline");
-assert.match(html, /app\.js\?v=solina-natural-chat-v2/, "The app bundle cache key must change so devices load the fixed conversational flow");
+assert.match(html, /app\.js\?v=solina-adaptive-latency-v1/, "The app bundle cache key must change so devices load the fixed conversational flow");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must send greetings through the normal conversational AI route instead of canned shortcuts");
