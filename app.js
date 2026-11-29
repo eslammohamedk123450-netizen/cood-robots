@@ -648,62 +648,34 @@ async function speak(text, segments = [], signal) {
     if (speechCacheKey && !signal?.aborted && !speechAudioCache.has(speechCacheKey)) rememberSpeechAudio(speechCacheKey, result);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-    const audioBlob = new Blob([bytes], { type: mime });
-    currentSpeechUrl = URL.createObjectURL(audioBlob);
-    const audio = new Audio();
-    audio.preload = "auto"; audio.src = currentSpeechUrl; audio.playsInline = true;
-    // Reject truncated/placeholder chirps before playing them as a successful reply.
-    const metadataReady = await new Promise((resolve, reject) => {
-      if (audio.readyState >= 1) return resolve(true);
-      const timer = window.setTimeout(() => reject(new Error("ملف الصوت لم يكتمل تحميل بياناته.")), 3500);
-      audio.addEventListener("loadedmetadata", () => { clearTimeout(timer); resolve(true); }, { once: true });
-      audio.addEventListener("error", () => { clearTimeout(timer); reject(new Error("تعذر قراءة ملف الصوت.")); }, { once: true });
-      audio.load();
-    });
+    // Play decoded cloud audio through the AudioContext unlocked by the user's
+    // microphone/text-submit tap. Delayed HTMLAudio.play() is frequently rejected
+    // by mobile Chrome autoplay policy after the AI network request completes.
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error("المتصفح لا يدعم تشغيل الصوت عبر AudioContext.");
+    if (!speechAudioContext) speechAudioContext = new AudioContextClass();
+    if (speechAudioContext.state !== "running") await speechAudioContext.resume();
+    if (speechAudioContext.state !== "running") throw new Error("المتصفح لم يسمح بتفعيل مسار الصوت. اضغط الميكروفون مرة أخرى.");
+    const audioBuffer = await speechAudioContext.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
     const minimumSpeechDuration = Math.max(0.45, cleanSpeechText(spokenText).length * 0.022);
-    if (!metadataReady || !Number.isFinite(audio.duration) || audio.duration < minimumSpeechDuration) {
+    if (!Number.isFinite(audioBuffer.duration) || audioBuffer.duration < minimumSpeechDuration) {
       throw new Error("ملف الصوت أقصر من مدة الكلام المتوقعة؛ سيتم استخدام صوت الجهاز بدل تشغيل صوت مشوّه.");
     }
-    speechAudioElement = audio;
-    let audioPlaybackStarted = false;
-    audio.addEventListener("ended", finish, { once: true });
-    audio.addEventListener("error", () => {
-      if (audioPlaybackStarted) {
-        finish();
-        showToast("المتصفح أوقف ملف الصوت (خطأ تشغيل " + (audio.error?.code || "غير معروف") + ").");
-      }
-    }, { once: true });
-    state.audio = { pause: () => { audio.pause(); finish(); }, element: audio };
-    try {
-      trackAudioElementOrb(audio, speechSegments);
-      await audio.play();
-      audioPlaybackStarted = true;
-      void storeArchivedSpeech(spokenText, result);
-    } catch (playError) {
-      // Android can reject delayed HTMLAudio playback; decode through the unlocked AudioContext.
-      try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (_) {}
-      speechAudioElement = null;
-      state.audio = null;
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass || !["NotSupportedError", "NotAllowedError"].includes(playError?.name)) throw playError;
-      if (!speechAudioContext) speechAudioContext = new AudioContextClass();
-      if (speechAudioContext.state === "suspended") await speechAudioContext.resume();
-      const buffer = await speechAudioContext.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
-      const source = speechAudioContext.createBufferSource();
-      source.buffer = buffer;
-      source.onended = finish;
-      const analyser = connectSpeechAnalyser(source);
-      state.audio = { pause: () => { try { source.stop(); } catch (_) {} finish(); } };
-      if (analyser) {
-        const startedAt = performance.now();
-        animateOrbFromAudio(analyser, () => state.audio !== null, () => {
-          updateSpeechSegmentProgress(speechSegments, Math.min(1, (performance.now() - startedAt) / (buffer.duration * 1000)));
-        });
-      }
-      setStatus(personas[persona].name + " بيتكلم...", "speaking");
-      source.start(0);
-      void storeArchivedSpeech(spokenText, result);
+    const source = speechAudioContext.createBufferSource();
+    source.buffer = audioBuffer;
+    source.onended = finish;
+    const analyser = connectSpeechAnalyser(source);
+    let playbackStartedAt = 0;
+    state.audio = { pause: () => { try { source.stop(); } catch (_) {} finish(); } };
+    if (analyser) {
+      animateOrbFromAudio(analyser, () => state.audio !== null, () => {
+        if (playbackStartedAt) updateSpeechSegmentProgress(speechSegments, Math.min(1, (performance.now() - playbackStartedAt) / (audioBuffer.duration * 1000)));
+      });
     }
+    setStatus(personas[persona].name + " بيتكلم...", "speaking");
+    source.start(0);
+    playbackStartedAt = performance.now();
+    void storeArchivedSpeech(spokenText, result);
   } catch (error) {
     if (error?.code === "SPEECH_QUOTA_EXCEEDED" || /HTTP\s*(?:402|429)|insufficient balance|exceeded.*quota/i.test(String(error?.message || ""))) {
       // A zero provider wallet or exhausted quota should not be retried on every reply.
