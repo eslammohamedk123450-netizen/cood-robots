@@ -82,6 +82,7 @@ async function speechArchiveKey(conversationId, text) {
 async function storeArchivedSpeech(text, result) {
   try {
     const db = await speechArchiveDbPromise;
+    await state.historyQueues[state.persona].catch(() => {});
     const conversationId = state.conversationIds[state.persona];
     if (!db || !conversationId || !result?.audio || !result?.mime_type) return;
     const key = await speechArchiveKey(conversationId, text);
@@ -606,7 +607,6 @@ async function speak(text, segments = [], signal) {
       throw new Error("ملف WAV المستلم غير صالح.");
     }
     if (speechCacheKey && !signal?.aborted && !speechAudioCache.has(speechCacheKey)) rememberSpeechAudio(speechCacheKey, result);
-    void storeArchivedSpeech(spokenText, result);
     const bytes = new Uint8Array(binary.length);
     for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
     const audioBlob = new Blob([bytes], { type: mime });
@@ -639,6 +639,7 @@ async function speak(text, segments = [], signal) {
       trackAudioElementOrb(audio, speechSegments);
       await audio.play();
       audioPlaybackStarted = true;
+      void storeArchivedSpeech(spokenText, result);
     } catch (playError) {
       // Android can reject delayed HTMLAudio playback; decode through the unlocked AudioContext.
       try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (_) {}
@@ -662,6 +663,7 @@ async function speak(text, segments = [], signal) {
       }
       setStatus(personas[persona].name + " بيتكلم...", "speaking");
       source.start(0);
+      void storeArchivedSpeech(spokenText, result);
     }
   } catch (error) {
     if (error?.code === "SPEECH_QUOTA_EXCEEDED") markSpeechQuotaExceeded(speechQuotaProvider);
