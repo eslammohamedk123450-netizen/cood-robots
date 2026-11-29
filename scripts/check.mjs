@@ -617,6 +617,8 @@ assert.equal(conditionalReminder?.triggerNormalized, "هنام", "Conditional re
 assert.match(conditionalReminder?.title || "", /أغسل أسناني/, "Conditional reminder must preserve the requested task");
 assert.match(app, /metadata: \{ kind: "conditional_reminder"/, "Conditional reminders must be persisted as structured owner-scoped metadata");
 assert.match(app, /pending\?\.stage === "conditional_confirmation"/, "SOLINA must ask for completion after the trigger phrase and wait for confirmation");
+assert.match(app, /task\.metadata\?\.kind === "conditional_reminder"/, "Conditional reminders must be visible and cancellable as reminders, not ordinary tasks");
+assert.match(app, /intent\.type === "reminder" && conditional/, "Voice cancellation of reminders must include phrase-triggered reminders");
 const weekdayReminder = parseTaskCommand("فكريني يوم الخميس الساعة 5 مساء أراجع المحاضرة", new Date("2026-11-28T10:00:00+02:00"));
 assert.equal(weekdayReminder?.action, "create", "Named weekdays must create a scheduled reminder");
 assert.equal(new Date(weekdayReminder.scheduledAt).getDay(), 4, "Thursday reminders must resolve to Thursday");
