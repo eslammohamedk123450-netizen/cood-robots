@@ -165,7 +165,7 @@ assert.ok(receiver.includes("Notification.CATEGORY_ALARM") && receiver.includes(
 assert.ok(receiver.includes("Notification.CATEGORY_REMINDER") && receiver.includes("setFullScreenIntent(openPending, true)"), "Early reminder notices stay normal reminders while due notices can open the voice activity");
 assert.ok(scheduler.includes("setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)"), "Reminder triggers must remain exact while idle");
 assert.ok(alarmActivity.includes("handleReminderVoiceCommand") && alarmActivity.includes("isSnoozePhrase") && alarmActivity.includes("snoozeReminderAndClose"), "Voice reminders must accept spoken completion and snooze commands");
-assert.ok(alarmActivity.includes("solina_alarm_snooze") && alarmActivity.includes("بعد عشر دقايق"), "A spoken snooze must be acknowledged by SOLINA and schedule a follow-up");
+assert.ok(alarmActivity.includes("solina_alarm_snooze") && alarmActivity.includes("بعد عشر دقايق") && alarmActivity.includes("snoozeAcknowledgementPending"), "A spoken snooze must be acknowledged by SOLINA and schedule a follow-up without completing the reminder on TTS timeout");
 assert.ok(androidMain.includes("pinVoiceShortcut") && androidMain.includes("requestPinShortcut") && androidMain.includes("solina-start-listening"), "Android must expose a pinned home-screen shortcut that starts listening");
 assert.ok(app.includes("solina-start-listening") && app.includes("startListening()"), "The web conversation must start listening when launched from the Android shortcut");
 assert.ok(html.includes("pinVoiceShortcutButton"), "The settings UI must let the owner request the external voice shortcut");
