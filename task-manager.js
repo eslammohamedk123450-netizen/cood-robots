@@ -136,10 +136,10 @@ export function parseTaskCommand(value, now = new Date()) {
   }
   // Event-triggered reminders are stored as tasks with structured metadata,
   // then activated by a later spoken/chat phrase rather than a guessed clock time.
-  const conditionalReminder = text.match(/(?:لما|عندما)\\s+(?:(?:انا|أنا)\\s*)?(?:أ|ا)قول(?:ك)?\\s+(.+?)\\s+(?:فكريني|فكرني|ذكريني|ذكرني|نبهيني|نبهني)\\s+(.+)$/u);
+  const conditionalReminder = text.match(/(?:لما|عندما)\s+(?:(?:انا|أنا)\s*)?(?:أ|ا)قول(?:ك)?\s+(.+?)\s+(?:فكريني|فكرني|ذكريني|ذكرني|نبهيني|نبهني)\s+(.+)$/u);
   if (conditionalReminder) {
     const triggerPhrase = conditionalReminder[1].trim().slice(0, 100);
-    const title = conditionalReminder[2].trim().replace(/^(?:إني|اني|إن أنا|ان انا)\\s+/, "").slice(0, 160);
+    const title = conditionalReminder[2].trim().replace(/^(?:إني|اني|إن أنا|ان انا)\s+/, "").slice(0, 160);
     if (triggerPhrase.length >= 2 && title.length >= 2) {
       return { action: "create_conditional_reminder", triggerPhrase, triggerNormalized: normalizeTaskText(triggerPhrase), title };
     }
