@@ -914,6 +914,9 @@ assert.match(app, /name === "device_clock"/, "The client must execute the local 
 assert.match(edge, /action === "plan"/, "The edge function must expose an authenticated semantic planning action");
 assert.match(edge, /SEMANTIC_TOOL_PLANNING_INSTRUCTION/, "The edge function must use the semantic tool planner prompt");
 assert.match(edge, /validateSemanticToolPlan/, "Tool proposals must be validated server-side before execution");
+assert.match(edge, /response_format: \\{ type: "json_object" \\}/, "OpenAI-compatible planner requests must enforce JSON output");
+assert.match(edge, /responseMimeType: "application\\/json"/, "Gemini planner requests must enforce JSON output");
+assert.match(edge, /req.signal, 2, interpreterContextCache/, "Semantic planning must have one bounded fallback model when the first output is invalid");
 assert.match(edge, /plan: 30/, "Semantic planning must be rate limited");
 assert.match(app, /invokeNova\("plan"/, "The client must ask the backend model to select tools");
 assert.match(app, /name === "web_search"/, "The client must execute only a server-planned web search");
