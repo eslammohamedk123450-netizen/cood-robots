@@ -229,3 +229,62 @@ body.drawer-open{touch-action:pan-y}
   .solina-topbar .icon-button{width:42px;height:42px;min-width:42px;min-height:42px;flex-basis:42px}
   .solina-wordmark{font-size:15px;letter-spacing:4px}
 }
+
+
+/* Responsive viewport foundation: browser bars and keyboards are not screen height. */
+:root{--solina-visual-height:100dvh;--solina-visual-top:0px}
+html,body{width:100%;height:100%;min-height:0;overflow:hidden;overscroll-behavior:none}
+.app-shell.solina-shell{
+  position:fixed;inset:var(--solina-visual-top) 0 auto;width:100%;
+  height:var(--solina-visual-height,100dvh);min-height:0;max-height:var(--solina-visual-height,100dvh);
+  box-sizing:border-box;padding-top:max(env(safe-area-inset-top),6px);
+  padding-bottom:max(env(safe-area-inset-bottom),6px);overflow:hidden;display:flex;flex-direction:column
+}
+.solina-topbar{
+  position:relative;z-index:20;flex:0 0 clamp(58px,8dvh,72px);width:100%;
+  height:auto;min-height:58px;padding:0;margin:0;box-sizing:border-box;
+  display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:clamp(8px,2vw,16px)
+}
+.solina-topbar .icon-button{
+  position:relative;z-index:21;display:flex;align-items:center;justify-content:center;
+  width:44px;height:44px;min-width:44px;min-height:44px;margin:0;padding:0;box-sizing:border-box;flex:none
+}
+.solina-brand{justify-self:center;min-width:0}
+.solina-main{
+  flex:1 1 auto;min-height:0;height:auto;width:100%;box-sizing:border-box;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;justify-content:space-evenly;
+  gap:clamp(5px,1.2dvh,12px);padding:clamp(4px,1dvh,10px) 0 max(8px,env(safe-area-inset-bottom))
+}
+.solina-orb-stage{
+  flex:1 1 0;width:min(100%,850px);height:auto;min-height:clamp(145px,24dvh,260px);
+  max-height:clamp(230px,43dvh,430px)
+}
+.solina-wave-canvas{max-height:100%;min-height:0}
+.solina-controls{flex:0 0 auto;min-height:0}
+.solina-mic{width:clamp(62px,8.5dvh,76px);height:clamp(62px,8.5dvh,76px)}
+.solina-cancel{width:46px;height:46px}
+.solina-hint{flex:0 0 auto;margin:0;text-wrap:balance}
+.solina-conversation-feed{flex:0 1 auto;width:min(100%,720px);min-height:46px;max-height:clamp(48px,12dvh,105px);box-sizing:border-box}
+.solina-text-entry:not(.hidden){
+  position:sticky;bottom:0;flex:0 0 auto;width:min(100%,650px);margin:0 auto 2px;z-index:22;scroll-margin-bottom:8px
+}
+.solina-text-entry input{min-width:0;font-size:16px}
+body.solina-keyboard-open .solina-main{justify-content:flex-start;gap:5px;padding-top:2px;padding-bottom:4px}
+body.solina-keyboard-open .solina-orb-stage{flex:0 1 auto;min-height:clamp(72px,13dvh,118px);max-height:clamp(82px,15dvh,130px)}
+body.solina-keyboard-open .solina-wave-canvas{opacity:.72}
+body.solina-keyboard-open .solina-status{bottom:4%;font-size:12px}
+body.solina-keyboard-open .solina-conversation-feed{min-height:34px;max-height:clamp(40px,10dvh,72px)}
+body.solina-keyboard-open .solina-hint{display:none}
+@media(max-width:420px){
+  .app-shell.solina-shell{padding-inline:10px}
+  .solina-topbar{grid-template-columns:46px minmax(0,1fr) 46px;gap:6px}
+  .solina-topbar .icon-button{width:42px;height:42px;min-width:42px;min-height:42px}
+  .solina-wordmark{font-size:15px;letter-spacing:4px}
+  .solina-orb-stage{min-height:clamp(135px,22dvh,220px)}
+}
+@media(max-height:560px){
+  .solina-topbar{flex-basis:54px;min-height:54px}
+  .solina-orb-stage{min-height:110px;max-height:32dvh}
+  .solina-mic{width:58px;height:58px}
+  .solina-conversation-feed{min-height:38px;max-height:10dvh}
+}

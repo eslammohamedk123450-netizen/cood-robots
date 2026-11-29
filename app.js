@@ -4,6 +4,38 @@ import { prepareConversationRequestMessages } from "./conversation-request.js?v=
 
 import { isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown } from "./speech-quota.js?v=quota-fallback-v1";
 const $ = (id) => document.getElementById(id);
+
+// Track the actually visible browser viewport. Browser chrome and the keyboard
+// change this independently from the physical device screen dimensions.
+const syncSolinaViewport = () => {
+  const viewport = window.visualViewport;
+  const height = Math.max(240, Math.round(viewport?.height || window.innerHeight || document.documentElement.clientHeight));
+  const offsetTop = Math.max(0, Math.round(viewport?.offsetTop || 0));
+  document.documentElement.style.setProperty("--solina-visual-height", `${height}px`);
+  document.documentElement.style.setProperty("--solina-visual-top", `${offsetTop}px`);
+  const focusedComposer = document.activeElement?.id === "textInput";
+  const keyboardVisible = Boolean(focusedComposer && viewport && viewport.height < window.innerHeight * 0.82);
+  document.body.classList.toggle("solina-keyboard-open", keyboardVisible);
+  if (focusedComposer) requestAnimationFrame(() => $("textForm")?.scrollIntoView({ block: "nearest", behavior: "auto" }));
+};
+syncSolinaViewport();
+window.addEventListener("resize", syncSolinaViewport, { passive: true });
+window.addEventListener("orientationchange", syncSolinaViewport, { passive: true });
+window.visualViewport?.addEventListener("resize", syncSolinaViewport, { passive: true });
+window.visualViewport?.addEventListener("scroll", syncSolinaViewport, { passive: true });
+document.addEventListener("focusin", (event) => {
+  if (event.target?.id === "textInput") {
+    document.body.classList.add("solina-keyboard-open");
+    syncSolinaViewport();
+    requestAnimationFrame(() => $("textForm")?.scrollIntoView({ block: "nearest", behavior: "auto" }));
+  }
+});
+document.addEventListener("focusout", () => requestAnimationFrame(() => {
+  if (document.activeElement?.id !== "textInput") {
+    document.body.classList.remove("solina-keyboard-open");
+    syncSolinaViewport();
+  }
+}));
 const state = {
   persona: "soleen", emotion: "idle", listening: false, speaking: false,
   recognition: null, restartRecognition: false, processing: false, nativeSpeech: false, voiceSessionActive: false, voiceDraft: "", voicePauseTimer: null, passwordRecovery: false, recoveryEmail: "", ownerName: "إسلام",

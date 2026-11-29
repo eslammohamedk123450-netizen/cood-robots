@@ -39,10 +39,11 @@ public class MainActivity extends Activity {
     private String pendingTtsText = null;
     private String pendingTtsRequestId = null;
     private String activeTtsRequestId = null;
-    private final String appUrl = "https://eslammohamedk123450-netizen.github.io/cood-robots/?solina=solina-voice-first-v2";
+    private final String appUrl = "https://eslammohamedk123450-netizen.github.io/cood-robots/?solina=visual-viewport-responsive-v3";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
         textToSpeech = new TextToSpeech(this, status -> {
             if (status != TextToSpeech.SUCCESS) {
                 ttsReady = false;
