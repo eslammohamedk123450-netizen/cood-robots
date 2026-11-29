@@ -2023,7 +2023,7 @@ async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives =
     void persistConversationMessage("user", clean).catch((historyError) => console.warn("NOVA user message save failed:", historyError));
     addConversationLine(clean, "owner");
     state.debugStage = "task_dialogue_parse";
-    const socialReply = getInstantSocialReply(clean);
+    const socialReply = await getInstantSocialReply(clean);
     if (socialReply) {
       state.messages.push({ role: "user", content: clean }, { role: "assistant", content: socialReply });
       state.messagesByPersona[state.persona] = state.messages.slice();
