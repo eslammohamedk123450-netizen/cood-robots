@@ -917,6 +917,8 @@ assert.match(edge, /validateSemanticToolPlan/, "Tool proposals must be validated
 assert.ok(edge.includes('response_format: { type: "json_object" }'), "OpenAI-compatible planner requests must enforce JSON output");
 assert.ok(edge.includes('responseMimeType: "application/json"'), "Gemini planner requests must enforce JSON output");
 assert.match(edge, /req.signal, 2, interpreterContextCache/, "Semantic planning must have one bounded fallback model when the first output is invalid");
+assert.match(edge, /const usableModels = context\.ordered\.filter/, "Interpreter fallback candidates must be filtered to enabled providers with usable secrets");
+assert.ok(edge.indexOf("const usableModels = context.ordered.filter") < edge.indexOf("usableModels.slice("), "Inactive older providers must not consume the bounded semantic-planner fallback attempts");
 assert.match(edge, /plan: 30/, "Semantic planning must be rate limited");
 assert.match(app, /invokeNova\("plan"/, "The client must ask the backend model to select tools");
 assert.match(app, /name === "web_search"/, "The client must execute only a server-planned web search");
