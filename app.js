@@ -1153,7 +1153,8 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   const prayerTool = plannedTools.find((tool) => tool?.name === "prayer_times");
   const plannedSearchTool = plannedTools.find((tool) => tool?.name === "web_search");
   const looksLikeCurrentResearch = /(?:أخبار|اخبار|خبر|تطور|مستجد|الذكاء الاصطناعي|تقنية|تقنيات|آخر المستجدات|اخر المستجدات)/iu.test(text);
-  const searchTool = plannedSearchTool || (looksLikeCurrentResearch ? { name: "web_search", query: text.slice(0, 220), freshness: "last_7_days" } : null);
+  const fallbackFreshness = /(?:آخر|اخر|خلال)\\s+(?:آخر\\s+)?(?:5|خمسه|خمسة|خمس)\\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_5_days" : "last_7_days";
+  const searchTool = plannedSearchTool || (looksLikeCurrentResearch ? { name: "web_search", query: text.slice(0, 220), freshness: fallbackFreshness } : null);
   const clockTool = plannedTools.find((tool) => tool?.name === "device_clock");
   if (searchTool) onProgress("حاضر، بدوّر دلوقتي في المصادر الحديثة.", "thinking");
   else if (prayerTool) onProgress("حاضر، بجيب مواقيت الصلاة وبراجعها.", "thinking");
