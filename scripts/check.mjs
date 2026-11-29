@@ -245,9 +245,13 @@ assert.match(app, /invokeNova\(speechAction/, "Client must dispatch TTS to the s
 assert.match(app, /const useGeminiTts = engine === "gemini"/, "Gemini TTS must be explicitly selectable; auto follows the selected provider");
 assert.match(app, /const speechAction = useGeminiTts \? "tts_gemini" : "tts"/, "Cloud speech must route to the selected TTS backend");
 assert.match(app, /await speakWithDevice\(spokenText, speechSegments\)/, "Cloud TTS failures must fall back to the phone voice");
-assert.match(app, /female\(egyptian\) \|\| egyptian\[0\] \|\| female\(arabic\) \|\| arabic\[0\] \|\| voices\[0\]/, "Device fallback must accept any available voice when female metadata is unavailable");
-assert.doesNotMatch(app, /showToast\("تعذر تشغيل صوت سولينا السحابي:/, "Speech provider failures must not interrupt the chat with an error toast");
-assert.match(html, /لن تنتقل سولينا إلى خدمة سحابية أخرى/, "Speech settings must promise no alternate cloud provider fallback");
+assert.match(app, /return female\(egyptian\) \|\| egyptian\[0\] \|\| female\(arabic\) \|\| arabic\[0\] \|\| null/, "Device TTS must never bind Arabic text to an unrelated non-Arabic voice");
+assert.match(app, /utterance\.lang = \/\^ar\(\?:-\|\$\)\/i\.test\(String\(voice\?\.lang \|\| ""\)\) \? voice\.lang : "ar-EG"/, "Browser TTS must request Egyptian Arabic even when no Arabic voice is enumerated");
+assert.match(app, /المتصفح لم يبدأ نطق النص العربي/, "Device TTS must expose a clear timeout when browser speech never starts");
+assert.match(app, /فشل الصوت السحابي:[\s\S]{0,240}وفشل صوت الجهاز:/, "When both cloud and device TTS fail, both root errors must be shown");
+assert.match(app, /تم التحويل إلى صوت الجهاز/, "A successful device fallback must be reported transparently");
+assert.match(html, /لا يتم الانتقال إلى مزود سحابي آخر تلقائيًا/, "Speech settings must promise no alternate cloud provider fallback");
+assert.match(html, /القائمة تحدد المزود الذي تريدين تفعيله[\s\S]{0,180}كل مزود يحتاج مفتاحه/, "Provider selector must explain that each cloud provider needs its own verified credential");
 assert.match(html, /بدون صوت — رد مكتوب فقط/, "User must be able to disable speech output");
 assert.match(app, /engine === "mute"/, "Mute mode must return text-only replies without invoking TTS");
 assert.match(app, /allowedEngines = \["gemini", "server", "device", "mute"\]/, "Only explicitly selected speech engines may be restored");
