@@ -1209,11 +1209,11 @@ Deno.serve(async (req: Request) => {
         const query = cleanString(body?.query, 240);
         if (!query) return json({ error: "اكتب موضوع البحث." }, 400, origin);
         const results: Array<{ title: string; url: string; snippet: string; publisher?: string; published_at?: string }> = [];
-        const freshnessMatch = query.match(/\bwhen:(7d|30d|1y)\b/i);
-        const freshnessDays = freshnessMatch ? (freshnessMatch[1] === "7d" ? 7 : freshnessMatch[1] === "30d" ? 30 : 365) : 0;
+        const freshnessMatch = query.match(/\bwhen:(5d|7d|30d|1y)\b/i);
+        const freshnessDays = freshnessMatch ? (freshnessMatch[1] === "5d" ? 5 : freshnessMatch[1] === "7d" ? 7 : freshnessMatch[1] === "30d" ? 30 : 365) : 0;
         const requiresRecentSources = freshnessDays > 0;
         console.info("NOVA_LIVE_SEARCH_START", JSON.stringify({ query, recent_only: requiresRecentSources }));
-        const providerQuery = query.replace(/\s+when:(?:7d|30d|1y)\b/gi, "").trim() || query;
+        const providerQuery = query.replace(/\s+when:(?:5d|7d|30d|1y)\b/gi, "").trim() || query;
         const seenResultUrls = new Set<string>();
         const sourcesUsed = new Set<string>();
         let searchSource = "none";
@@ -1365,7 +1365,7 @@ Deno.serve(async (req: Request) => {
         // endpoints are blocked or provide too few usable links.
         if (results.length < 4 || requiresRecentSources) {
           try {
-            const bingUrl = "https://www.bing.com/news/search?" + new URLSearchParams({ q: providerQuery, format: "rss", setlang: "ar-EG" }).toString();
+            const bingUrl = "https://www.bing.com/news/search?" + new URLSearchParams({ q: providerQuery + (requiresRecentSources ? " when:" + freshnessMatch![1].toLowerCase() : ""), format: "rss", setlang: "ar-EG" }).toString();
             const bingResponse = await fetch(bingUrl, {
               headers: { "User-Agent": "Mozilla/5.0 (compatible; SOLINA/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
               signal: AbortSignal.timeout(9000), redirect: "follow",
