@@ -1266,10 +1266,11 @@ Deno.serve(async (req: Request) => {
             for (const item of rss.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
               const block = item[1];
               const fields: Record<string, RegExp> = {
-                title: /<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i,
-                link: /<link\\b[^>]*>([\\s\\S]*?)<\\/link>/i,
-                description: /<description\\b[^>]*>([\\s\\S]*?)<\\/description>/i,
+                title: /<title\b[^>]*>([\s\S]*?)<\/title>/i,
+                link: /<link\b[^>]*>([\s\S]*?)<\/link>/i,
+                description: /<description\b[^>]*>([\s\S]*?)<\/description>/i,
               };
+              const field = (name: string) => fields[name]?.exec(block)?.[1] ?? "";
               const field = (name: string) => fields[name]?.exec(block)?.[1] ?? "";
               const title = clean(decodeXml(field("title"))).slice(0, 240);
               const link = clean(decodeXml(field("link"))).slice(0, 1000);
