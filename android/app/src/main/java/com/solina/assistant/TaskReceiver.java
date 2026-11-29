@@ -30,6 +30,8 @@ public class TaskReceiver extends BroadcastReceiver {
 
         if (ACTION_COMPLETE.equals(intent.getAction()) || ACTION_STOP.equals(intent.getAction())) {
             context.stopService(new Intent(context, AlarmPlaybackService.class));
+            // Completion must remove every scheduled stage, including a pending follow-up.
+            // Otherwise a stale AlarmManager broadcast still wakes the device later.
             AlarmScheduler.cancel(context, id);
             manager.cancel(id.hashCode());
             TaskStore.recordPendingSync(context, id, "completed", 0);
