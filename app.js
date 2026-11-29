@@ -1101,14 +1101,19 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
       content: "ملاحظة داخلية: آخر رسالة مفرغة آليًا من صوت باللهجة المصرية. البدائل التالية تخص كل مقطع على حدة، وليست جملًا كاملة متنافسة. صحح الخطأ الواضح بالاستناد إلى سياق الجملة، ولا تغيّر اسمًا أو كلمة صحيحة، ولا تخمّن إذا لم يتضح المعنى. " + segments.join("؛ ")
     });
   }
+  // Routine dialogue skips the separate tool-planning model round trip.
+  // Conservative: explicit live-info, device, memory, reminder, and action phrases still use semantic planning.
+  const needsToolPlanning = /(?:ابحث|دور(?:ي)?|آخر الأخبار|اخر الاخبار|حديث|النهارده|النهاردة|الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|فاكر[ىي]|افتكر|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير|كملي|كمل من|المرة اللي فاتت|قبل كده|كنا بنتكلم)/iu.test(text);
   const planningMessages = prepareConversationRequestMessages(requestMessages);
   if (!planningMessages) throw new Error("تعذر تجهيز سياق التخطيط. راجع آخر رسالة وحاول مرة تانية.");
   let semanticPlan = { tools: [], planning_available: false };
-  try {
-    semanticPlan = await invokeNova("plan", { messages: planningMessages }, { signal });
-  } catch (planningError) {
-    if (planningError?.name === "AbortError") throw planningError;
-    console.warn("SOLINA semantic tool planning unavailable:", planningError);
+  if (needsToolPlanning) {
+    try {
+      semanticPlan = await invokeNova("plan", { messages: planningMessages }, { signal });
+    } catch (planningError) {
+      if (planningError?.name === "AbortError") throw planningError;
+      console.warn("SOLINA semantic tool planning unavailable:", planningError);
+    }
   }
   const plannedTools = Array.isArray(semanticPlan?.tools) ? semanticPlan.tools : [];
   const prayerTool = plannedTools.find((tool) => tool?.name === "prayer_times");
