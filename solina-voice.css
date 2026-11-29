@@ -132,3 +132,65 @@ body.drawer-open{touch-action:pan-y}
 .settings-nav-card.permissions .settings-card-icon{background:rgba(125,220,180,.12);color:#8de0b8}
 @media(max-width:700px){.solina-orb-stage{height:min(48svh,450px);min-height:230px}.solina-conversation-feed{max-height:18svh;min-height:65px}.solina-conversation-feed .conversation-line p{font-size:11px}}
 @media(max-height:650px){.solina-orb-stage{height:43svh;min-height:210px}.solina-conversation-feed{max-height:15svh;min-height:55px}}
+
+
+/* Web recovery: keep the typed-message composer visible on the main screen. */
+.solina-main{
+  justify-content:flex-start;
+  gap:clamp(6px,1.1vh,12px);
+  padding-bottom:max(12px,env(safe-area-inset-bottom));
+}
+.solina-orb-stage{
+  height:min(43svh,440px);
+  min-height:190px;
+  flex:0 1 auto;
+}
+.solina-conversation-feed{
+  max-height:15svh;
+  min-height:54px;
+}
+.solina-text-entry{
+  display:flex!important;
+  visibility:visible!important;
+  flex:0 0 auto;
+  width:min(100%,650px);
+  min-height:48px;
+  margin:0 auto 4px;
+  padding:6px;
+  border:1px solid rgba(185,165,255,.24);
+  border-radius:16px;
+  background:rgba(19,18,37,.96);
+  box-shadow:0 8px 28px rgba(0,0,0,.24);
+  position:relative;
+  z-index:12;
+}
+.solina-text-entry input{
+  display:block;
+  min-height:34px;
+  color:#f4f0ff;
+  caret-color:#b9a5ff;
+}
+.solina-text-entry input::placeholder{color:#a39bbd;opacity:1}
+.solina-text-entry button{
+  flex:0 0 40px;
+  min-height:36px;
+  border-radius:11px;
+  background:#a991ff;
+  color:#171126;
+}
+.settings-dialog[open]{
+  display:block;
+  position:fixed;
+  z-index:1000;
+  margin:auto;
+  overflow:hidden;
+}
+@media(max-width:700px){
+  .solina-orb-stage{height:min(38svh,360px);min-height:165px}
+  .solina-conversation-feed{max-height:14svh;min-height:48px}
+  .solina-text-entry{width:100%;margin-bottom:2px}
+}
+@media(max-height:650px){
+  .solina-orb-stage{height:34svh;min-height:145px}
+  .solina-conversation-feed{max-height:12svh;min-height:42px}
+}
