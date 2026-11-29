@@ -98,7 +98,6 @@ assert.equal(buildMemoryGraph("نص أصلي", null).extraction_status, "pending
 
 const read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
 const html = read("../index.html");
-const voiceCss = read("../solina-voice.css");
 const app = read("../app.js");
 const conversationRequest = read("../conversation-request.js");
 const pin = read("../pin.js");
@@ -994,8 +993,8 @@ assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server ch
 assert.match(html, /app\.js\?v=solina-adaptive-latency-v1/, "Web client cache key refreshes for latency optimization");
 assert.match(html, /<form class="text-entry solina-text-entry" id="textForm">/, "Web text composer is visible by default");
 assert.doesNotMatch(html, /<form class="text-entry solina-text-entry hidden" id="textForm">/, "Web text composer must not ship hidden");
-assert.match(voiceCss, /\.solina-text-entry\s*\{[\s\S]{0,180}display:flex!important/, "Web text composer layout remains visible");
-assert.match(voiceCss, /\.settings-dialog\[open\]\s*\{\s*display:block/, "Settings dialog remains explicitly visible when opened");
+assert.match(css, /\.solina-text-entry\s*\{[\s\S]{0,180}display:flex!important/, "Web text composer layout remains visible");
+assert.match(css, /\.settings-dialog\[open\]\s*\{\s*display:block/, "Settings dialog remains explicitly visible when opened");
 assert.match(androidMain, /solina-adaptive-latency-v1/, "Android cache key refreshes for latency optimization");
 
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
