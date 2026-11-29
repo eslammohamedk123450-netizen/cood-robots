@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
+import { isLiveSearchRequest, buildLiveSearchQuery } from "../web-search.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { requiresMultiAgentWork } from "../supabase/functions/nova-ai/routing-policy.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
@@ -945,7 +946,7 @@ assert.match(app, /alternatives: candidates\.slice\(0, 3\)/, "Speech alternative
 assert.match(app, /المقطع \" \+ \(index \+ 1\)/, "ASR corrections must compare alternatives within each spoken segment");
 assert.doesNotMatch(app, /voiceAlternatives\.map\(\(item\) => String\(item\.text/, "Separate ASR segments must never be flattened into competing whole-utterance candidates");
 
-assert.ok(app.includes("قارنلي") && app.includes("بحث\\s+عن") && app.includes("اعملي?\\s+بحث"), "Natural Arabic research and product comparison phrasing must trigger live web search");
+assert.ok(app.includes("isLiveSearchRequest") && app.includes("buildLiveSearchQuery"), "The client must use the shared Arabic search intent and query normalizer");
 assert.match(edge, /NOVA_SEARCH_PRIMARY_UNAVAILABLE/, "A blocked primary search endpoint must fall through to the independent lightweight search endpoint");
 assert.match(edge, /results\.length < 4/, "The lightweight search fallback must supplement sparse primary search results");
 assert.match(edge, /searchSource = "DuckDuckGo Lite"/, "The lightweight endpoint must identify itself as the active search source");
@@ -954,6 +955,7 @@ assert.match(edge, /NOVA_SEARCH_NEWS_FALLBACK_UNAVAILABLE/, "A third independent
 assert.ok(edge.includes("https://news.google.com/rss/search"), "Live research must have a Google News RSS fallback with Arabic/Egypt localization");
 assert.match(edge, /source: searchSource/, "The search response must report the actual provider that returned results");
 
-assert.match(app, /التطورات/, "Latest developments requests in Egyptian Arabic must invoke web search");
-assert.match(app, /priorWebContext && companyFollowUp/, "A company follow-up such as OpenAI must continue the active web research");
-assert.match(app, /آخر أخبار وتطورات الذكاء الاصطناعي وشركة /, "Company follow-ups must retain the AI news topic and seven-day scope");
+assert.equal(isLiveSearchRequest("سولينا ابحثي عن اخر اخبار اوبن اي اي خلال اخر سبع ايام هاتي خمس اخبار وذكور التاريخ كل خبر"), true, "A full Egyptian Arabic OpenAI news request must activate live search");
+assert.equal(buildLiveSearchQuery("سولينا ابحثي عن اخر اخبار اوبن اي اي خلال اخر سبع ايام هاتي خمس اخبار وذكور التاريخ كل خبر واسم الرابط واشرحي لي اهميه كل التطور"), "OpenAI latest news when:7d", "A verbose Arabic research request must become a concise OpenAI query with a seven-day window");
+assert.equal(isLiveSearchRequest("شركة OpenAI؟", ["ابحثي عن آخر أخبار الذكاء الاصطناعي خلال آخر سبع أيام"]), true, "A company follow-up must continue a prior research request");
+assert.equal(buildLiveSearchQuery("شركة OpenAI؟", ["ابحثي عن آخر أخبار الذكاء الاصطناعي خلال آخر سبع أيام"]), "OpenAI latest news when:7d", "A company follow-up must preserve the previous seven-day research scope");
