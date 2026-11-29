@@ -134,7 +134,7 @@ assert.match(app, /SOLINA archived audio playback failed; fallback to text TTS/,
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
-assert.match(html, /app\.js\?v=solina-android-tts-bridge-v23/, "The app bundle cache key must refresh after conversation archive changes");
+assert.match(html, /app\.js\?v=solina-android-tts-bridge-v24/, "The app bundle cache key must refresh after conversation archive changes");
 
 const css = read("../style.css") + read("../solina-voice.css");
 const workflow = read("../.github/workflows/pages.yml");
@@ -609,6 +609,12 @@ assert.equal(parseTaskCommand("سيلينا سجلي ملاحظة أراجع ف�
 assert.equal(parseTaskCommand("ضيفي مهمة أراجع المحاضرة", fixedNow)?.type, "task", "Spoken task creation should create an account task");
 assert.equal(parseTaskCommand("وريني الملاحظات", fixedNow)?.action, "list_notes", "Voice requests to list saved notes should be recognized");
 assert.equal(parseTaskCommand("وريني المهام", fixedNow)?.action, "list", "Voice requests to list tasks should read the account list");
+const conditionalReminder = parseTaskCommand("لما أقول هنام فكريني أغسل أسناني", fixedNow);
+assert.equal(conditionalReminder?.action, "create_conditional_reminder", "An event-triggered reminder must be distinguished from a clock-based reminder");
+assert.equal(conditionalReminder?.triggerNormalized, "هنام", "Conditional reminder must preserve the normalized trigger phrase");
+assert.match(conditionalReminder?.title || "", /أغسل أسناني/, "Conditional reminder must preserve the requested task");
+assert.match(app, /metadata: \{ kind: "conditional_reminder"/, "Conditional reminders must be persisted as structured owner-scoped metadata");
+assert.match(app, /pending\?\.stage === "conditional_confirmation"/, "SOLINA must ask for completion after the trigger phrase and wait for confirmation");
 const weekdayReminder = parseTaskCommand("فكريني يوم الخميس الساعة 5 مساء أراجع المحاضرة", new Date("2026-11-28T10:00:00+02:00"));
 assert.equal(weekdayReminder?.action, "create", "Named weekdays must create a scheduled reminder");
 assert.equal(new Date(weekdayReminder.scheduledAt).getDay(), 4, "Thursday reminders must resolve to Thursday");
