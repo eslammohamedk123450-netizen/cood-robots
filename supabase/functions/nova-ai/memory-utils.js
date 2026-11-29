@@ -227,13 +227,49 @@ export function extractMemoryNumberSignature(value) {
   return candidates[0];
 }
 
+/**
+ * Split an explicitly labelled multi-fact memory bundle into independently
+ * retrievable facts. Only activates when the user explicitly says the facts
+ * are separate, so ordinary phrases such as "كلمة السر" remain untouched.
+ */
+export function parseLabeledMemoryFacts(value) {
+  const source = String(value ?? "").trim();
+  if (!/(?:اعتبريها|اعتبرها|اعتبرهم|اعتبريهم)\s+(?:ثلاثه?|ثلاثة|3)\s+(?:معلومات|حاجات)\s+(?:منفصله|منفصلة)|(?:كل\s+معلومه|كل\s+معلومة)\s+(?:لوحدها|منفصله|منفصلة)/iu.test(source)) return [];
+  const pattern = /(?:^|[\s،,;؛])((?:الكلمة|الكلمه|كلمة|كلمه|الرقم|رقم|الكود|كود|الموعد|موعد|ميعاد))\s*[:：]?\s*/giu;
+  const matches = [...source.matchAll(pattern)];
+  if (matches.length < 2 || matches.length > 8) return [];
+  const facts = [];
+  for (let index = 0; index < matches.length; index++) {
+    const match = matches[index];
+    const label = String(match[1] || "").replace(/^ال/u, "");
+    const start = (match.index ?? 0) + match[0].length;
+    const end = index + 1 < matches.length ? (matches[index + 1].index ?? source.length) : source.length;
+    let factValue = source.slice(start, end).trim();
+    factValue = factValue.replace(/\s+(?:اعتبريها|اعتبرها|اعتبرهم|اعتبريهم|واحتفظي|واحتفظ|احتفظي|احتفظ|وخلي|وما\s+تخلطي|وما\s+تخلط|مع\s+الاحتفاظ)\b[\s\S]*$/iu, "").trim();
+    factValue = factValue.replace(/^[\s:：،,;؛-]+|[\s،,;؛.!؟]+$/gu, "").trim();
+    if (!factValue) continue;
+    const normalizedLabel = normalizeMemoryText(label);
+    const isNumber = /^(?:ال)?(?:رقم|كود)$/u.test(normalizedLabel);
+    if (isNumber && /^[\d٠-٩\s-]+$/u.test(factValue)) {
+      factValue = factValue.replace(/[٠-٩]/g, (digit) => String(ARABIC_DIGITS.indexOf(digit))).replace(/[\s-]+/g, "");
+    }
+    const kind = /^(?:ال)?(?:كلمه)$/u.test(normalizedLabel) ? "word"
+      : isNumber ? "reference"
+      : "appointment";
+    const displayLabel = kind === "word" ? "الكلمة" : kind === "reference" ? "الرقم" : "الموعد";
+    facts.push({ label: displayLabel, value: factValue.slice(0, 500), kind });
+  }
+  return facts.length >= 2 ? facts : [];
+}
+
 export function classifyMemoryKind(value) {
   const text = normalizeMemoryText(value);
   const spokenNumbers = (text.match(/(?:^|\s)(?:واحد|واحده|اتنين|اثنين|تلاته|ثلاثه|اربعه|خمسه|ستة|سته|سبعه|تمانيه|تمنيه|ثمانيه|تسعه|عشره|حداشر|احداشر|اتناشر|اثناشر|عشرين|تلاتين|ثلاثين|اربعين|خمسين|ميه|مائه|الف)(?=\s|$)/gu) || []).length;
   if (/(?:مشروع|تطبيق|موقع|شركة|منصة|نظام)/u.test(text)) return "project";
   if (/(?:قرار|اتفقنا|اعتمدنا|هنستخدم|هنعمل|اخترنا)/u.test(text)) return "decision";
   if (/(?:مهمة|لازم|مطلوب|متبقي|هعمل|هتعمل|تابع|خلص)/u.test(text)) return "task";
-  if (extractMemoryNumberSignature(text) || /\d{3,}/u.test(text) || spokenNumbers >= 2) return "reference";
+  if (/(?:موعد|ميعاد|الموعد|الميعاد)\s*(?:يوم\s*)?(?:السبت|الاحد|الاثنين|الثلاثاء|الاربعاء|الخميس|الجمعة)/u.test(text)) return "appointment";
   if (/(?:^|\s)(?:الكلمة|كلمة|الكلمه|كلمه)(?:\s|$)/u.test(text)) return "word";
+  if (extractMemoryNumberSignature(text) || /\d{3,}/u.test(text) || spokenNumbers >= 2) return "reference";
   return "note";
 }
