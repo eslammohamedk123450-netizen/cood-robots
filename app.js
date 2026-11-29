@@ -2062,7 +2062,7 @@ function handleTaskDialogue(clean) {
   const snoozeCommand = /^(?:أجليها|اجليها|أجّلها|اجلها|فكريني\s+كمان|ذكريني\s+كمان|بعد\s+عشر\s+دقايق|بعد\s+10\s+دقايق|بعد\s+عشر\s+دقائق)/i.test(normalized);
   const pending = state.pendingTaskDraft;
   if (pending?.stage === "conditional_confirmation" || pending?.stage === "conditional_waiting") {
-    const answer = normalizeTaskText(clean).replace(/^(?:يا\\s*)?سولينا\\s*/, "").trim();
+    const answer = normalizeTaskText(clean).replace(/^(?:يا\s*)?سولينا\s*/, "").trim();
     if (/^(?:ايوه|أيوه|اه|آه|نعم|خلصت|تم|عملتها|عملت|انتهيت)$/.test(answer)) {
       state.pendingTaskDraft = null;
       return { handled: true, intent: { action: "complete_task", taskId: pending.taskId } };
@@ -2081,7 +2081,7 @@ function handleTaskDialogue(clean) {
     }
     // A waiting conditional reminder must not hijack unrelated conversation.
   }
-  if (pending?.stage === "conditional_waiting" && /^(?:خلصت|انتهيت|تم|عملتها|عملت)(?:\\s+منه)?[.!؟، ]*$/u.test(normalizeTaskText(clean))) {
+  if (pending?.stage === "conditional_waiting" && /^(?:خلصت|انتهيت|تم|عملتها|عملت)(?:\s+منه)?[.!؟، ]*$/u.test(normalizeTaskText(clean))) {
     state.pendingTaskDraft = null;
     return { handled: true, intent: { action: "complete_task", taskId: pending.taskId } };
   }
