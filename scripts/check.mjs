@@ -209,7 +209,8 @@ assert.match(app, /bridge\.speakText\(text, expectedRequestId\)/, "Native speech
 assert.match(app, /clearTimeout\(timeoutId\)/, "Native speech timeout must be cleared after completion");
 assert.match(app, /const rawReply = sanitizeInternalReply\(result\.reply/, "AI reply must be sanitized before emotion parsing");
 assert.match(app, /connectSpeechAnalyser/, "Audio waveform must be analyzed for the orb");
-assert.match(app, /if \(!analyser\) source\.connect\(speechAudioContext\.destination\)/, "Audio playback must connect directly to speakers when waveform analysis is unavailable");
+assert.match(app, /function connectSpeechAnalyser\(source\)[\s\S]{0,220}source\.connect\(speechAudioContext\.destination\)/, "Audio must connect directly to speakers before optional waveform analysis");
+assert.match(app, /source\.connect\(analyser\)/, "Waveform analysis must tap the audio in parallel without being the speaker output path");
 assert.match(app, /\[NOVA_EMOTION:/, "AI must provide emotion markers for speech segments");
 assert.match(app, /قسّم ردك إلى أجزاء طبيعية حسب تغيّر المعنى/, "AI prompt must request context-based emotion changes");
 assert.match(app, /أنتِ سولينا، بنت مصرية مستقلة الشخصية/, "Solina must have a distinct, consistently feminine identity");
