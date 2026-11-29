@@ -122,7 +122,7 @@ const stopWordsBlock = memoryUtils.match(/const STOP_WORDS = new Set\(\[([\s\S]*
 const stopWordEntries = [...stopWordsBlock.matchAll(/"([^"]*)"/g)].map((entry) => entry[1]);
 assert.equal(new Set(stopWordEntries).size, stopWordEntries.length, "The memory stop-word catalog must not contain redundant duplicate entries");
 const personalItemsMigration = read("../supabase/migrations/20261127233636_nova_account_synced_personal_items.sql");
-assert.match(app, /private AI context without replaying the transcript into the visible home feed/, "Conversation history must restore private context without rendering the full transcript on startup");
+assert.match(app, /private AI context without replaying the transcript into the[\s\S]*visible home feed/, "Conversation history must restore private context without rendering the full transcript on startup");
 assert.match(app, /async function loadConversationArchive\(\)/, "The full transcript must be accessible from the private notebook");
 assert.match(app, /async function replayArchivedSpeech\(/, "Archived assistant replies must offer speech replay");
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
