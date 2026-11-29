@@ -248,6 +248,7 @@ assert.match(app, /await speakWithDevice\(spokenText, speechSegments\)/, "Cloud 
 assert.match(app, /return female\(egyptian\) \|\| egyptian\[0\] \|\| female\(arabic\) \|\| arabic\[0\] \|\| null/, "Device TTS must never bind Arabic text to an unrelated non-Arabic voice");
 assert.match(app, /utterance\.lang = \/\^ar\(\?:-\|\$\)\/i\.test\(String\(voice\?\.lang \|\| ""\)\) \? voice\.lang : "ar-EG"/, "Browser TTS must request Egyptian Arabic even when no Arabic voice is enumerated");
 assert.match(app, /المتصفح لم يبدأ نطق النص العربي/, "Device TTS must expose a clear timeout when browser speech never starts");
+assert.match(app, /Browser TTS audio is not exposed to Web Audio; animate only when the engine reports text boundaries/, "Browser TTS must not animate the orb using estimated time when audio is not available for analysis");
 assert.match(app, /testDeviceSpeech/, "A dedicated Arabic speech test must be available separately from the speaker beep");
 assert.match(html, /اختبار نطق جملة عربية من الجهاز/, "The UI must expose a real Arabic speech test, not only a tone test");
 assert.match(app, /فشل الصوت السحابي:[\s\S]{0,240}وفشل صوت الجهاز:/, "When both cloud and device TTS fail, both root errors must be shown");
