@@ -27,9 +27,13 @@ public class AlarmActivity extends Activity {
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
     private boolean alarmDismissed = false;
+    private boolean acknowledgementInProgress = false;
     private boolean reminderMode = false;
     private String spokenPrompt = "";
     private final Handler alarmHandler = new Handler(Looper.getMainLooper());
+    private final Runnable acknowledgementTimeout = () -> {
+        if (!alarmDismissed && acknowledgementInProgress) stopAlarm();
+    };
     private final Runnable repeatSpokenPrompt = () -> {
         if (alarmDismissed || isFinishing()) return;
         stopWakeWordRecognition();
@@ -120,6 +124,7 @@ public class AlarmActivity extends Activity {
                             runOnUiThread(() -> {
                                 if (alarmDismissed || isFinishing()) return;
                                 if ("solina_alarm_ack".equals(utteranceId)) {
+                                    alarmHandler.removeCallbacks(acknowledgementTimeout);
                                     stopAlarm();
                                     return;
                                 }
@@ -132,7 +137,7 @@ public class AlarmActivity extends Activity {
                         }
                         @Override public void onError(String utteranceId) {
                             runOnUiThread(() -> {
-                                if ("solina_alarm_ack".equals(utteranceId)) stopAlarm();
+                                if ("solina_alarm_ack".equals(utteranceId)) { alarmHandler.removeCallbacks(acknowledgementTimeout); stopAlarm(); }
                                 else if (!alarmDismissed) {
                                     resumeAlarmSound();
                                     startWakeWordRecognition();
@@ -167,6 +172,8 @@ public class AlarmActivity extends Activity {
     }
 
     private void acknowledgeAndStop() {
+        if (alarmDismissed || acknowledgementInProgress) return;
+        acknowledgementInProgress = true;
         stopWakeWordRecognition();
         alarmHandler.removeCallbacks(repeatSpokenPrompt);
         pauseAlarmSound();
@@ -175,7 +182,10 @@ public class AlarmActivity extends Activity {
                     ? "تمام، سجلت إنك خلصت الموعد. شكرًا."
                     : "تمام، سجلت إنك صحيت. صباح النشاط!";
             int result = textToSpeech.speak(acknowledgement, TextToSpeech.QUEUE_FLUSH, null, "solina_alarm_ack");
-            if (result != TextToSpeech.ERROR) return;
+            if (result != TextToSpeech.ERROR) {
+                alarmHandler.postDelayed(acknowledgementTimeout, 8000L);
+                return;
+            }
         }
         stopAlarm();
     }
@@ -193,6 +203,7 @@ public class AlarmActivity extends Activity {
     private void stopAlarm() {
         alarmDismissed = true;
         alarmHandler.removeCallbacks(repeatSpokenPrompt);
+        alarmHandler.removeCallbacks(acknowledgementTimeout);
         stopWakeWordRecognition();
         if (textToSpeech != null) {
             try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) { }
@@ -267,6 +278,7 @@ public class AlarmActivity extends Activity {
 
     @Override protected void onDestroy() {
         alarmHandler.removeCallbacks(repeatSpokenPrompt);
+        alarmHandler.removeCallbacks(acknowledgementTimeout);
         if (!alarmDismissed) resumeAlarmSound();
         stopWakeWordRecognition();
         if (textToSpeech != null) {
