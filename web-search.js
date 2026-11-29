@@ -8,7 +8,7 @@ function normalizeArabic(value) {
 }
 function detectCompany(value) {
   const text = normalizeArabic(value);
-  if (/\bopen\s*ai\b|\bopen\s*اي\s*اي\b|openai|اوبن\s*اي\s*اي|اوبن\s*ايه\s*اي/.test(text)) return "OpenAI";
+  if (/\bopen\s*ai\b|open\s*اي\s*اي|openai|اوبن\s*اي\s*اي|اوبن\s*ايه\s*اي/.test(text)) return "OpenAI";
   if (/anthropic|انثروبيك/.test(text)) return "Anthropic";
   if (/google|جوجل/.test(text)) return "Google";
   if (/microsoft|مايكروسوفت/.test(text)) return "Microsoft";
@@ -35,7 +35,7 @@ export function buildLiveSearchQuery(currentText, priorUserTurns = []) {
     const topic = asksReleases ? " latest releases and developments" : " latest news and developments";
     return company + topic + (recent ? " when:7d" : "");
   }
-  if (/(?:اي|أي)\s+اخبار|اخبار\s+عامه|اخر\s+الاخبار|احدث\s+الاخبار/.test(normalized)) {
+  if (/(?:اي|أي)\s+اخبار|على\s+(?:اي|أي)\s+اخبار|اخبار\s+عامه|اخر\s+الاخبار|احدث\s+الاخبار/.test(normalized)) {
     return "latest news" + (recent ? " when:7d" : "");
   }
   let query = current
