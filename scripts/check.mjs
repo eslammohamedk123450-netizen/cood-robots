@@ -995,3 +995,6 @@ assert.match(edge, /getInstantSocialReply\(latestUserText\)/, "The server must i
 assert.match(edge, /AbortSignal\.timeout\(15000\)/, "Each main model attempt must have a bounded deadline");
 assert.match(edge, /usableModels\.slice\(0, 2\)/, "Chat fallback must be bounded to two usable models");
 assert.match(edge, /aiPreference\?\.routing_mode === "multi"/, "Multi-agent calls must require explicit opt-in instead of running automatically");
+
+assert.match(edge, /if \(req\.signal\.aborted\) return json\(\{ error: "تم إلغاء الطلب\."/ , "Internal provider timeouts must fall through to the next model; only user cancellation stops the turn");
+assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry must be recorded without exposing credentials");
