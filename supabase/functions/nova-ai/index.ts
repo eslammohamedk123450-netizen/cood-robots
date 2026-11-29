@@ -1994,9 +1994,9 @@ Deno.serve(async (req: Request) => {
             const selectedNotes = candidatePool.filter((note: any) => semanticIds.includes(note.id));
             const normalizedRecallQuery = normalizeMemoryText(latestUserText);
             const requestedFactLabels = [
-              /(?:^|\\s)(?:كلمه|الكلمه)(?:\\s|$)/u,
-              /(?:^|\\s)(?:رقم|الرقم|كود|الكود)(?:\\s|$)/u,
-              /(?:^|\\s)(?:موعد|الموعد|ميعاد|الميعاد)(?:\\s|$)/u,
+              /(?:^|\s)(?:كلمه|الكلمه)(?:\s|$)/u,
+              /(?:^|\s)(?:رقم|الرقم|كود|الكود)(?:\s|$)/u,
+              /(?:^|\s)(?:موعد|الموعد|ميعاد|الميعاد)(?:\s|$)/u,
             ].filter((pattern) => pattern.test(normalizedRecallQuery)).length;
             const asksForFactSet = requestedFactLabels >= 2 ||
               /(?:قارن|قارني|مقارنه|مقارنة|كل المعلومات|المعلومات الجديده|المعلومات الجديدة|الاختبار الاخير|الاختبار الأخير)/u.test(normalizedRecallQuery);
