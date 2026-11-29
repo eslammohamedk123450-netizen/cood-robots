@@ -105,3 +105,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Await the asynchronous instant social/greeting reply before displaying, saving, or speaking it; prevents Promise objects from leaking into conversation text and `.trim()` persistence.
 - [x] Add source regression assertions for awaited greeting handling and the former unawaited pattern.
 - [ ] Verify the complete regression workflow after this fix; repository CI has not yet confirmed this commit.
+
+
+## Natural conversation and stale client cache — 2026-11-29
+- [x] Remove canned greeting shortcuts on client and server; greetings and casual conversation now use the normal AI chat route.
+- [x] Bump web app script cache key to force refresh of previously cached app.js.
+- [x] Add regressions for natural routing and cache-key refresh.
+- [ ] Verify CI, Pages deployment, and Supabase Edge Function deployment; then test spoken greetings/casual turns on-device.
