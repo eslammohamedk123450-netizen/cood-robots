@@ -14,8 +14,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=solina-voice-orb-v9">
-  <link rel="stylesheet" href="solina-voice.css?v=visible-chat-composer-v1">
+  <link rel="stylesheet" href="style.css?v=solina-voice-orb-v10">
+  <link rel="stylesheet" href="solina-voice.css?v=voice-first-composer-v2">
 </head>
 <body>
   <div class="auth-gate" id="authGate">
@@ -52,10 +52,10 @@
       </section>
       <p class="solina-hint" id="voiceHint">قولي «سولينا» عشان أرد عليكي · اضغطي الميكروفون لبدء الاستماع</p>
       <div class="conversation-log solina-conversation-feed" id="conversationLog" aria-live="polite"><p class="empty-conversation">ابدأ أول حديث بينا 💗</p></div>
-      <form class="text-entry solina-text-entry" id="textForm"><input id="textInput" type="text" autocomplete="off" placeholder="اكتب رسالة لسولينا..." aria-label="اكتب رسالة"><button type="submit" aria-label="إرسال">➤</button></form>
+      <form class="text-entry solina-text-entry hidden" id="textForm" aria-hidden="true"><input id="textInput" type="text" autocomplete="off" placeholder="اكتب رسالة لسولينا..." aria-label="اكتب رسالة"><button type="submit" aria-label="إرسال">➤</button></form>
       <aside class="conversation-panel solina-drawer hidden" id="conversationPanel" aria-label="القائمة والمحادثة">
         <div class="conversation-head"><div><span class="eyebrow">SOLINA</span><h2>محادثتنا</h2></div><button class="icon-button" id="closeDrawer" type="button" aria-label="إغلاق القائمة">×</button></div>
-        <button class="drawer-action" id="drawerTextButton" type="button">✎ <span>اكتبي رسالة</span></button>
+        <button class="drawer-action" id="drawerTextButton" type="button" aria-controls="textForm" aria-expanded="false">✎ <span>اكتبي رسالة</span></button>
         <button class="drawer-action" id="drawerHistoryButton" type="button">☰ <span>سجل المحادثات</span></button>
         <button class="text-button" id="clearConversation" type="button">مسح المحادثة الحالية</button>
         <label class="history-picker-label" for="conversationHistorySelect">محادثات سابقة</label>
@@ -188,6 +188,6 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="pin.js?v=persistent-owner-session-v25"></script>
   <script src="solina-wave.js?v=2"></script>
-  <script type="module" src="app.js?v=solina-adaptive-latency-v1"></script>
+  <script type="module" src="app.js?v=solina-voice-first-v2"></script>
 </body>
 </html>
