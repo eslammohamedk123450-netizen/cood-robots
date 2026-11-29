@@ -134,6 +134,16 @@ export function parseTaskCommand(value, now = new Date()) {
     if (/^(?:ال)?(?:بلوتوث|واي\s*فاي|وايفاي|فلاش|كشاف)$/i.test(appName)) return { action: "unsupported_device", command: text };
     if (appName.length >= 2 && appName.length <= 60) return { action: "open_app", appName };
   }
+  // Event-triggered reminders are stored as tasks with structured metadata,
+  // then activated by a later spoken/chat phrase rather than a guessed clock time.
+  const conditionalReminder = text.match(/(?:لما|عندما)\\s+(?:(?:انا|أنا)\\s*)?(?:أ|ا)قول(?:ك)?\\s+(.+?)\\s+(?:فكريني|فكرني|ذكريني|ذكرني|نبهيني|نبهني)\\s+(.+)$/u);
+  if (conditionalReminder) {
+    const triggerPhrase = conditionalReminder[1].trim().slice(0, 100);
+    const title = conditionalReminder[2].trim().replace(/^(?:إني|اني|إن أنا|ان انا)\\s+/, "").slice(0, 160);
+    if (triggerPhrase.length >= 2 && title.length >= 2) {
+      return { action: "create_conditional_reminder", triggerPhrase, triggerNormalized: normalizeTaskText(triggerPhrase), title };
+    }
+  }
   const isAlarm = /صحيني|صحييني|اصحيني|اصحى|صحينيلي|صحينى|فوقيني|نبهيني|(?:اعملي|اعمليلي|اعمل|اعمللي|سجلي|سجل|اضبطيلي|اضبطلي|اضبطي|اضبط|ظبطيلي|ظبطلي|ظبطي|ظبط)\s+(?:لي\s+)?(?:منبه|الساعة)|منبه\s+(?:الساعه|الساعة|\d|بعد|بكره|بكرة|الفجر)/.test(text);
   const isReminder = /فكريني|فكرني|ذكريني|ذكرني|نبهيني|نبهني|تذكير|تذكيرني|سجل.*مهمه|سجلي.*مهمه|عندي.*(?:معاد|موعد)|(?:معاد|موعد).*(?:بكره|بكرة|غدا|النهارده|اليوم)/.test(text);
   const isList = /(?:وريني|اعرضي|اعرض|قوليلي|شوفي).*(?:التذكيرات|التذكير|المنبهات|المنبه|المهام)|(?:التذكيرات|التذكير|المنبهات|المنبه|المهام).*(?:عندي|المحفوظ|الموجود)/.test(text);
