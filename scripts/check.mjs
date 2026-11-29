@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, parseLabeledMemoryFacts, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, parseLabeledMemoryFacts, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys, rankMemoryRecallCandidates } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "../conversation-quality.js";
@@ -879,6 +879,16 @@ assert.equal(classifyMemoryKind("رقم الحساب ١٢٣٤٥٦"), "reference"
 assert.equal(classifyMemoryKind("الرقم ده 1 2 3 4 5"), "reference", "Digit-by-digit references must be categorized as reference memories");
 assert.equal(extractMemoryNumberSignature("الرقم ده 1 2 3 4 5"), "12345", "Spaced digit-by-digit numbers must yield one stable memory key");
 assert.equal(extractMemoryNumberSignature("ه الرقم ده 1 2 3 4 5 سولينا خليكي فاكره الرقم ده 1 2 3 4 5"), "12345", "Repeated ASR copies of the same number must share one stable key");
+const lexicalMemoryCandidates = [
+  { id: "melon", title: "معلومة تجريبية", content: "الكلمة السرية هي بطيخ", created_at: "2026-11-20T10:00:00Z" },
+  { id: "number", title: "مرجع حساب", content: "رقم الحساب 1 2 3 4 5", created_at: "2026-11-21T10:00:00Z" },
+  { id: "unrelated", title: "معلومة أخرى", content: "اسم المشروع هو النور", created_at: "2026-11-22T10:00:00Z" },
+];
+assert.deepEqual(rankMemoryRecallCandidates(lexicalMemoryCandidates, "هات المعلومة اللي فيها كلمة بطيخ").map((item) => item.id), ["melon"], "Memory recall must fall back to exact user words when semantic ranking yields no usable IDs");
+assert.deepEqual(rankMemoryRecallCandidates(lexicalMemoryCandidates, "فاكرة الرقم ١ ٢ ٣ ٤ ٥؟").map((item) => item.id), ["number"], "Memory recall fallback must match Arabic spoken digit sequences exactly");
+assert.deepEqual(rankMemoryRecallCandidates(lexicalMemoryCandidates, "فاكرة معلومة مش موجودة؟"), [], "Memory recall fallback must never return an unrelated note when no exact lexical match exists");
+assert.deepEqual(rankMemoryRecallCandidates(lexicalMemoryCandidates, "فاكرة؟"), [], "Memory recall fallback must not guess when the query has no identifying words or number");
+
 assert.deepEqual(parseExplicitMemoryCorrection("عايزك تصححي الرقم اللي انت حفظتيه خليه 9 8 7 6 5 سولينا"), { target: "", value: "9 8 7 6 5" }, "Colloquial correction requests with filler and wake words must be accepted");
 
 assert.equal(isExplicitMemoryRecall("فاكرة الرقم؟"), true, "Natural vague recall must activate deterministic memory retrieval");
