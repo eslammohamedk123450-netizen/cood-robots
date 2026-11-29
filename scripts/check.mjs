@@ -986,6 +986,13 @@ assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: t
 
 
 
+assert.match(app, /const needsToolPlanning = \/\//, "Routine chat must bypass semantic tool-planning round trips");
+assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
+assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
+assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
+assert.match(html, /app\.js\?v=solina-adaptive-latency-v1/, "Web client cache key refreshes for latency optimization");
+assert.match(android, /solina-adaptive-latency-v1/, "Android cache key refreshes for latency optimization");
+
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
 assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not shortcut greetings around the natural AI conversation pipeline");
