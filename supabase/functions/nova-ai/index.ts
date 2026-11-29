@@ -685,6 +685,7 @@ Deno.serve(async (req: Request) => {
       tts_gemini: 12,
       speech_get: 30,
       speech_save: 5,
+      speech_activate: 10,
       speech_voices: 10,
       history_list: 60,
       history_load: 60,
