@@ -20,8 +20,10 @@ public class AlarmPlaybackService extends Service {
     public static final String ACTION_RESUME = "com.solina.assistant.RESUME_ALARM_AUDIO";
     private static final int NOTIFICATION_ID = 74102;
     private MediaPlayer player;
+    private String activeTaskId = "";
 
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && intent.hasExtra("task_id")) activeTaskId = intent.getStringExtra("task_id");
         if (intent != null && ACTION_STOP.equals(intent.getAction())) {
             stopPlayback(); stopForeground(true); stopSelf(); return START_NOT_STICKY;
         }
@@ -46,7 +48,7 @@ public class AlarmPlaybackService extends Service {
             channel.setDescription("صوت مستمر حتى إيقاف منبه الاستيقاظ");
             manager.createNotificationChannel(channel);
         }
-        Intent open = new Intent(this, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        Intent open = new Intent(this, AlarmActivity.class).putExtra("task_id", activeTaskId).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent pending = PendingIntent.getActivity(this, NOTIFICATION_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "solina_alarm_audio") : new Notification.Builder(this);
         return builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm).setContentTitle("سولينا — تنبيه صوتي")
