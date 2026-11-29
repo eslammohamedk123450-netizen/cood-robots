@@ -166,6 +166,8 @@
         </label>
         <button type="button" class="save-button" id="reloadSpeechVoices">تحديث قائمة الأصوات</button>
         <p class="settings-feedback" id="speechFeedback" role="status">لم يتم إعداد مفتاح مزود الصوت بعد.</p>
+        <button type="button" class="secondary-button" id="testSpeechOutput">اختبار صوت السماعة (نغمة قصيرة)</button>
+        <p class="security-note">الاختبار يشغّل نغمة مباشرة من المتصفح دون استخدام مزود صوت أو مفتاح API. بعد سماعها أو عدم سماعها، ستعرف هل مخرج الصوت الأساسي يعمل.</p>
                 <p class="security-note">اختيار الصوت يُحفظ على الجهاز. اختاري صوتًا عربيًا مناسبًا وجرّبيه قبل الاعتماد عليه. TTSForFree يستخدم مهمة توليد غير متزامنة وقد يستغرق وقتًا أطول من المزودات الفورية.</p>
       </section></section>
 <section class="settings-page" data-settings-page="ai" hidden><div class="settings-page-intro"><span class="settings-page-kicker">SOLINA CONTROL CENTER</span><h3>مركز الذكاء الاصطناعي</h3><p>إدارة مزودي الذكاء الاصطناعي ومفاتيحهم ونماذجهم.</p></div><section class="settings-section">
@@ -194,6 +196,6 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="pin.js?v=persistent-owner-session-v25"></script>
   <script src="solina-wave.js?v=2"></script>
-  <script type="module" src="app.js?v=solina-voice-fix-v13"></script>
+  <script type="module" src="app.js?v=solina-voice-fix-v14"></script>
 </body>
 </html>
