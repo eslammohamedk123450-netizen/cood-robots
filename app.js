@@ -109,10 +109,20 @@ async function replayArchivedSpeech(text, conversationId) {
       for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
       const url = URL.createObjectURL(new Blob([bytes], { type: saved.mime_type }));
       const audio = new Audio(url);
+      audio.preload = "auto"; audio.playsInline = true;
       state.audio = { pause: () => { audio.pause(); URL.revokeObjectURL(url); state.audio = null; } };
-      try { await audio.play(); await new Promise(resolve => { audio.onended = resolve; audio.onerror = resolve; }); }
-      finally { URL.revokeObjectURL(url); state.audio = null; }
-      return;
+      try {
+        await audio.play();
+        await new Promise((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error("مهلة تشغيل الصوت المحفوظ انتهت.")), 45000);
+          audio.onended = () => { clearTimeout(timer); resolve(); };
+          audio.onerror = () => { clearTimeout(timer); reject(new Error("فشل ملف الصوت المحفوظ.")); };
+        });
+        return;
+      } catch (archivePlaybackError) {
+        console.warn("SOLINA archived audio playback failed; fallback to fresh TTS:", archivePlaybackError);
+        try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (_) {}
+      } finally { URL.revokeObjectURL(url); state.audio = null; }
     }
   }
   await speak(text);
@@ -455,6 +465,7 @@ function speakWithNativeDevice(text, segments = [], playbackId) {
       // Only the event belonging to this exact playback may settle this promise.
       if (String(detail.requestId ?? "") !== expectedRequestId) return;
       if (detail.event === "start") {
+        if (timeoutId) { clearTimeout(timeoutId); timeoutId = 0; }
         startedAt = performance.now();
         setStatus(personas[state.persona].name + " بيتكلم...", "speaking");
         rafId = requestAnimationFrame(animate);
