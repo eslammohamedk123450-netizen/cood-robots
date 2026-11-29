@@ -48,6 +48,8 @@ assert.match(serverSource, /if \(affirmative && pendingRows\?\.length === 1\)/, 
 assert.match(serverSource, /if \(negative && pendingRows\?\.length\)/, "The user must be able to reject a pending deletion without changing the item");
 assert.match(serverSource, /delete_fact_confirmation/, "Partial fact deletion must preserve the other facts in the same saved note");
 assert.match(serverSource, /Choose archive_item for deleting\/forgetting a saved note or task/, "The intent planner must understand natural deletion requests");
+assert.match(serverSource, /امسحي المعلومة دي[\s\S]*شيلي كلمة مانجو/, "The intent planner must understand natural Egyptian deletion phrasing");
+assert.match(serverSource, /امسحي\|احذف\|احذفي/, "The action interpreter must run for common spoken deletion variants");
 
 assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, conversation_relation: "topic_change" }, "خلينا نغير الموضوع ونحكي نكتة")?.conversation_relation, "topic_change", "AI topic relation must be retained without phrase matching");
 assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99, target_description: "الرقم", new_value: "123" }, "خلينا نغير الموضوع ونحكي نكتة")?.intent, "correct_memory", "The validator must not override the model with phrase-based topic rules");
