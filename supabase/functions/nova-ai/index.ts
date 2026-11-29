@@ -2134,7 +2134,8 @@ Deno.serve(async (req: Request) => {
         for (const entry of usableModels.slice(0, 2)) {
           try { rawReply = await runAgent(entry); selected = entry; agentMode = "single"; agentsUsed = 1; break; }
           catch (error) {
-            if (req.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return json({ error: "تم إلغاء الطلب." }, 499, origin);
+            if (req.signal.aborted) return json({ error: "تم إلغاء الطلب." }, 499, origin);
+            console.warn("NOVA_PROVIDER_TIMING", JSON.stringify({ model: entry.model.model_id, provider: entry.providerType, outcome: "failure", error: String(error).slice(0, 160) }));
             failures.push(entry.modelLabel + ": " + String(error).slice(0, 240));
           }
         }
