@@ -130,6 +130,10 @@ public class AlarmActivity extends Activity {
                                     stopAlarm();
                                     return;
                                 }
+                                if ("solina_alarm_snooze".equals(utteranceId)) {
+                                    snoozeReminderAndClose();
+                                    return;
+                                }
                                 if ("solina_alarm_prompt".equals(utteranceId)) {
                                     startWakeWordRecognition();
                                     alarmHandler.removeCallbacks(repeatSpokenPrompt);
@@ -235,12 +239,12 @@ public class AlarmActivity extends Activity {
                 @Override public void onResults(Bundle results) {
                     userSpeaking = false;
                     ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (matches != null) for (String phrase : matches) if (isStopPhrase(phrase)) { runOnUiThread(() -> acknowledgeAndStop()); return; }
+                    if (matches != null) for (String phrase : matches) if (handleReminderVoiceCommand(phrase)) return;
                     restartWakeRecognition();
                 }
                 @Override public void onPartialResults(Bundle partial) {
                     ArrayList<String> matches = partial.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                    if (matches != null) for (String phrase : matches) if (isStopPhrase(phrase)) { runOnUiThread(() -> acknowledgeAndStop()); return; }
+                    if (matches != null) for (String phrase : matches) if (handleReminderVoiceCommand(phrase)) return;
                 }
                 @Override public void onEvent(int eventType, Bundle params) { }
             });
@@ -248,9 +252,71 @@ public class AlarmActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
+    private boolean handleReminderVoiceCommand(String phrase) {
+        if (isStopPhrase(phrase)) {
+            runOnUiThread(this::acknowledgeAndStop);
+            return true;
+        }
+        if (reminderMode && isSnoozePhrase(phrase)) {
+            runOnUiThread(this::acknowledgeAndSnooze);
+            return true;
+        }
+        return false;
+    }
+
+    private boolean isSnoozePhrase(String phrase) {
+        String clean = normalizeVoicePhrase(phrase);
+        return clean.equals("لسه") || clean.contains("لسه") || clean.contains("بعد شويه")
+                || clean.contains("بعد عشر دقايق") || clean.contains("بعد عشر دقائق")
+                || clean.contains("فكريني كمان") || clean.contains("ذكريني كمان")
+                || clean.contains("اجلي") || clean.contains("مش دلوقتي");
+    }
+
+    private String normalizeVoicePhrase(String phrase) {
+        return (phrase == null ? "" : phrase.toLowerCase(java.util.Locale.ROOT))
+                .replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+                .replace("ى", "ي").replaceAll("[\\p{Punct}]", " ").replaceAll("\\s+", " ").trim();
+    }
+
+    private void acknowledgeAndSnooze() {
+        if (alarmDismissed || acknowledgementInProgress || !reminderMode) return;
+        acknowledgementInProgress = true;
+        stopWakeWordRecognition();
+        alarmHandler.removeCallbacks(repeatSpokenPrompt);
+        pauseAlarmSound();
+        if (textToSpeech != null && ttsReady) {
+            int result = textToSpeech.speak("تمام، هسيبك دلوقتي وهفكرك كمان عشر دقايق.", TextToSpeech.QUEUE_FLUSH, null, "solina_alarm_snooze");
+            if (result != TextToSpeech.ERROR) {
+                alarmHandler.postDelayed(acknowledgementTimeout, 8000L);
+                return;
+            }
+        }
+        snoozeReminderAndClose();
+    }
+
+    private void snoozeReminderAndClose() {
+        if (alarmDismissed) return;
+        alarmDismissed = true;
+        alarmHandler.removeCallbacks(repeatSpokenPrompt);
+        alarmHandler.removeCallbacks(acknowledgementTimeout);
+        stopWakeWordRecognition();
+        if (textToSpeech != null) {
+            try { textToSpeech.stop(); textToSpeech.shutdown(); } catch (Exception ignored) { }
+            textToSpeech = null;
+        }
+        long next = System.currentTimeMillis() + 10L * 60L * 1000L;
+        AlarmScheduler.cancel(this, taskId);
+        TaskStore.setNextFollowUp(this, taskId, next);
+        AlarmScheduler.scheduleFollowUp(this, taskId, next);
+        TaskStore.recordPendingSync(this, taskId, "active", next);
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(taskId.hashCode());
+        ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74102);
+        stopService(new Intent(this, AlarmPlaybackService.class));
+        finish();
+    }
+
     private boolean isStopPhrase(String phrase) {
-        String clean = phrase == null ? "" : phrase.toLowerCase(java.util.Locale.ROOT)
-                .replaceAll("[\\p{Punct}\\s]", "").replace("أ", "ا").replace("إ", "ا").replace("آ", "ا");
+        String clean = normalizeVoicePhrase(phrase).replace(" ", "");
         return clean.contains("اناقمت") || clean.contains("قمت") || clean.contains("صحيت") || clean.contains("صاحي")
                 || clean.contains("خلصت") || clean.contains("انتهيت") || clean.contains("خلاص")
                 || clean.contains("وقفت") || clean.contains("اوقفيالمنبه") || clean.contains("اوقفالمنبه")
