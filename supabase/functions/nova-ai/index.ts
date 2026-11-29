@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { validateConversationIntent } from "./conversation-intent.js";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText } from "./memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText, parseLabeledMemoryFacts } from "./memory-utils.js";
 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
@@ -477,6 +477,7 @@ const MEMORY_RECALL_INSTRUCTION = [
   "For corrected facts, the semantic graph is the canonical current-state source: any fact marked provenance=user_correction has value as the current truth and previous_value as historical only. Never answer from the original text when it conflicts with a corrected graph fact. Treat uncorrected original facts as valid only when no later correction supersedes them.",
   "When correction_history is supplied, match the requested subject and property to the exact history entry. Do not select a corrected note merely because it contains another correction. If the query names a project or subject, it must match that subject.",
   "Understand conversational follow-ups, self-corrections, and noisy speech transcripts from context. Use semantic meaning, not fixed keyword dictionaries. If the target/property is unclear, abstain instead of cross-matching unrelated subjects.",
+  "When the user asks for several separate facts (for example a word, a number, and an appointment), select every relevant saved record, not just the most similar single record. Preserve each record's original type and saved_at timestamp. For comparison requests, include both the newly saved facts and relevant earlier facts, without inventing dates or merging unrelated values.",
   "Return JSON only: {selected_ids:string[], confidence:number, reason:string}. Include at most 8 IDs that are genuinely relevant. If uncertain or ambiguous, return multiple plausible IDs with a low confidence. Never fabricate IDs or facts."
 ].join(" ");
 
@@ -1800,6 +1801,66 @@ Deno.serve(async (req: Request) => {
       const saveNotePayload = asksRecall ? null :
         intentPlan?.intent === "save_memory" ? intentPlan.memory_content : null;
       if (saveNotePayload) {
+        const labeledFacts = parseLabeledMemoryFacts(saveNotePayload);
+        if (labeledFacts.length >= 2) {
+          const bundleId = crypto.randomUUID();
+          const entries = labeledFacts.map((fact: any) => {
+            const content = fact.label + ": " + fact.value;
+            const graph = buildMemoryGraph(content, {
+              memory_kind: fact.kind,
+              summary: content,
+              topics: [fact.label],
+              entities: [],
+              facts: [{
+                subject: fact.label,
+                predicate: "القيمة",
+                value: fact.value,
+                value_type: fact.kind,
+                context: "معلومة مستقلة محفوظة ضمن مجموعة واحدة",
+                qualifiers: [],
+                evidence: content,
+                confidence: 1,
+              }],
+              relations: [],
+            });
+            return {
+              user_id: userId,
+              item_type: "note",
+              title: content.slice(0, 160),
+              content,
+              metadata: {
+                source: "explicit_voice_or_chat_memory",
+                explicit_save: true,
+                memory_kind: fact.kind,
+                memory_bundle_id: bundleId,
+                memory_bundle_source: saveNotePayload,
+                memory_graph: graph,
+                memory_graph_status: "complete",
+              },
+            };
+          });
+          const { data: existingFacts, error: existingFactsError } = await admin.from("nova_personal_items")
+            .select("content").eq("user_id", userId).eq("item_type", "note").eq("status", "active")
+            .in("content", entries.map((entry: any) => entry.content));
+          if (existingFactsError) throw existingFactsError;
+          const existingContents = new Set((existingFacts ?? []).map((item: any) => String(item.content)));
+          const missingEntries = entries.filter((entry: any) => !existingContents.has(entry.content));
+          if (missingEntries.length) {
+            const { error: bundleSaveError } = await admin.from("nova_personal_items").insert(missingEntries);
+            if (bundleSaveError) throw bundleSaveError;
+          }
+          const labels = labeledFacts.map((fact: any) => fact.label).join("، ");
+          return json({
+            reply: missingEntries.length
+              ? "حاضر، حفظت " + labeledFacts.length + " معلومات منفصلة: " + labels + ". وكل معلومة ليها نوعها وتاريخ حفظها."
+              : "المعلومات الثلاثة موجودة بالفعل عندي، واحتفظت بكل واحدة منفصلة وبنوعها.",
+            memory_saved: missingEntries.length > 0,
+            saved_note: true,
+            duplicate: missingEntries.length === 0,
+            memory_kind: "bundle",
+            memory_fact_count: labeledFacts.length,
+          }, 200, origin);
+        }
         const noteTitle = saveNotePayload.replace(/\s+/g, " ").slice(0, 160);
         let interpretedMemory: any = null;
         try {
