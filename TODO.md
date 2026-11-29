@@ -124,3 +124,16 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [ ] Run the full repository test workflow and confirm the Pages deployment; the visible combined status currently reports a failed Railway integration check, not a confirmed GitHub Pages test result.
 - [ ] Build the Android APK and verify the spoken alarm lifecycle on a real device, including Arabic TTS availability, speech recognition handoff, repeated prompts, stop/acknowledgement, and ringtone fallback. This uses the Android system voice, not the selected cloud TTS provider.
 - [ ] Verify the phrase-triggered reminder on the owner's Android device, including trigger matching, completion after saying "لسه", unrelated conversation between trigger and completion, and cancellation. It requires SOLINA to be open and receiving speech/text; it is not an always-on background listener.
+
+
+## Android reminders and memory reliability — 2026-11-29
+- [x] Separate Android reminders from wake-up alarms: due reminders post standard native notifications and no longer start alarm audio or force a full-screen alarm activity.
+- [x] Keep explicit wake-up alarms on the dedicated AlarmManager alarm-clock and playback path.
+- [x] Cancel all pending reminder stages, including hourly follow-ups, when a reminder is completed from its Android notification.
+- [x] Add regression assertions for notification-only reminders, exact scheduling, snooze, completion cleanup, and exact-alarm permission checks.
+- [x] Add a deterministic, exact-word/number memory recall fallback when semantic ranking fails or returns no valid candidate IDs; it returns no result rather than guessing when nothing matches.
+- [x] Add regression fixtures for distinctive-word recall, Arabic spoken-digit recall, no-match behavior, and vague recall without identifying terms.
+- [x] Deploy the updated `nova-ai` Edge Function; verified active version 148 includes the memory fallback.
+- [ ] Run the full repository `npm test` and confirm the GitHub Pages workflow result; no successful test result has been verified yet.
+- [ ] Build and install the updated Android APK; verify reminder notification behavior with the app closed, notification permission denied/granted, exact-alarm permission, snooze, completion, cancellation, reboot, and time-zone changes.
+- [ ] Verify memory save/recall/correction/deletion with the owner's real session and existing saved data; automated regression assertions have been added but not yet executed in this environment.
