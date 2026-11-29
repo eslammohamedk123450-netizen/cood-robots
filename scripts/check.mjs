@@ -948,7 +948,7 @@ assert.doesNotMatch(app, /voiceAlternatives\.map\(\(item\) => String\(item\.text
 assert.ok(app.includes("قارنلي") && app.includes("بحث\\s+عن") && app.includes("اعملي?\\s+بحث"), "Natural Arabic research and product comparison phrasing must trigger live web search");
 assert.match(edge, /NOVA_SEARCH_PRIMARY_UNAVAILABLE/, "A blocked primary search endpoint must fall through to the independent lightweight search endpoint");
 assert.match(edge, /results\.length < 4/, "The lightweight search fallback must supplement sparse primary search results");
-assert.match(edge, /DuckDuckGo \(HTML \+ Lite fallback\)/, "Search responses must identify the active search source and fallback path");
+assert.match(edge, /searchSource = "DuckDuckGo Lite"/, "The lightweight endpoint must identify itself as the active search source");
 
 assert.match(edge, /NOVA_SEARCH_NEWS_FALLBACK_UNAVAILABLE/, "A third independent news RSS provider must be tried when both DuckDuckGo endpoints return too few results");
 assert.match(edge, /https:\\/\\/news\\.google\\.com\\/rss\\/search/, "Live research must have a Google News RSS fallback with Arabic/Egypt localization");
