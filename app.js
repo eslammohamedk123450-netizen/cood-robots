@@ -615,7 +615,6 @@ async function speakWithDevice(text, segments = []) {
     utterance.volume = 1.0;
     if (voice && /^ar(?:-|$)/i.test(String(voice.lang || ""))) utterance.voice = voice;
     let ended = false, startTimer = 0, endTimer = 0, boundaryResetTimer = 0, lastBoundaryProgress = 0;
-    const estimatedDuration = Math.max(1800, (text.length / 11) * 1000 / utterance.rate);
     const stopVisuals = () => {
       ended = true;
       if (startTimer) clearTimeout(startTimer);
