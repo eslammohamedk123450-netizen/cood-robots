@@ -749,7 +749,8 @@ assert.match(edge, /esalah\.com\/api\/v1\/times/, "Prayer-time lookup must have 
 
 assert.match(app, /waitForDeviceVoice\(3000\)/, "Web TTS fallback must allow mobile browsers enough time to populate Arabic voice inventory");
 assert.match(app, /voiceschanged/, "Web TTS must handle browsers that load voices asynchronously");
-assert.match(app, /تعذر تشغيل صوت سولينا:/, "Speech failure must be visible instead of silently dropping audio");
+assert.match(app, /تعذر تشغيل صوت سولينا من الجهاز/, "Device speech failure must be visible instead of silently dropping audio");
+assert.match(app, /فشل الصوت السحابي:/, "Cloud speech failure must be visible when device fallback also fails");
 
 assert.equal(normalizeTaskText("سِيْلينا"), "سولينا", "Common Solina name pronunciations must normalize consistently");
 assert.equal(parseTaskCommand("سيلينا افتحي فيسبوك لايت", fixedNow)?.appName, "فيسبوك لايت", "Lite app command with alternate wake name must preserve the exact app variant");
