@@ -1,5 +1,5 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
-import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v4";
+import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v5";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "./conversation-quality.js?v=conversation-quality-v1";
 
@@ -2061,17 +2061,29 @@ function handleTaskDialogue(clean) {
   const completionCommand = /^(?:انا\s*)?(?:خلصت|انتهيت|تم|خلصنا)(?:\s+منه)?[.!؟، ]*$/i.test(normalized);
   const snoozeCommand = /^(?:أجليها|اجليها|أجّلها|اجلها|فكريني\s+كمان|ذكريني\s+كمان|بعد\s+عشر\s+دقايق|بعد\s+10\s+دقايق|بعد\s+عشر\s+دقائق)/i.test(normalized);
   const pending = state.pendingTaskDraft;
-  if (pending?.stage === "conditional_confirmation") {
-    const answer = normalizeTaskText(clean);
-    if (/^(?:ايوه|أيوه|اه|آه|نعم|خلصت|تم|عملتها|عملت)$/.test(answer)) {
+  if (pending?.stage === "conditional_confirmation" || pending?.stage === "conditional_waiting") {
+    const answer = normalizeTaskText(clean).replace(/^(?:يا\\s*)?سولينا\\s*/, "").trim();
+    if (/^(?:ايوه|أيوه|اه|آه|نعم|خلصت|تم|عملتها|عملت|انتهيت)$/.test(answer)) {
       state.pendingTaskDraft = null;
       return { handled: true, intent: { action: "complete_task", taskId: pending.taskId } };
     }
-    if (/^(?:لا|لأ|لسه|مش لسه|ماعملتش|لم افعل)$/.test(answer)) {
+    if (/^(?:الغاء|إلغاء|الغيه|الغِي|مش عايزاه|مش محتاجاه)$/.test(answer)) {
       state.pendingTaskDraft = null;
-      return { handled: true, reply: "تمام، خدي وقتك. لما تخلصي قوليلي «خلصت» وهسجل إن المهمة اتعملت." };
+      return { handled: true, intent: { action: "cancel_confirmed", ids: [pending.taskId] } };
     }
-    return { handled: true, reply: "عايز أتأكد: خلصت " + pending.title + "؟ قولي «أيوه» أو «لسه»." };
+    if (/^(?:لا|لأ|لسه|مش لسه|ماعملتش|لم افعل)$/.test(answer)) {
+      state.pendingTaskDraft = { ...pending, stage: "conditional_waiting" };
+      return { handled: true, reply: "تمام، خدي وقتك. هفضل فاكرة التذكير، ولما تخلصي قولي «خلصت» وهسجل إتمامه." };
+    }
+    if (pending.stage === "conditional_confirmation") {
+      state.pendingTaskDraft = { ...pending, stage: "conditional_waiting" };
+      return { handled: true, reply: "تمام، هسيب التذكير محفوظ. لما تخلصي قولي «خلصت»." };
+    }
+    // A waiting conditional reminder must not hijack unrelated conversation.
+  }
+  if (pending?.stage === "conditional_waiting" && /^(?:خلصت|انتهيت|تم|عملتها|عملت)(?:\\s+منه)?[.!؟، ]*$/u.test(normalizeTaskText(clean))) {
+    state.pendingTaskDraft = null;
+    return { handled: true, intent: { action: "complete_task", taskId: pending.taskId } };
   }
   const conditionalRule = state.personalItems.find(item =>
     item.item_type === "task" && item.status === "active" &&
