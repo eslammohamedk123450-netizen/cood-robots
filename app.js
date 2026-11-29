@@ -614,14 +614,13 @@ async function speakWithDevice(text, segments = []) {
     utterance.pitch = 1.08;
     utterance.volume = 1.0;
     if (voice && /^ar(?:-|$)/i.test(String(voice.lang || ""))) utterance.voice = voice;
-    let rafId = 0, startedAt = 0, lastBoundaryProgress = 0, ended = false;
-    let startTimer = 0, endTimer = 0;
+    let ended = false, startTimer = 0, endTimer = 0, boundaryResetTimer = 0, lastBoundaryProgress = 0;
     const estimatedDuration = Math.max(1800, (text.length / 11) * 1000 / utterance.rate);
     const stopVisuals = () => {
       ended = true;
-      if (rafId) cancelAnimationFrame(rafId);
       if (startTimer) clearTimeout(startTimer);
       if (endTimer) clearTimeout(endTimer);
+      if (boundaryResetTimer) clearTimeout(boundaryResetTimer);
       resetSpeechMouth();
     };
     const settle = (error) => {
@@ -633,38 +632,26 @@ async function speakWithDevice(text, segments = []) {
         reject(new Error(error.message + nativeDetail));
       } else resolve();
     };
-    const tick = (now) => {
-      if (ended || !state.speaking) return;
-      const elapsed = Math.max(0, now - startedAt);
-      const progress = Math.min(0.995, elapsed / estimatedDuration);
-      updateSpeechSegmentProgress(segments, Math.max(progress * 0.72, lastBoundaryProgress));
-      const charIndex = Math.min(text.length - 1, Math.floor(progress * text.length));
-      const currentChar = text[charIndex] || "";
-      const isPause = /[،,.!?؟؛]/.test(currentChar);
-      const syllableRate = 5.2 + (currentChar.charCodeAt(0) % 4) * 0.45;
-      const pulse = Math.abs(Math.sin(elapsed / 1000 * Math.PI * syllableRate));
-      const emphasis = /[اويىةآ]/.test(currentChar) ? 1 : 0.72;
-      setSpeechMouthLevel(isPause ? 0.035 : 0.12 + pulse * emphasis * 0.72, isPause ? 0.08 : 0.22 + pulse * 0.55);
-      rafId = requestAnimationFrame(tick);
-    };
     utterance.onstart = () => {
       if (startTimer) clearTimeout(startTimer);
-      startedAt = performance.now();
-      setStatus("سولينا بتتكلم...", "speaking");
-      // This drives animation only; it is not proof that sound is audible.
-      rafId = requestAnimationFrame(tick);
+      setStatus("محرك الصوت بدأ طلب النطق...", "speaking");
+      // Do not fake mouth movement from elapsed time. Browser TTS audio is not
+      // exposed to Web Audio; animate only when the engine reports text boundaries.
       endTimer = window.setTimeout(() => settle(new Error("محرك الجهاز بدأ الطلب لكنه لم يُكمل النطق ضمن المهلة.")), Math.min(120000, Math.max(18000, text.length * 260 + 9000)));
     };
     utterance.onboundary = (event) => {
-      if (Number.isFinite(event.charIndex) && text.length) {
-        lastBoundaryProgress = Math.max(lastBoundaryProgress, event.charIndex / text.length);
-        updateSpeechSegmentProgress(segments, lastBoundaryProgress);
-      }
+      if (!Number.isFinite(event.charIndex) || !text.length) return;
+      lastBoundaryProgress = Math.max(lastBoundaryProgress, event.charIndex / text.length);
+      updateSpeechSegmentProgress(segments, lastBoundaryProgress);
+      const emphasis = /[اويىةآ]/.test(text[Math.min(text.length - 1, event.charIndex)] || "") ? 0.62 : 0.4;
+      setSpeechMouthLevel(emphasis, 0.3);
+      if (boundaryResetTimer) clearTimeout(boundaryResetTimer);
+      boundaryResetTimer = window.setTimeout(() => { if (!ended) resetSpeechMouth(); }, 130);
     };
     utterance.onend = () => settle();
     utterance.onerror = (event) => settle(new Error("محرك الجهاز فشل في النطق: " + (event.error || "unknown")));
-    utterance.onpause = () => { if (rafId) cancelAnimationFrame(rafId); };
-    utterance.onresume = () => { if (!ended) rafId = requestAnimationFrame(tick); };
+    utterance.onpause = () => resetSpeechMouth();
+    utterance.onresume = () => {};
     try {
       startTimer = window.setTimeout(() => settle(new Error("المتصفح لم يبدأ نطق النص العربي. راجع تثبيت صوت عربي في إعدادات تحويل النص إلى كلام بالجهاز.")), 12000);
       if (synth.paused) synth.resume();
