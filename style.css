@@ -778,3 +778,6 @@ body{background:radial-gradient(ellipse at 50% 43%,rgba(28,51,86,.46),transparen
 .progress-indicator{display:inline-block;flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:var(--persona);box-shadow:0 0 12px color-mix(in srgb,var(--persona) 65%,transparent);animation:solina-progress-pulse 1.15s ease-in-out infinite}
 @keyframes solina-progress-pulse{0%,100%{opacity:.45;transform:scale(.78)}50%{opacity:1;transform:scale(1.12)}}
 @media(prefers-reduced-motion:reduce){.progress-indicator{animation:none}}
+
+/* SOLINA private conversation archive */
+.conversation-archive-list{display:grid;gap:12px;margin-top:14px}.conversation-archive-day{border:1px solid var(--line,#ddd);border-radius:14px;padding:10px 12px;background:var(--panel,rgba(127,127,127,.06))}.conversation-archive-day>summary{cursor:pointer;font-weight:700;padding:6px}.conversation-archive-message{padding:12px;margin:8px 0;border-radius:12px;background:var(--surface,rgba(127,127,127,.08));border:1px solid var(--line,#ddd)}.conversation-archive-message strong{display:inline-block;margin-inline-end:10px}.conversation-archive-message time{font-size:.8em;opacity:.65}.conversation-archive-message p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:8px 0}.archive-replay{margin-top:6px}
