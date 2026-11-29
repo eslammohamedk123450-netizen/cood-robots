@@ -987,6 +987,10 @@ assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: t
 
 
 assert.match(app, /const needsToolPlanning = \//, "Routine chat must bypass semantic tool-planning round trips");
+assert.match(app, /أخبار\\|اخبار\\|خبر\\|تطورات?\\|مستجدات?/, "Current news and developments in colloquial Arabic must trigger semantic research planning");
+assert.match(app, /let semanticPlan = \\{ tools: \\[\\], planning_available: true \\}/, "A turn that did not request planning must not be marked as a failed search");
+assert.match(app, /needsToolPlanning && semanticPlan\\?\\.planning_available === false/, "A planner failure warning must only be injected when planning was actually attempted");
+assert.match(app, /لا تعيدي فتح موضوع انتهى[\\s\\S]{0,260}لا تفرضي سؤال متابعة/, "Conversation style must avoid stale-topic callbacks and repetitive follow-up questions");
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
