@@ -486,11 +486,12 @@ function cleanSpeechText(value) {
 }
 function getDeviceArabicVoice() {
   const voices = window.speechSynthesis?.getVoices?.() || [];
-  const arabic = voices.filter((voice) => /^ar(-|$)/i.test(voice.lang || ""));
-  const egyptian = arabic.filter((voice) => /^ar-EG$/i.test(voice.lang || ""));
+  const arabic = voices.filter((voice) => /^ar(?:-|$)/i.test(String(voice.lang || "")));
+  const egyptian = arabic.filter((voice) => /^ar-EG(?:-|$)/i.test(String(voice.lang || "")));
   const female = (pool) => pool.find((voice) => voice.gender === "female" || /female|woman|salma|zira|sara|hoda|laila|layla|noura|noora/i.test(voice.name || ""));
-  // Prefer an Egyptian female voice, but never block speech because gender metadata is missing.
-  return female(egyptian) || egyptian[0] || female(arabic) || arabic[0] || voices[0] || null;
+  // Never bind Arabic text to an unrelated English/unknown voice. If no Arabic
+  // voice is installed, let the OS resolve the explicit ar-EG language instead.
+  return female(egyptian) || egyptian[0] || female(arabic) || arabic[0] || null;
 }
 async function waitForDeviceVoice(timeoutMs = 1800) {
   if (!("speechSynthesis" in window)) return null;
@@ -557,27 +558,49 @@ function speakWithNativeDevice(text, segments = [], playbackId) {
   });
 }
 async function speakWithDevice(text, segments = []) {
+  let nativeFailure = null;
   if (window.SolinaNative && typeof window.SolinaNative.speakText === "function") {
     try { return await speakWithNativeDevice(text, segments, speechPlaybackId); }
     catch (nativeError) {
+      nativeFailure = nativeError;
       console.warn("SOLINA native TTS failed; trying browser/device speech:", nativeError);
       try { window.SolinaNative.stopSpeaking?.(); } catch (_) {}
     }
   }
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
-    throw new Error("محرك النطق غير متاح في المتصفح ده. افتح NOVA من Chrome على أندرويد.");
+    throw new Error("محرك النطق غير متاح في المتصفح. " + (nativeFailure?.message || "افتح الموقع في Chrome وحدّث خدمة تحويل النص إلى كلام."));
   }
-  window.speechSynthesis.cancel();
-  // Wait for browser voice inventory to initialize, but never use an async Promise executor.
-  const voice = await waitForDeviceVoice(1800);
+  const synth = window.speechSynthesis;
+  try { synth.cancel(); } catch (_) {}
+  // Some mobile browsers leave a cancelled utterance at the head of the queue.
+  await new Promise((resolve) => window.setTimeout(resolve, 100));
+  const voice = await waitForDeviceVoice(3000);
   return new Promise((resolve, reject) => {
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = voice?.lang || "ar-EG";
-    utterance.rate = 1.05;
-    utterance.pitch = 1.08;
-    if (voice) utterance.voice = voice;
+    utterance.lang = /^ar(?:-|$)/i.test(String(voice?.lang || "")) ? voice.lang : "ar-EG";
+    utterance.rate = 1.0;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+    if (voice && /^ar(?:-|$)/i.test(String(voice.lang || ""))) utterance.voice = voice;
     let rafId = 0, startedAt = 0, lastBoundaryProgress = 0, ended = false;
-    const estimatedDuration = Math.max(1800, (text.length / 13.5) * 1000 / utterance.rate);
+    let startTimer = 0, endTimer = 0;
+    const estimatedDuration = Math.max(1800, (text.length / 11) * 1000 / utterance.rate);
+    const stopVisuals = () => {
+      ended = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      if (startTimer) clearTimeout(startTimer);
+      if (endTimer) clearTimeout(endTimer);
+      resetSpeechMouth();
+    };
+    const settle = (error) => {
+      if (ended) return;
+      stopVisuals();
+      utterance.onstart = utterance.onend = utterance.onerror = utterance.onpause = utterance.onresume = utterance.onboundary = null;
+      if (error) {
+        const nativeDetail = nativeFailure?.message ? "؛ وفشل محرك التطبيق أيضًا: " + nativeFailure.message : "";
+        reject(new Error(error.message + nativeDetail));
+      } else resolve();
+    };
     const tick = (now) => {
       if (ended || !state.speaking) return;
       const elapsed = Math.max(0, now - startedAt);
@@ -589,19 +612,16 @@ async function speakWithDevice(text, segments = []) {
       const syllableRate = 5.2 + (currentChar.charCodeAt(0) % 4) * 0.45;
       const pulse = Math.abs(Math.sin(elapsed / 1000 * Math.PI * syllableRate));
       const emphasis = /[اويىةآ]/.test(currentChar) ? 1 : 0.72;
-      const mouthLevel = isPause ? 0.035 : 0.12 + pulse * emphasis * 0.72;
-      setSpeechMouthLevel(mouthLevel, isPause ? 0.08 : 0.22 + pulse * 0.55);
+      setSpeechMouthLevel(isPause ? 0.035 : 0.12 + pulse * emphasis * 0.72, isPause ? 0.08 : 0.22 + pulse * 0.55);
       rafId = requestAnimationFrame(tick);
-    };
-    const stopVisuals = () => {
-      ended = true;
-      if (rafId) cancelAnimationFrame(rafId);
-      resetSpeechMouth();
     };
     utterance.onstart = () => {
+      if (startTimer) clearTimeout(startTimer);
       startedAt = performance.now();
       setStatus("سولينا بتتكلم...", "speaking");
+      // This drives animation only; it is not proof that sound is audible.
       rafId = requestAnimationFrame(tick);
+      endTimer = window.setTimeout(() => settle(new Error("محرك الجهاز بدأ الطلب لكنه لم يُكمل النطق ضمن المهلة.")), Math.min(120000, Math.max(18000, text.length * 260 + 9000)));
     };
     utterance.onboundary = (event) => {
       if (Number.isFinite(event.charIndex) && text.length) {
@@ -609,12 +629,15 @@ async function speakWithDevice(text, segments = []) {
         updateSpeechSegmentProgress(segments, lastBoundaryProgress);
       }
     };
-    utterance.onend = () => { stopVisuals(); resolve(); };
-    utterance.onerror = (event) => { stopVisuals(); reject(new Error("محرك الجهاز فشل في النطق: " + (event.error || "unknown"))); };
+    utterance.onend = () => settle();
+    utterance.onerror = (event) => settle(new Error("محرك الجهاز فشل في النطق: " + (event.error || "unknown")));
     utterance.onpause = () => { if (rafId) cancelAnimationFrame(rafId); };
     utterance.onresume = () => { if (!ended) rafId = requestAnimationFrame(tick); };
-    try { window.speechSynthesis.speak(utterance); }
-    catch (error) { stopVisuals(); reject(error); }
+    try {
+      if (synth.paused) synth.resume();
+      synth.speak(utterance);
+      startTimer = window.setTimeout(() => settle(new Error("المتصفح لم يبدأ نطق النص العربي. راجع تثبيت صوت عربي في إعدادات تحويل النص إلى كلام بالجهاز.")), 12000);
+    } catch (error) { settle(error); }
   });
 }
 async function speak(text, segments = [], signal) {
@@ -751,24 +774,23 @@ async function speak(text, segments = [], signal) {
     resetSpeechMouth();
     if (currentSpeechUrl) { URL.revokeObjectURL(currentSpeechUrl); currentSpeechUrl = null; }
     if (error?.name === "AbortError" || signal?.aborted || playbackId !== speechPlaybackId) { resetSpeechMouth(); return; }
-    // Last-resort voice: use any installed phone voice (Arabic preferred), without
-    // surfacing provider/network errors to the conversation. Never let TTS failure
-    // block the text reply.
+    // Keep the text reply visible, but report both failed output paths honestly.
     if (engine !== "device" && !signal?.aborted) {
       try {
         state.speaking = true;
-        setStatus(personas[persona].name + " بيتكلم...", "speaking");
+        setStatus(personas[persona].name + " بتجرب صوت الجهاز...", "speaking");
         state.audio = { pause: () => { window.SolinaNative?.stopSpeaking?.(); window.speechSynthesis?.cancel?.(); finish(); } };
         await speakWithDevice(spokenText, speechSegments);
         finish();
+        showToast("تعذر الصوت السحابي (" + String(error?.message || "خطأ غير معروف").slice(0, 100) + ")؛ تم التحويل إلى صوت الجهاز.");
         return;
       } catch (deviceError) {
         console.error("All speech outputs unavailable; keeping the text reply visible.", error, deviceError);
-        showToast("الرد ظهر مكتوب، لكن الصوت فشل: " + (deviceError?.message || error?.message || "تحقق من محرك الصوت وإعدادات الجهاز"));
+        showToast("فشل الصوت السحابي: " + String(error?.message || "خطأ غير معروف").slice(0, 110) + " | وفشل صوت الجهاز: " + String(deviceError?.message || "خطأ غير معروف").slice(0, 110));
       }
     } else {
       console.error("Selected device speech output is unavailable.", error);
-      showToast("تعذر تشغيل صوت سولينا: " + (error?.message || "تحقق من تثبيت صوت عربي على الجهاز"));
+      showToast("تعذر تشغيل صوت سولينا من الجهاز: " + String(error?.message || "تحقق من محرك النطق العربي").slice(0, 190));
     }
     finish();
   }
