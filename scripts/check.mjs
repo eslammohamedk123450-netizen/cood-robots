@@ -1077,3 +1077,14 @@ assert.match(edge, /aiPreference\?\.routing_mode === "multi"/, "Multi-agent call
 
 assert.match(edge, /if \(req\.signal\.aborted\) return json\(\{ error: "تم إلغاء الطلب\."/ , "Internal provider timeouts must fall through to the next model; only user cancellation stops the turn");
 assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry must be recorded without exposing credentials");
+
+// Permanent conversation and actual speech-provider routing regressions.
+assert.match(app, /historyRestorePromise = loadConversationHistory\\(true\\)/, "Restore the permanent transcript before accepting a new turn");
+assert.match(app, /canonical\\.id/, "Always select the canonical permanent transcript");
+assert.doesNotMatch(app, /localStorage\\.removeItem\\("nova\\.activeConversation\\./, "Do not clear the active transcript to create a new session");
+assert.match(app, /trying browser\\/device speech/, "Native Android TTS failures must fall back to browser/device speech");
+assert.match(app, /nova\\.speech\\.provider/, "Use the selected cloud provider for speech routing");
+assert.match(main, /AudioAttributes\\.USAGE_MEDIA/, "Native speech must use the media audio stream");
+assert.match(main, /ttsInitializationFailed/, "Native TTS initialization failures must be reported immediately");
+assert.match(html, /solina-single-thread-speech-v8/, "Invalidate stale web assets after the fix");
+assert.match(edge, /requestedProvider.*settings\\.region/, "Reject a mismatched TTS provider instead of silently using the previous provider");
