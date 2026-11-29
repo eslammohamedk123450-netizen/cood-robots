@@ -130,7 +130,7 @@ assert.match(app, /SOLINA archived audio playback failed; fallback to text TTS/,
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
-assert.match(html, /app\.js\?v=solina-tts-routing-fix-v19/, "The app bundle cache key must refresh after conversation archive changes");
+assert.match(html, /app\.js\?v=solina-tts-provider-preference-v20/, "The app bundle cache key must refresh after conversation archive changes");
 
 const css = read("../style.css") + read("../solina-voice.css");
 const workflow = read("../.github/workflows/pages.yml");
@@ -160,10 +160,10 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-tts-routing-fix-v19/, "The web bundle must use the natural-chat cache key");
+assert.match(html, /app\.js\?v=solina-tts-provider-preference-v20/, "The web bundle must use the natural-chat cache key");
 assert.doesNotMatch(html, /solina-fast-social-v1/, "HTML must not keep the old social-fast-path bundle key");
 assert.match(app, /task-manager\.js\?v=weekday-reminder-v2/, "The reminder parser bundle must receive a fresh cache key after weekday parsing changes");
-assert.match(androidMain, /solina-tts-routing-fix-v19/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
+assert.match(androidMain, /solina-tts-provider-preference-v20/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
 assert.doesNotMatch(androidMain, /solina-fast-social-v1/, "Android WebView must not keep the old cached app bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
@@ -1024,7 +1024,9 @@ assert.ok(app.includes("const speechVendor = useGeminiTts ? null : state.speechP
 assert.ok(app.includes('speechEngineSelect.value === "server" && state.speechProvider && state.speechProvider === $("speechProvider")?.value'), "Only server TTS may load the backend-confirmed cloud provider voice catalog; Gemini uses its own route");
 assert.match(app, /async function activateSpeechProvider\(provider\)/, "Selecting an already saved provider must activate it immediately");
 
-assert.ok(app.includes('" غير محفوظ بعد. الخدمة النشطة تظل "'), "Unconfigured TTS provider changes must not alter the active service");
+assert.ok(app.includes('" غير محفوظ بعد. الخدمة النشطة تظل "') || app.includes('" غير مفعّل بعد. الخدمة النشطة تظل "'), "Unconfigured TTS provider changes must not alter the active service");
+assert.ok(app.includes('localStorage.setItem("nova.speech.provider", provider);') && app.includes('const validPreference = ["elevenlabs", "sonexlabs", "ttsforfree"].includes(savedPreference) ? savedPreference : null;'), "The requested speech provider preference must persist across settings reloads without overriding the backend-confirmed active provider");
+assert.ok(app.includes('const preferencePending = selectedProvider !== state.speechProvider;'), "The UI must distinguish a saved provider preference from the actually active backend provider");
 
 
 assert.ok(app.includes("كنت\\s+(?:بسألك|سألتك|بتكلم|بقولك)"), "Natural Egyptian references to what was discussed before a name must trigger archive context retrieval");
@@ -1085,7 +1087,7 @@ assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع �
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
-assert.match(html, /app\.js\?v=solina-tts-routing-fix-v19/, "Web client cache key refreshes for voice-first composer behavior");
+assert.match(html, /app\.js\?v=solina-tts-provider-preference-v20/, "Web client cache key refreshes for voice-first composer behavior");
 assert.match(html, /<form class="text-entry solina-text-entry hidden" id="textForm" aria-hidden="true">/, "Web text composer must start hidden");
 assert.match(html, /id="drawerTextButton" type="button" aria-controls="textForm" aria-expanded="false"/, "The drawer must expose an accessible control for opening the text composer");
 assert.match(css, /\.solina-text-entry\.hidden\s*\{\s*display:none!important/, "The hidden composer must remain hidden despite its visible layout rules");
@@ -1102,12 +1104,12 @@ assert.match(app, /scrollIntoView\(\{ block: "nearest", behavior: "auto" \}\)/, 
 assert.match(androidMain, /SOFT_INPUT_ADJUST_RESIZE/, "Android WebView must resize above the soft keyboard");
 assert.match(html, /viewport-fit=cover, interactive-widget=resizes-content/, "Viewport metadata must support safe areas and keyboard resizing");
 assert.match(css, /\.settings-dialog\[open\]\s*\{\s*display:block/, "Settings dialog remains explicitly visible when opened");
-assert.match(androidMain, /solina-tts-routing-fix-v19/, "Android cache key refreshes for latency optimization");
+assert.match(androidMain, /solina-tts-provider-preference-v20/, "Android cache key refreshes for latency optimization");
 
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
 assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not shortcut greetings around the natural AI conversation pipeline");
-assert.match(html, /app\.js\?v=solina-tts-routing-fix-v19/, "The app bundle cache key must change so devices load the fixed conversational flow");
+assert.match(html, /app\.js\?v=solina-tts-provider-preference-v20/, "The app bundle cache key must change so devices load the fixed conversational flow");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must send greetings through the normal conversational AI route instead of canned shortcuts");
@@ -1127,5 +1129,5 @@ assert.ok(app.includes('state.speechProvider'), "Use only the server-confirmed a
 assert.ok(app.includes("const speechVendor = useGeminiTts ? null : state.speechProvider"), "TTS routing must use only the backend-confirmed cloud provider and keep Gemini isolated");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
-assert.match(html, /solina-tts-routing-fix-v19/, "Invalidate stale web assets after the fix");
+assert.match(html, /solina-tts-provider-preference-v20/, "Invalidate stale web assets after the fix");
 assert.ok(edge.includes("requestedProvider !== settings.region"), "Reject a mismatched TTS provider instead of silently using the previous provider");
