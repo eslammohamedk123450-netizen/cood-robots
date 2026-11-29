@@ -313,7 +313,7 @@ assert.match(css, /settings-nav-card/, "Settings catalog cards must have dedicat
 assert.match(html, /id="solinaWaveCanvas"/, "The home screen must show Solina audio sphere");
 assert.doesNotMatch(html, /faceScreen|novaFaceMount|novaFaceOnly|faceMouth/, "No robot face markup may remain");
 assert.match(app, /window\.solinaWave\?\.setMood\(mood\)/, "The Solina audio orb must follow live conversation states");
-assert.match(app, /trackAudioElementOrb\(audio, speechSegments\);\s*await audio\.play\(\)/, "The audio analyser must attach before playback");
+assert.match(app, /connectSpeechAnalyser\(source\)[\s\S]{0,500}source\.start\(0\)/, "The audio analyser must attach to the decoded cloud audio source before playback starts");
 assert.match(app, /animateOrbFromAudio/, "The orb must react continuously to actual speech waveform");
 assert.match(app, /getByteFrequencyData/, "The orb must react to audio frequencies as well as amplitude");
 assert.match(app, /window\.solinaWave\?\.setLevel\(amount, energy\)/, "Measured speech amplitude must drive the Solina orb");
