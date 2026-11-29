@@ -493,7 +493,8 @@ async function speak(text, segments = [], signal) {
   if (speechAudioElement) { try { speechAudioElement.pause(); } catch (_) {} speechAudioElement = null; }
   if (currentSpeechUrl) { URL.revokeObjectURL(currentSpeechUrl); currentSpeechUrl = null; }
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "server";
-  const speechVendor = localStorage.getItem("nova.speech.provider") || $("speechProvider")?.value || state.speechProvider || "sonexlabs";
+  // The backend-confirmed provider is authoritative. The local selection can be pending and unsaved.
+  const speechVendor = state.speechProvider || localStorage.getItem("nova.speech.provider") || $("speechProvider")?.value || "sonexlabs";
   const useGeminiTts = engine === "gemini";
   const speechQuotaProvider = useGeminiTts ? "gemini" : speechVendor;
   let finished = false;
