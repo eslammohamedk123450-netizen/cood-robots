@@ -1085,6 +1085,6 @@ assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "D
 assert.ok(app.includes("trying browser/device speech"), "Native Android TTS failures must fall back to browser/device speech");
 assert.ok(app.includes('localStorage.getItem("nova.speech.provider")'), "Use the selected cloud provider for speech routing");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
-assert.match(main, /ttsInitializationFailed/, "Native TTS initialization failures must be reported immediately");
+assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
 assert.match(html, /solina-single-thread-speech-v8/, "Invalidate stale web assets after the fix");
 assert.ok(edge.includes("requestedProvider !== settings.region"), "Reject a mismatched TTS provider instead of silently using the previous provider");
