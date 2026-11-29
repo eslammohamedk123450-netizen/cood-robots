@@ -1138,6 +1138,7 @@ assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry
 assert.ok(app.includes("SOLINA_CONVERSATION_QUALITY_GUIDANCE }), "The shared conversation-quality policy must be injected into every model turn");
 assert.match(app, /const looksLikeCurrentResearch = \/\(\?:ابحث\|على النت[\s\S]*?\)\/iu\.test\(text\)/, "A general mention of AI or technology alone must not force a web search");
 assert.doesNotMatch(app.match(/const needsToolPlanning = ([^;]+);/)?.[1] || "", /الذكاء الاصطناعي|تقنيات\?/u, "Routine conceptual AI questions must not invoke the extra tool-planning model call");
+assert.match(app, /const asksCurrentBusinessMetrics = /, "Specific annual spending, revenue, profit, and investment questions must invoke source-backed research");
 assert.match(app, /: "any";\s+const fallbackSearchQuery/, "Fallback web search must not silently impose a seven-day filter when the user gave no date range");
 assert.ok(app.includes("historyRestorePromise = loadConversationHistory(false)"), "Restore the permanent transcript privately before accepting a new turn");
 assert.ok(app.includes("canonical.id"), "Always select the canonical permanent transcript");
