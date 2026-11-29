@@ -64,7 +64,7 @@ public class AlarmActivity extends Activity {
         String taskTitle = task == null ? "موعدك" : task.optString("title", "موعدك");
         spokenPrompt = reminder
                 ? "أنا سولينا. موعدك دلوقتي: " + taskTitle + ". لما تخلص قولي خلصت، أو قولي أجليها."
-                : "صباح الخير، أنا سولينا. صحيت؟ قولي أنا صحيت أو لسه.";
+                : "أنا سولينا. حان وقت الاستيقاظ. صحيت؟ قولي أنا صحيت أو لسه.";
         TextView message = new TextView(this);
         message.setText(task == null ? "حان موعدك" : task.optString("title"));
         message.setTextSize(24);
