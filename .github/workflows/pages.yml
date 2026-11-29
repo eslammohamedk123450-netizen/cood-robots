@@ -102,3 +102,6 @@ jobs:
           fetch_and_check "${PAGES_URL%/}/conversation-request.js?${VERIFY_QUERY}" 'prepareConversationRequestMessages' /tmp/solina-conversation-request.js
           fetch_and_check "${PAGES_URL%/}/speech-quota.js?${VERIFY_QUERY}" 'isSpeechQuotaCoolingDown' /tmp/solina-speech-quota.js
           fetch_and_check "${PAGES_URL%/}/task-manager.js?${VERIFY_QUERY}" 'parseTaskCommand' /tmp/solina-task-manager.js
+          fetch_and_check "${PAGES_URL%/}/conversation-quality.js?${VERIFY_QUERY}" 'SOLINA_CONVERSATION_QUALITY_GUIDANCE' /tmp/solina-conversation-quality.js
+          fetch_and_check "${PAGES_URL%/}/task-manager.js?${VERIFY_QUERY}" 'create_conditional_reminder' /tmp/solina-conditional-reminder.js
+          fetch_and_check "${PAGES_URL%/}/app.js?${VERIFY_QUERY}" 'conditional_confirmation' /tmp/solina-conditional-reminder-handler.js
