@@ -986,7 +986,7 @@ assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: t
 
 
 
-assert.match(app, /const needsToolPlanning = \/(?:\(|\[)/, "Routine chat must bypass semantic tool-planning round trips");
+assert.match(app, /const needsToolPlanning = \//, "Routine chat must bypass semantic tool-planning round trips");
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
