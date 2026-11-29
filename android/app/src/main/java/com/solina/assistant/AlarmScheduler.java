@@ -28,17 +28,9 @@ public final class AlarmScheduler {
                 .putExtra("stage", stage);
         PendingIntent pending = PendingIntent.getBroadcast(context, requestCode(id, stage), receiver,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        if ("due".equals(stage) || "followup".equals(stage)) {
-            Intent showIntent = new Intent(AlarmClock.ACTION_SHOW_ALARMS)
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            if (showIntent.resolveActivity(context.getPackageManager()) == null) {
-                showIntent = new Intent(context, AlarmActivity.class)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            }
-            PendingIntent show = PendingIntent.getActivity(context, requestCode(id, stage + "_show"), showIntent,
-                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            manager.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), pending);
-        } else if (Build.VERSION.SDK_INT >= 23) {
+        // Reminder triggers wake the device only to post a notification.
+        // Only explicit wake-up alarms use AlarmManager.setAlarmClock below.
+        if (Build.VERSION.SDK_INT >= 23) {
             manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending);
         } else {
             manager.setExact(AlarmManager.RTC_WAKEUP, at, pending);
