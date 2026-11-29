@@ -1439,6 +1439,63 @@ Deno.serve(async (req: Request) => {
             console.warn("NOVA_SEARCH_BING_FALLBACK_UNAVAILABLE", String(bingError).slice(0, 160));
           }
         }
+        // Last independent fallback: retry Google News RSS without the date
+        // operator and in English locale. The exact publication date is still
+        // checked below, so older items are never presented as recent news.
+        if (results.length === 0) {
+          try {
+            const alternateQueries = [...new Set([
+              providerQuery,
+              providerQuery.replace(/\\b(?:latest|recent|news|developments?|updates?)\\b/gi, " ").replace(/\\s+/g, " ").trim(),
+            ].filter((value) => value.length >= 3))];
+            for (const alternateQuery of alternateQueries) {
+              const alternateUrl = "https://news.google.com/rss/search?" + new URLSearchParams({
+                q: alternateQuery, hl: "en-US", gl: "US", ceid: "US:en",
+              }).toString();
+              const alternateResponse = await fetch(alternateUrl, {
+                headers: { "User-Agent": "Mozilla/5.0 (compatible; SOLINA/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
+                signal: AbortSignal.timeout(9000), redirect: "follow",
+              });
+              if (!alternateResponse.ok) throw new Error("Google News alternate RSS returned HTTP " + alternateResponse.status);
+              const rss = (await alternateResponse.text()).slice(0, 900000);
+              let parsedItems = 0;
+              const decodeXml = (value: string) => value
+                .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+                .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&apos;|&#39;/gi, "'")
+                .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+                .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+              for (const item of rss.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)) {
+                parsedItems++;
+                const block = item[1];
+                const get = (pattern: RegExp) => pattern.exec(block)?.[1] ?? "";
+                const title = clean(decodeXml(get(/<title\\b[^>]*>([\\s\\S]*?)<\\/title>/i))).slice(0, 240);
+                const link = clean(decodeXml(get(/<link\\b[^>]*>([\\s\\S]*?)<\\/link>/i))).slice(0, 1000);
+                const snippet = clean(decodeXml(get(/<description\\b[^>]*>([\\s\\S]*?)<\\/description>/i))).slice(0, 600);
+                const publishedAt = clean(decodeXml(get(/<pubDate\\b[^>]*>([\\s\\S]*?)<\\/pubDate>/i))).slice(0, 100);
+                const publisher = clean(decodeXml(get(/<source\\b[^>]*>([\\s\\S]*?)<\\/source>/i))).slice(0, 120);
+                if (!title || !link) continue;
+                try {
+                  const articleUrl = new URL(link);
+                  if (!["http:", "https:"].includes(articleUrl.protocol) || articleUrl.username || articleUrl.password) continue;
+                  const canonical = articleUrl.toString();
+                  if (seenResultUrls.has(canonical.toLowerCase())) continue;
+                  seenResultUrls.add(canonical.toLowerCase());
+                  results.push({ title, url: canonical, snippet, ...(publisher ? { publisher } : {}), ...(publishedAt ? { published_at: publishedAt } : {}) });
+                  searchSource = "Google News RSS alternate";
+                  sourcesUsed.add("Google News RSS alternate");
+                  if (results.length >= 12) break;
+                } catch (_) { continue; }
+              }
+              console.info("NOVA_SEARCH_ALTERNATE_RSS", JSON.stringify({
+                status: alternateResponse.status, bytes: rss.length, parsed_items: parsedItems,
+                results: results.length, query_variant: alternateQuery.slice(0, 100),
+              }));
+              if (results.length > 0) break;
+            }
+          } catch (alternateError) {
+            console.warn("NOVA_SEARCH_ALTERNATE_RSS_UNAVAILABLE", String(alternateError).slice(0, 180));
+          }
+        }
         const candidateCount = results.length;
         if (requiresRecentSources) {
           const cutoff = Date.now() - freshnessDays * 86400000;
