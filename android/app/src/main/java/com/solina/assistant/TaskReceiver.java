@@ -19,7 +19,7 @@ public class TaskReceiver extends BroadcastReceiver {
     public static final String ACTION_COMPLETE = "com.solina.assistant.COMPLETE_REMINDER";
     public static final String ACTION_SNOOZE = "com.solina.assistant.SNOOZE_REMINDER";
     public static final String ALARM_CHANNEL = "solina_alarms";
-    public static final String REMINDER_CHANNEL = "solina_reminders";
+    public static final String REMINDER_CHANNEL = "solina_reminders_voice_v2";
     private static final long FOLLOW_UP_INTERVAL = 60L * 60L * 1000L;
     private static final long SNOOZE_INTERVAL = 10L * 60L * 1000L;
 
@@ -105,7 +105,7 @@ public class TaskReceiver extends BroadcastReceiver {
         else if ("ten".equals(stage)) body = "فاضل عشر دقايق على موعدك: " + title;
         else if ("followup".equals(stage)) body = "متابعة من سولينا: لسه ما أكدتيش إنك خلصتي " + title + ".";
         else body = "موعدك دلوقتي: " + title + ". لما تخلصي قولي «خلصت» أو اختاري التأجيل.";
-        Intent open = new Intent(context, MainActivity.class).putExtra("task_id", id)
+        Intent open = new Intent(context, due ? AlarmActivity.class : MainActivity.class).putExtra("task_id", id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent openPending = PendingIntent.getActivity(context, id.hashCode() + 10, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -115,11 +115,12 @@ public class TaskReceiver extends BroadcastReceiver {
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(due ? "سولينا — متابعة الموعد" : "سولينا — تذكير مسبق")
                 .setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body))
-                .setContentIntent(openPending).setCategory(Notification.CATEGORY_REMINDER)
-                .setPriority(Notification.PRIORITY_HIGH).setAutoCancel(!due)
+                .setContentIntent(openPending)
+                .setCategory(due ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER)
+                .setPriority(due ? Notification.PRIORITY_MAX : Notification.PRIORITY_HIGH).setAutoCancel(!due)
                 .addAction(android.R.drawable.checkbox_on_background, "خلصت", complete)
                 .addAction(android.R.drawable.ic_lock_idle_alarm, "بعد 10 دقايق", snooze);
-        if (due) builder.setOngoing(true);
+        if (due) builder.setOngoing(true).setFullScreenIntent(openPending, true);
         manager.notify(id.hashCode(), builder.build());
     }
 
@@ -139,10 +140,11 @@ public class TaskReceiver extends BroadcastReceiver {
         alarm.setDescription("تنبيهات الاستيقاظ من سولينا");
         alarm.enableVibration(true);
         alarm.setSound(null, null);
-        NotificationChannel reminders = new NotificationChannel(REMINDER_CHANNEL, "تذكيرات ومتابعة سولينا", NotificationManager.IMPORTANCE_HIGH);
-        reminders.setDescription("تذكيرات قبل المواعيد ومتابعتها حتى تأكيد الانتهاء");
-        Uri sound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-        reminders.setSound(sound, new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+        NotificationChannel reminders = new NotificationChannel(REMINDER_CHANNEL, "تذكيرات سولينا الصوتية", NotificationManager.IMPORTANCE_HIGH);
+        reminders.setDescription("تذكيرات صوتية تفاعلية من سولينا مع إمكانية الرد عليها");
+        reminders.enableVibration(true);
+        // AlarmPlaybackService owns the looping alarm sound; keep this channel silent.
+        reminders.setSound(null, null);
         manager.createNotificationChannel(alarm);
         manager.createNotificationChannel(reminders);
     }
