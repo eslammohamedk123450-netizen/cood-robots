@@ -1265,7 +1265,7 @@ Deno.serve(async (req: Request) => {
               .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
             for (const item of rss.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
               const block = item[1];
-              const field = (name: string) => block.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\s\S]*?)<\/" + name + ">", "i"))?.[1] ?? "";
+              const field = (name: string) => block.match(new RegExp("<" + name + "(?:\\s[^>]*)?>([\\s\\S]*?)</" + name + ">", "i"))?.[1] ?? "";
               const title = clean(decodeXml(field("title"))).slice(0, 240);
               const link = clean(decodeXml(field("link"))).slice(0, 1000);
               const snippet = clean(decodeXml(field("description"))).slice(0, 600);
