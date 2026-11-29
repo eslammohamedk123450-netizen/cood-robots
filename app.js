@@ -556,7 +556,8 @@ async function speak(text, segments = [], signal) {
   state.speaking = true;
   // Keep the dedicated interrupt listener alive during playback so "اسكت"
   // can cancel speech immediately instead of being ignored.
-  if (state.listening) startInterruptRecognition();
+  // Do not keep speech-recognition sessions active while output audio is playing.
+  stopInterruptRecognition();
   if (state.audio) { try { state.audio.pause(); } catch (_) {} state.audio = null; }
   if (state.listening && state.nativeSpeech) window.setTimeout(() => { if (state.listening && state.nativeSpeech && !state.processing && !state.speaking) startNativeSpeechCapture(); }, 400);
   if (speechAudioElement) { try { speechAudioElement.pause(); } catch (_) {} speechAudioElement = null; }
