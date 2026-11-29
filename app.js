@@ -264,14 +264,16 @@ function resetSpeechMouth() {
   window.solinaWave?.setLevel(0, .12);
 }
 function connectSpeechAnalyser(source) {
+  // Always route the original signal straight to the speakers first.
+  // The analyser is a parallel visualization tap, never a required audio hop.
+  source.connect(speechAudioContext.destination);
   try {
     const analyser = speechAudioContext.createAnalyser();
     analyser.fftSize = 256;
     source.connect(analyser);
-    analyser.connect(speechAudioContext.destination);
     return analyser;
   } catch (error) {
-    console.warn("NOVA speech analyser unavailable.", error);
+    console.warn("NOVA speech analyser unavailable; direct speaker output remains active.", error);
     return null;
   }
 }
@@ -665,9 +667,6 @@ async function speak(text, segments = [], signal) {
     source.buffer = audioBuffer;
     source.onended = finish;
     const analyser = connectSpeechAnalyser(source);
-    // The analyser is only a visualization layer. If it cannot be created or
-    // connected, audio must still reach the speakers directly.
-    if (!analyser) source.connect(speechAudioContext.destination);
     let playbackStartedAt = 0;
     state.audio = { pause: () => { try { source.stop(); } catch (_) {} finish(); } };
     if (analyser) {
