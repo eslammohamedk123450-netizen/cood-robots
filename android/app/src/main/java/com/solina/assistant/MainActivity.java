@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
     private String pendingTtsText = null;
     private String pendingTtsRequestId = null;
     private String activeTtsRequestId = null;
-    private final String appUrl = "https://eslammohamedk123450-netizen.github.io/cood-robots/?solina=solina-android-tts-bridge-v35";
+    private final String appUrl = "https://eslammohamedk123450-netizen.github.io/cood-robots/?solina=solina-android-tts-bridge-v36";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
