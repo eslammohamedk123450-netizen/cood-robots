@@ -3,9 +3,13 @@ import assert from "node:assert/strict";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, parseLabeledMemoryFacts, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
+import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "../conversation-quality.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
+assert.ok(SOLINA_CONVERSATION_QUALITY_GUIDANCE.includes("فرّقي بين سؤال يطلب شرحًا") && SOLINA_CONVERSATION_QUALITY_GUIDANCE.includes("لا تسألي عن موعد أو وقت"), "Conceptual feature discussions must not be misclassified as immediate scheduling commands");
+assert.ok(SOLINA_CONVERSATION_QUALITY_GUIDANCE.includes("لا تختلقي مصادر أو تواريخ") && SOLINA_CONVERSATION_QUALITY_GUIDANCE.includes("صفرًا أو غير كافية"), "Research answers must be grounded in actual results and disclose empty searches");
+assert.ok(SOLINA_CONVERSATION_QUALITY_GUIDANCE.includes("الإيرادات والأرباح والتدفق النقدي") && SOLINA_CONVERSATION_QUALITY_GUIDANCE.includes("اسم الشركة واسم النموذج"), "Business explanations must distinguish core financial and product concepts");
 const serverSource = readFileSync(new URL("../supabase/functions/nova-ai/index.ts", import.meta.url), "utf8");
 
 
@@ -130,7 +134,7 @@ assert.match(app, /SOLINA archived audio playback failed; fallback to text TTS/,
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
-assert.match(html, /app\.js\?v=solina-android-tts-bridge-v21/, "The app bundle cache key must refresh after conversation archive changes");
+assert.match(html, /app\.js\?v=solina-android-tts-bridge-v23/, "The app bundle cache key must refresh after conversation archive changes");
 
 const css = read("../style.css") + read("../solina-voice.css");
 const workflow = read("../.github/workflows/pages.yml");
@@ -1121,6 +1125,7 @@ assert.match(edge, /if \(req\.signal\.aborted\) return json\(\{ error: "تم إ�
 assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry must be recorded without exposing credentials");
 
 // Permanent conversation and actual speech-provider routing regressions.
+assert.ok(app.includes("SOLINA_CONVERSATION_QUALITY_GUIDANCE }), "The shared conversation-quality policy must be injected into every model turn");
 assert.ok(app.includes("historyRestorePromise = loadConversationHistory(false)"), "Restore the permanent transcript privately before accepting a new turn");
 assert.ok(app.includes("canonical.id"), "Always select the canonical permanent transcript");
 assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "Do not clear the active transcript to create a new session");
