@@ -919,6 +919,11 @@ assert.deepEqual(separateMemoryBundle, [
   { label: "الموعد", value: "يوم الثلاثاء الساعه 6:00 مساء", kind: "appointment" },
 ], "Explicitly separate word, number, and appointment memories must become three typed facts");
 assert.equal(classifyMemoryKind("الموعد: يوم الثلاثاء الساعة 6 مساء"), "appointment", "Appointment facts must retain their own type");
+assert.match(planner, /last_5_days/, "The search planner must preserve an explicit five-day freshness window");
+assert.match(app, /fallbackFreshness = .*last_5_days/, "Search fallback must not silently widen an explicit five-day request");
+assert.match(edge, /when:\(5d\|7d\|30d\|1y\)/, "The backend must parse five-day freshness markers");
+assert.match(edge, /providerQuery \+ \(requiresRecentSources \? " when:" \+ freshnessMatch!\[1\]\.toLowerCase\(\)/, "Bing News fallback must honor the same freshness window");
+
 assert.deepEqual(parseLabeledMemoryFacts("احفظي كلمة السر التجريبية هي بطيخ ورقم التجريبي 1 2 3 4 5"), [], "Ordinary password notes must not be split unless the user explicitly requests separate facts");
 assert.deepEqual(extractMemoryTokens("احذفي المعلومة التجريبية اللي فيها كلمة بطيخ"), ["التجريبية", "بطيخ"], "Natural deletion descriptions must retain only meaningful target terms");
 
