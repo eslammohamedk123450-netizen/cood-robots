@@ -2459,7 +2459,7 @@ if (speechEngineSelect) {
   speechEngineSelect.addEventListener("change", () => {
     localStorage.setItem("nova.speech.engine", speechEngineSelect.value);
     applySpeechEngineVisibility();
-    if (speechEngineSelect.value !== "device") {
+    if (speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value) {
       void loadSpeechVoices().catch(error => setFeedback("speechFeedback", error.message, true));
     }
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
