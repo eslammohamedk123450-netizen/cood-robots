@@ -1146,7 +1146,7 @@ assert.match(edge, /if \(req\.signal\.aborted\) return json\(\{ error: "تم إ�
 assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry must be recorded without exposing credentials");
 
 // Permanent conversation and actual speech-provider routing regressions.
-assert.ok(app.includes("SOLINA_CONVERSATION_QUALITY_GUIDANCE }), "The shared conversation-quality policy must be injected into every model turn");
+assert.ok(app.includes("content: SOLINA_CONVERSATION_QUALITY_GUIDANCE"), "The shared conversation-quality policy must be injected into every model turn");
 assert.match(app, /const looksLikeCurrentResearch = \/\(\?:ابحث\|على النت[\s\S]*?\)\/iu\.test\(text\)/, "A general mention of AI or technology alone must not force a web search");
 assert.doesNotMatch(app.match(/const needsToolPlanning = ([^;]+);/)?.[1] || "", /الذكاء الاصطناعي|تقنيات\?/u, "Routine conceptual AI questions must not invoke the extra tool-planning model call");
 assert.match(app, /const asksCurrentBusinessMetrics = /, "Specific annual spending, revenue, profit, and investment questions must invoke source-backed research");
