@@ -974,15 +974,15 @@ assert.match(toolPlanner, /ALLOWED_TOOLS/, "The planner must enforce a strict se
 assert.match(edge, /intentPlan\?\.reasoning_mode === "multi"/, "Parallel reasoning must be selected by semantic model judgment, not phrase rules");
 assert.match(edge, /reasoning_mode \(single or multi\)/, "The intent model must decide whether independent reasoning is useful");
 
-assert.match(app, /void loadConversationHistory\\(true\\)/, "A validated owner session must restore the active transcript after refresh");
-assert.match(app, /قولي\\|قولى\\|عيدي\\|اعيدي\\|كرري\\|كرر/, "Requests to repeat a previous answer must retrieve the original conversation context");
+assert.ok(app.includes("state.historyRestorePromise = loadConversationHistory(true)"), "A validated owner session must restore the permanent transcript before accepting a new turn");
+assert.ok(["قولي","قولى","عيدي","اعيدي","كرري","كرر"].every(value => app.includes(value)), "Requests to repeat a previous answer must retrieve the original conversation context");
 assert.ok(app.includes("أقول\\\\s+لك") || app.includes("اقول\\\\s+لك"), "Egyptian Arabic spaced forms of 'before I tell you' must trigger archive recall");
 assert.match(app, /أعيدي نص آخر رد فعلي لك من سجل الرسائل كما هو/, "The assistant must repeat its stored prior answer instead of denying it");
-assert.doesNotMatch(app, /speechEngine\\)\\)\\.value = "server"/, "Saving a provider credential must not reset the independent speech engine selection");
+assert.ok(!app.includes('$("speechEngine").value = "server"'), "Saving a provider credential must not reset the independent speech engine selection");
 assert.match(app, /minimumSpeechDuration/, "Implausibly short generated audio must fall back to device speech instead of playing a chirp");
-assert.match(app, /state\\.speechProvider = result\\.provider/, "The last verified TTS provider must be tracked separately from a pending UI selection");
-assert.match(app, /const speechVendor = state\\.speechProvider/, "Speech requests must use the verified provider rather than an unsaved selection");
-assert.match(app, /speechEngineSelect\\.value !== "device" && state\\.speechProvider === \\$("speechProvider")\\?\\.value/, "Changing engine must not load voices from a different pending provider");
+assert.ok(app.includes("state.speechProvider = result.provider"), "The last verified TTS provider must be tracked separately from a pending UI selection");
+assert.ok(app.includes('const speechVendor = localStorage.getItem("nova.speech.provider")'), "Speech requests must use the selected provider rather than silently using the previously active provider");
+assert.ok(app.includes('speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value'), "Changing engine must not load voices from a different pending provider");
 
 assert.match(app, /اختيار .* معلّق ولن يعمل قبل حفظ مفتاحه/, "Unverified TTS provider changes must be visibly marked as pending");
 
@@ -1079,12 +1079,12 @@ assert.match(edge, /if \(req\.signal\.aborted\) return json\(\{ error: "تم إ�
 assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry must be recorded without exposing credentials");
 
 // Permanent conversation and actual speech-provider routing regressions.
-assert.match(app, /historyRestorePromise = loadConversationHistory\\(true\\)/, "Restore the permanent transcript before accepting a new turn");
-assert.match(app, /canonical\\.id/, "Always select the canonical permanent transcript");
-assert.doesNotMatch(app, /localStorage\\.removeItem\\("nova\\.activeConversation\\./, "Do not clear the active transcript to create a new session");
-assert.match(app, /trying browser\\/device speech/, "Native Android TTS failures must fall back to browser/device speech");
-assert.match(app, /nova\\.speech\\.provider/, "Use the selected cloud provider for speech routing");
-assert.match(main, /AudioAttributes\\.USAGE_MEDIA/, "Native speech must use the media audio stream");
+assert.ok(app.includes("historyRestorePromise = loadConversationHistory(true)"), "Restore the permanent transcript before accepting a new turn");
+assert.ok(app.includes("canonical.id"), "Always select the canonical permanent transcript");
+assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "Do not clear the active transcript to create a new session");
+assert.ok(app.includes("trying browser/device speech"), "Native Android TTS failures must fall back to browser/device speech");
+assert.ok(app.includes('localStorage.getItem("nova.speech.provider")'), "Use the selected cloud provider for speech routing");
+assert.ok(main.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.match(main, /ttsInitializationFailed/, "Native TTS initialization failures must be reported immediately");
 assert.match(html, /solina-single-thread-speech-v8/, "Invalidate stale web assets after the fix");
-assert.match(edge, /requestedProvider.*settings\\.region/, "Reject a mismatched TTS provider instead of silently using the previous provider");
+assert.ok(edge.includes("requestedProvider !== settings.region"), "Reject a mismatched TTS provider instead of silently using the previous provider");
