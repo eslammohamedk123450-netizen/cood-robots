@@ -134,7 +134,7 @@ body.drawer-open{touch-action:pan-y}
 @media(max-height:650px){.solina-orb-stage{height:43svh;min-height:210px}.solina-conversation-feed{max-height:15svh;min-height:55px}}
 
 
-/* Web recovery: keep the typed-message composer visible on the main screen. */
+/* Voice-first layout: text is available only when explicitly requested from the drawer. */
 .solina-main{
   justify-content:flex-start;
   gap:clamp(6px,1.1vh,12px);
@@ -149,9 +149,9 @@ body.drawer-open{touch-action:pan-y}
   max-height:15svh;
   min-height:54px;
 }
-.solina-text-entry{
-  display:flex!important;
-  visibility:visible!important;
+ .solina-text-entry{
+  display:flex;
+  visibility:visible;
   flex:0 0 auto;
   width:min(100%,650px);
   min-height:48px;
@@ -193,4 +193,39 @@ body.drawer-open{touch-action:pan-y}
 @media(max-height:650px){
   .solina-orb-stage{height:34svh;min-height:145px}
   .solina-conversation-feed{max-height:12svh;min-height:42px}
+}
+
+
+/* Voice-first composer: hidden until the owner opens it from the drawer. */
+.solina-text-entry.hidden{
+  display:none!important;
+  visibility:hidden!important;
+  pointer-events:none!important;
+}
+
+/* Keep top controls clear of device cutouts and separate their tap targets. */
+.solina-topbar{
+  box-sizing:border-box;
+  height:calc(68px + env(safe-area-inset-top));
+  min-height:calc(68px + env(safe-area-inset-top));
+  padding-top:env(safe-area-inset-top);
+  grid-template-columns:minmax(44px,52px) minmax(0,1fr) minmax(44px,52px);
+  column-gap:clamp(8px,2vw,18px);
+}
+.solina-topbar .icon-button{
+  box-sizing:border-box;
+  width:44px;
+  height:44px;
+  min-width:44px;
+  min-height:44px;
+  flex:0 0 44px;
+  touch-action:manipulation;
+}
+.solina-brand{min-width:0;max-width:100%;overflow:hidden}
+.solina-wordmark{white-space:nowrap}
+@media(max-width:380px){
+  .app-shell.solina-shell{padding-inline:10px}
+  .solina-topbar{grid-template-columns:44px minmax(0,1fr) 44px;column-gap:6px}
+  .solina-topbar .icon-button{width:42px;height:42px;min-width:42px;min-height:42px;flex-basis:42px}
+  .solina-wordmark{font-size:15px;letter-spacing:4px}
 }
