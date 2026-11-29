@@ -727,7 +727,7 @@ assert.match(edge, /memory_graph: memoryGraph/, "Memory category and semantic gr
 assert.match(edge, /if \(itemType === "note" && typeof metadata\.memory_kind !== "string"\)/, "Manually saved notebook entries must receive the same category organization");
 assert.match(edge, /resolveMemoryFactIndex\(facts, semanticCorrection\)/, "AI correction must resolve the exact fact before updating a multi-fact note");
 assert.match(edge, /selectedCorrectionIds\.length !== 1/, "AI correction must stop and ask when it cannot resolve exactly one target memory");
-assert.match(edge, /ordered\.slice\(0, Math\.max\(1, Math\.min\(2, maxAttempts\)\)\)/, "Memory interpretation must support one fast preferred-model attempt and a bounded fallback");
+assert.match(edge, /usableModels\.slice\(0, Math\.max\(1, Math\.min\(2, maxAttempts\)\)\)/, "Memory interpretation must support one fast preferred-model attempt and a bounded fallback over usable providers");
 assert.match(edge, /AbortSignal\.timeout\(12000\)/, "Memory interpretation attempts must have a bounded latency budget");
 
 assert.ok(edge.includes('timeZone: "Africa/Cairo"'), "Conversation recall must interpret relative dates in the owner's Egypt timezone");
