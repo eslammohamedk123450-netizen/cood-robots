@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
-import { isLiveSearchRequest, buildLiveSearchQuery } from "../web-search.js";
+import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { requiresMultiAgentWork } from "../supabase/functions/nova-ai/routing-policy.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
@@ -103,6 +103,7 @@ const conversationRequest = read("../conversation-request.js");
 const pin = read("../pin.js");
 const edge = read("../supabase/functions/nova-ai/index.ts");
 const routing = read("../supabase/functions/nova-ai/routing-policy.js");
+const toolPlanner = read("../supabase/functions/nova-ai/semantic-tool-planner.js");
 const memoryUtils = read("../supabase/functions/nova-ai/memory-utils.js");
 const taskManager = read("../task-manager.js");
 const memoryGraph = read("../supabase/functions/nova-ai/memory-graph.js");
@@ -525,7 +526,7 @@ assert.match(edge, /total > 220000/, "The chat payload limit must leave room for
 assert.match(app, /hourCycle: "h12"/, "The live clock response must format the device's local time");
 assert.ok(app.includes("الساعة\u0020") && app.includes("كام") && app.includes("asksClock"), "Common Egyptian Arabic clock phrases must be recognized");
 assert.match(app, /const asksPrayer = \/\(\?:مواقيت\|مواعيد\|أوقات\|وقت\|ميعاد\|موعد\)/, "Prayer intent must include colloquial single-prayer time questions");
-assert.ok(app.includes("isLiveSearchRequest") && app.includes("buildLiveSearchQuery"), "Internet search intent must use the shared Arabic normalizer");
+assert.match(app, /invokeNova\("plan"/, "The client must request an AI-generated semantic tool plan instead of classifying search phrases locally");
 assert.match(edge, /html\.duckduckgo\.com\/html\//, "Live web search must use the server-side search integration");
 assert.match(edge, /api\.aladhan\.com\/v1\/timingsByCity/, "Prayer times must come from the live AlAdhan service");
 
@@ -916,6 +917,14 @@ assert.match(app, /dueItems\.length > 1/, "Ambiguous due-task actions must prese
 assert.match(app, /pending\.action === "complete"/, "The selected due item must preserve the requested completion or snooze action");
 assert.doesNotMatch(app, /dueReminders\[0\]/, "The app must not silently act on the first due reminder when several exist");
 assert.match(edge, /import \{ requiresMultiAgentWork \} from "\.\/routing-policy\.js"/, "The edge function must import the shared routing policy");
+assert.match(edge, /action === "plan"/, "The edge function must expose an authenticated semantic planning action");
+assert.match(edge, /SEMANTIC_TOOL_PLANNING_INSTRUCTION/, "The edge function must use the semantic tool planner prompt");
+assert.match(edge, /validateSemanticToolPlan/, "Tool proposals must be validated server-side before execution");
+assert.match(edge, /plan: 30/, "Semantic planning must be rate limited");
+assert.match(app, /invokeNova\("plan"/, "The client must ask the backend model to select tools");
+assert.match(app, /name === "web_search"/, "The client must execute only a server-planned web search");
+assert.match(app, /name === "prayer_times"/, "The client must execute only a server-planned prayer-time lookup");
+assert.match(toolPlanner, /ALLOWED_TOOLS/, "The planner must enforce a strict server-side tool allowlist");
 assert.match(routing, /const EXPLICIT_PERSONAL_ACTION/, "Personal actions must have a deterministic routing guard");
 assert.match(routing, /const EXPLICIT_RESEARCH/, "Explicit research must have a separate routing path");
 assert.equal(requiresMultiAgentWork("فكريني بعد نص ساعة"), false, "Personal reminders must stay on one model");
@@ -946,7 +955,7 @@ assert.match(app, /alternatives: candidates\.slice\(0, 3\)/, "Speech alternative
 assert.match(app, /المقطع \" \+ \(index \+ 1\)/, "ASR corrections must compare alternatives within each spoken segment");
 assert.doesNotMatch(app, /voiceAlternatives\.map\(\(item\) => String\(item\.text/, "Separate ASR segments must never be flattened into competing whole-utterance candidates");
 
-assert.ok(app.includes("isLiveSearchRequest") && app.includes("buildLiveSearchQuery"), "The client must use the shared Arabic search intent and query normalizer");
+assert.doesNotMatch(app, /isLiveSearchRequest|buildLiveSearchQuery|const asksPrayer =/, "The client must not contain fixed phrase-based web or prayer intent discovery");
 assert.match(app, /قاعدة إخراج النص[\s\S]{0,400}OpenAI[\s\S]{0,200}folder وfile/, "Every turn must preserve English names and technical words in Latin script");
 assert.match(edge, /NOVA_SEARCH_PRIMARY_UNAVAILABLE/, "A blocked primary search endpoint must fall through to the independent lightweight search endpoint");
 assert.match(edge, /results\.length < 4/, "The lightweight search fallback must supplement sparse primary search results");
@@ -959,13 +968,13 @@ assert.match(edge, /NOVA_SEARCH_NEWS_FALLBACK_UNAVAILABLE/, "A third independent
 assert.ok(edge.includes("https://news.google.com/rss/search"), "Live research must have a Google News RSS fallback with Arabic/Egypt localization");
 assert.match(edge, /source: searchSource/, "The search response must report the actual provider that returned results");
 
-assert.equal(isLiveSearchRequest("سولينا ابحثي عن اخر اخبار اوبن اي اي خلال اخر سبع ايام هاتي خمس اخبار وذكور التاريخ كل خبر"), true, "A full Egyptian Arabic OpenAI news request must activate live search");
-assert.equal(buildLiveSearchQuery("سولينا ابحثي عن اخر اخبار اوبن اي اي خلال اخر سبع ايام هاتي خمس اخبار وذكور التاريخ كل خبر واسم الرابط واشرحي لي اهميه كل التطور"), "OpenAI latest news when:7d", "A verbose Arabic research request must become a concise OpenAI query with a seven-day window");
-assert.equal(isLiveSearchRequest("شركة OpenAI؟", ["ابحثي عن آخر أخبار الذكاء الاصطناعي خلال آخر سبع أيام"]), true, "A company follow-up must continue a prior research request");
-assert.equal(buildLiveSearchQuery("شركة OpenAI؟", ["ابحثي عن آخر أخبار الذكاء الاصطناعي خلال آخر سبع أيام"]), "OpenAI latest news when:7d", "A company follow-up must preserve the previous seven-day research scope");
-assert.equal(isLiveSearchRequest("سولينا عايزك تبحثي عن open اي اي تعرفي لي اخر ايه احدث الاصدارات واحدث التطورات اخر سبعه ايام"), true, "Search intent must recognize the spoken Egyptian Arabic form تبحثي and أحدث الاصدارات");
-assert.equal(buildLiveSearchQuery("سولينا عايزك تبحثي عن open اي اي تعرفي لي اخر ايه احدث الاصدارات يعني وايه احدث التطورات اخر سبعه ايام"), "OpenAI latest releases and developments when:7d", "Mixed spoken spelling of OpenAI must normalize to a concise seven-day release query");
-assert.equal(isLiveSearchRequest("ابحثي على الويب على اي اخبار وعرفيها لي"), true, "A generic request to search the web for any news must trigger search");
-assert.equal(buildLiveSearchQuery("ابحثي على الويب على اي اخبار وعرفيها لي"), "latest news", "Generic web news requests must not inherit a stale company topic");
-assert.equal(buildLiveSearchQuery("عايزك تبحثي عن آخر أخبار OpenAI آخر سبعة أيام"), "OpenAI latest news when:7d", "Recent news must retain the seven-day range");
+assert.match(SEMANTIC_TOOL_PLANNING_INSTRUCTION, /Do not use fixed keyword lists/, "Tool planning must rely on semantic understanding rather than phrase dictionaries");
+assert.match(SEMANTIC_TOOL_PLANNING_INSTRUCTION, /recent dialogue/, "Tool planning must resolve follow-ups using recent dialogue");
+const semanticResearchPlan = validateSemanticToolPlan({ confidence: 0.96, tools: [{ name: "web_search", query: "latest OpenAI product releases and research updates", freshness: "last_7_days" }] });
+assert.deepEqual(semanticResearchPlan.tools, [{ name: "web_search", query: "latest OpenAI product releases and research updates", freshness: "last_7_days" }], "The semantic planner must preserve an AI-selected research query and time window");
+const semanticPrayerPlan = validateSemanticToolPlan({ confidence: 0.94, tools: [{ name: "prayer_times", city: "المحلة الكبرى", prayer: "fajr", answer_mode: "countdown" }] });
+assert.equal(semanticPrayerPlan.tools[0].answer_mode, "countdown", "The semantic planner must preserve prayer-time task intent");
+assert.equal(validateSemanticToolPlan({ confidence: 0.99, tools: [{ name: "delete_database", query: "drop all" }] }).tools.length, 0, "The server must reject tools outside the allowlist");
+assert.equal(validateSemanticToolPlan({ confidence: 0.3, tools: [{ name: "web_search", query: "anything", freshness: "any" }] }).tools.length, 0, "Low-confidence plans must not execute tools");
+assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: true, clarification: "تقصد أنهي مدينة؟", tools: [] }).needs_clarification, true, "Ambiguous tool requests must return a clarification rather than guessing");
 
