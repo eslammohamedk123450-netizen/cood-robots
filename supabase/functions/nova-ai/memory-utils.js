@@ -173,7 +173,7 @@ export function parseExplicitMemoryCorrection(value) {
   const verbs = "(?:صححي|صحح|عدلي|عدل|بدلي|استبدلي|غيري|غير|أغير|اغير)";
   const changePhrase = "(?:وخليه|وخليها|خليه|خليها|إلى|الى|ب|بال|الصحيح|الصح|الجديد)";
   const targetMatch = text.match(new RegExp(verbs + "\\s+(?:لي\\s+)?(?:ال)?(?:رقم|المعلومة)\\s+(?:(?:الخاص\\s+ب|بتاع|بتاعة|المتعلق\\s+ب)\\s*)?(.+?)\\s+" + changePhrase + "\\s*[:،]?\\s*([\\s\\S]{2,12000})$", "iu"));
-  if (targetMatch && !/^(?:المحفوظ|القديم|ده|دي|دا|اللي\s+(?:انت\s+)?حفظتيه)$/u.test(normalizeMemoryText(targetMatch[1]))) {
+  if (targetMatch && !/^(?:المحفوظ|القديم|اللي\s+(?:انت\s+)?حفظتيه)$/u.test(normalizeMemoryText(targetMatch[1]))) {
     const target = targetMatch[1].trim().replace(/^(?:ال)?(?:رقم|المعلومة)\s+/u, "");
     const correctedValue = targetMatch[2].trim().replace(/^["'«»]+|["'«»]+$/g, "").trim();
     if (target && correctedValue.length >= 2) return { target, value: correctedValue };
