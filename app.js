@@ -94,38 +94,64 @@ async function storeArchivedSpeech(text, result) {
   } catch (error) { console.warn("SOLINA local speech archive unavailable:", error); }
 }
 async function replayArchivedSpeech(text, conversationId) {
+  // Archive playback is an explicit user action. Invalidate prior playback and stop
+  // all other audio channels before playing the exact archived bytes.
+  const replayId = ++speechPlaybackId;
+  state.speaking = false;
+  stopInterruptRecognition();
+  try { window.SolinaNative?.stopSpeaking?.(); } catch (_) {}
+  try { window.speechSynthesis?.cancel?.(); } catch (_) {}
+  try { state.audio?.pause?.(); } catch (_) {}
+  state.audio = null;
+  if (speechAudioElement) { try { speechAudioElement.pause(); } catch (_) {} speechAudioElement = null; }
+  if (currentSpeechUrl) { try { URL.revokeObjectURL(currentSpeechUrl); } catch (_) {} currentSpeechUrl = null; }
   const db = await speechArchiveDbPromise;
   if (db) {
     const key = await speechArchiveKey(conversationId, text);
     const saved = await new Promise((resolve) => {
-      const tx = db.transaction("audio", "readonly");
-      const request = tx.objectStore("audio").get(key);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => resolve(null);
+      try {
+        const tx = db.transaction("audio", "readonly");
+        const request = tx.objectStore("audio").get(key);
+        request.onsuccess = () => resolve(request.result || null);
+        request.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
     });
     if (saved?.audio && saved?.mime_type) {
-      const binary = atob(saved.audio);
-      const bytes = new Uint8Array(binary.length);
-      for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
-      const url = URL.createObjectURL(new Blob([bytes], { type: saved.mime_type }));
-      const audio = new Audio(url);
-      audio.preload = "auto"; audio.playsInline = true;
-      state.audio = { pause: () => { audio.pause(); URL.revokeObjectURL(url); state.audio = null; } };
+      let url = null, audio = null;
       try {
+        const binary = atob(saved.audio);
+        const bytes = new Uint8Array(binary.length);
+        for (let index = 0; index < binary.length; index++) bytes[index] = binary.charCodeAt(index);
+        url = URL.createObjectURL(new Blob([bytes], { type: saved.mime_type }));
+        audio = new Audio(url);
+        audio.preload = "auto"; audio.playsInline = true;
+        state.speaking = true;
+        state.audio = { pause: () => { audio.pause(); URL.revokeObjectURL(url); state.audio = null; } };
+        setStatus("جاري تشغيل الصوت المحفوظ...", "speaking");
         await audio.play();
         await new Promise((resolve, reject) => {
           const timer = setTimeout(() => reject(new Error("مهلة تشغيل الصوت المحفوظ انتهت.")), 45000);
           audio.onended = () => { clearTimeout(timer); resolve(); };
           audio.onerror = () => { clearTimeout(timer); reject(new Error("فشل ملف الصوت المحفوظ.")); };
         });
+        if (replayId === speechPlaybackId) {
+          state.speaking = false;
+          state.audio = null;
+          setStatus(state.listening ? "سامعك، كمل كلامك" : "مستنيك تبدأ", state.listening ? "listening" : "idle");
+          if (state.listening && state.recognition) window.setTimeout(() => { try { state.recognition.start(); } catch (_) {} }, 350);
+        }
         return;
       } catch (archivePlaybackError) {
-        console.warn("SOLINA archived audio playback failed; fallback to fresh TTS:", archivePlaybackError);
-        try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (_) {}
-      } finally { URL.revokeObjectURL(url); state.audio = null; }
+        console.warn("SOLINA archived audio playback failed; fallback to text TTS:", archivePlaybackError);
+        try { audio?.pause(); audio?.removeAttribute("src"); audio?.load(); } catch (_) {}
+      } finally {
+        if (url) URL.revokeObjectURL(url);
+        if (replayId === speechPlaybackId) { state.audio = null; state.speaking = false; }
+      }
     }
   }
-  await speak(text);
+  // Missing/invalid archive: regenerate from text only as a transparent fallback.
+  if (replayId === speechPlaybackId) await speak(text);
 }
 function getSpeechAudioCache(key) {
   const cached = speechAudioCache.get(key);
@@ -469,7 +495,8 @@ function speakWithNativeDevice(text, segments = [], playbackId) {
         startedAt = performance.now();
         setStatus(personas[state.persona].name + " بيتكلم...", "speaking");
         rafId = requestAnimationFrame(animate);
-      } else if (detail.event === "done" || detail.event === "cancelled") finish();
+      } else if (detail.event === "done") finish();
+      else if (detail.event === "cancelled") finish(new Error("محرك الصوت أوقف النطق قبل اكتماله (cancelled/interrupted)."));
       else if (detail.event === "error") finish(new Error(detail.message || "تعذر تشغيل صوت سولينا على الجهاز."));
     };
     window.addEventListener("solina-native-tts", onTtsEvent);
