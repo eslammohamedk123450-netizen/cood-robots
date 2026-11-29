@@ -898,7 +898,7 @@ assert.match(edge, /memory_bundle_id: bundleId/, "Independent facts must retain 
 assert.match(edge, /asksForFactSet && selectedBundleIds\.has/, "Recall of a multi-fact set must expand to every fact in the same saved bundle");
 assert.ok(edge.includes('candidates.join("\\n")'), "Memory recall must render real line breaks rather than literal slash-n text");
 assert.match(edge, /newsQuery = providerQuery/, "Recent Google News searches must not send the internal freshness token as query text");
-assert.match(edge, /q: providerQuery, format: "rss"/, "Bing News fallback must search the cleaned query");
+assert.match(edge, /q: providerQuery \+ \(requiresRecentSources \? " when:"/, "Bing News fallback must search the cleaned query with the requested freshness window");
 assert.match(toolPlanner, /prefer a concise English search query/, "Arabic current-research requests must be translated for broader international search coverage");
 assert.match(app, /تاريخ النشر كما ورد واسم الناشر ورابط الخبر/, "Research answers must show publication dates, publishers, and links");
 
