@@ -29,6 +29,7 @@ public class AlarmActivity extends Activity {
     private boolean alarmDismissed = false;
     private boolean acknowledgementInProgress = false;
     private boolean reminderMode = false;
+    private boolean userSpeaking = false;
     private String spokenPrompt = "";
     private final Handler alarmHandler = new Handler(Looper.getMainLooper());
     private final Runnable acknowledgementTimeout = () -> {
@@ -36,6 +37,7 @@ public class AlarmActivity extends Activity {
     };
     private final Runnable repeatSpokenPrompt = () -> {
         if (alarmDismissed || isFinishing()) return;
+        if (userSpeaking) { alarmHandler.postDelayed(repeatSpokenPrompt, 5000L); return; }
         stopWakeWordRecognition();
         pauseAlarmSound();
         speakAlarmPrompt();
@@ -67,7 +69,7 @@ public class AlarmActivity extends Activity {
         reminderMode = reminder;
         String taskTitle = task == null ? "موعدك" : task.optString("title", "موعدك");
         spokenPrompt = reminder
-                ? "أنا سولينا. موعدك دلوقتي: " + taskTitle + ". لما تخلص قولي خلصت، أو قولي أجليها."
+                ? "أنا سولينا. موعدك دلوقتي: " + taskTitle + ". لما تخلص قولي خلصت، وهسجلها مكتملة."
                 : "أنا سولينا. حان وقت الاستيقاظ. صحيت؟ قولي أنا صحيت أو لسه.";
         TextView message = new TextView(this);
         message.setText(task == null ? "حان موعدك" : task.optString("title"));
@@ -80,7 +82,7 @@ public class AlarmActivity extends Activity {
         stop.setOnClickListener(view -> acknowledgeAndStop());
         layout.addView(stop);
         TextView voiceHint = new TextView(this);
-        voiceHint.setText(reminder ? "سولينا هتفكرك صوتيًا، وبعدها قولي: خلصت أو لسه" : "سولينا هتناديكي صوتيًا، وبعدها قولي: أنا صحيت أو لسه");
+        voiceHint.setText(reminder ? "سولينا هتفكرك صوتيًا، وبعدها قولي: خلصت" : "سولينا هتناديكي صوتيًا، وبعدها قولي: أنا صحيت أو لسه");
         voiceHint.setTextSize(16);
         voiceHint.setGravity(Gravity.CENTER);
         layout.addView(voiceHint);
@@ -225,10 +227,10 @@ public class AlarmActivity extends Activity {
             speechRecognizer = SpeechRecognizer.createSpeechRecognizer(this);
             speechRecognizer.setRecognitionListener(new RecognitionListener() {
                 @Override public void onReadyForSpeech(Bundle params) { }
-                @Override public void onBeginningOfSpeech() { }
+                @Override public void onBeginningOfSpeech() { userSpeaking = true; alarmHandler.removeCallbacks(repeatSpokenPrompt); }
                 @Override public void onRmsChanged(float rmsdB) { }
                 @Override public void onBufferReceived(byte[] buffer) { }
-                @Override public void onEndOfSpeech() { }
+                @Override public void onEndOfSpeech() { userSpeaking = false; }
                 @Override public void onError(int error) { restartWakeRecognition(); }
                 @Override public void onResults(Bundle results) {
                     ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
