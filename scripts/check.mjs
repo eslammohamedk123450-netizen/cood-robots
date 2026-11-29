@@ -44,10 +44,10 @@ assert.equal(validateConversationIntent({ intent: "archive_item", confidence: 0.
 assert.equal(validateConversationIntent({ intent: "cancel_reminder", confidence: 0.99, target_description: "تذكير الثلاثاء" }, "الغِي تذكير يوم الثلاثاء", false)?.intent, "cancel_reminder", "Reminder cancellation must remain a separate action");
 assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "أيوه", false)?.intent, "conversation", "A deletion must never execute without an active pending confirmation");
 assert.match(serverSource, /pending_action: "delete_confirmation"/, "A selected saved memory must enter a confirmation state before archival");
-assert.match(edge, /if \(affirmative && pendingRows\?\.length === 1\)/, "Deletion executes only after explicit confirmation of one pending item");
-assert.match(edge, /if \(negative && pendingRows\?\.length\)/, "The user must be able to reject a pending deletion without changing the item");
+assert.match(serverSource, /if \(affirmative && pendingRows\?\.length === 1\)/, "Deletion executes only after explicit confirmation of one pending item");
+assert.match(serverSource, /if \(negative && pendingRows\?\.length\)/, "The user must be able to reject a pending deletion without changing the item");
 assert.match(serverSource, /delete_fact_confirmation/, "Partial fact deletion must preserve the other facts in the same saved note");
-assert.match(edge, /Choose archive_item for deleting\/forgetting a saved note or task/, "The intent planner must understand natural deletion requests");
+assert.match(serverSource, /Choose archive_item for deleting\/forgetting a saved note or task/, "The intent planner must understand natural deletion requests");
 
 assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, conversation_relation: "topic_change" }, "خلينا نغير الموضوع ونحكي نكتة")?.conversation_relation, "topic_change", "AI topic relation must be retained without phrase matching");
 assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.99, target_description: "الرقم", new_value: "123" }, "خلينا نغير الموضوع ونحكي نكتة")?.intent, "correct_memory", "The validator must not override the model with phrase-based topic rules");
