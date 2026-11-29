@@ -618,6 +618,7 @@ assert.match(conditionalReminder?.title || "", /أغسل أسناني/, "Conditi
 assert.match(app, /metadata: \{ kind: "conditional_reminder"/, "Conditional reminders must be persisted as structured owner-scoped metadata");
 assert.match(app, /pending\?\.stage === "conditional_confirmation" \|\| pending\?\.stage === "conditional_waiting"/, "Conditional reminders must preserve an outstanding completion follow-up");
 assert.match(app, /stage: "conditional_waiting"/, "A not-yet-completed reminder must remain pending without hijacking unrelated chat");
+assert.match(app, /if \(pending && pending\.stage !== "conditional_waiting"\)/, "Unrelated turns must not clear an outstanding conditional reminder follow-up");
 assert.match(app, /intent: \{ action: "cancel_confirmed", ids: \[pending\.taskId\] \}/, "Users must be able to cancel an active conditional reminder");
 assert.match(app, /task\.metadata\?\.kind === "conditional_reminder"/, "Conditional reminders must be visible and cancellable as reminders, not ordinary tasks");
 assert.match(app, /intent\.type === "reminder" && conditional/, "Voice cancellation of reminders must include phrase-triggered reminders");
