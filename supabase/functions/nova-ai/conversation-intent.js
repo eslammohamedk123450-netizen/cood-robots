@@ -46,6 +46,18 @@ export function validateConversationIntent(value, latestUserText, hasPendingActi
     ? value.recall_scope
     : "none";
 
+  // Explicitly spoken saves outrank a stale AI action label (e.g. "correct memory").
+  const explicitSavePayload = parseExplicitMemorySave(latestUserText);
+  if (explicitSavePayload && intent !== "save_memory") {
+    return {
+      intent: "save_memory",
+      confidence: 1,
+      conversation_relation: "follow_up",
+      recall_scope: "none",
+      memory_content: explicitSavePayload,
+    };
+  }
+
   // An explicit topic switch wins over a stale model action classification.
   // Preserve a save only when the latest turn contains a source-grounded save payload.
   if (intent !== "conversation" && isMemoryTopicSwitch(latestUserText) && !parseExplicitMemorySave(latestUserText)) {
