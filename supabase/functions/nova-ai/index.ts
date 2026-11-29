@@ -420,11 +420,32 @@ async function runMemoryInterpreter(
   if (cacheHit) console.info("NOVA_INTERPRETER_CONTEXT_CACHE", JSON.stringify({ hit: true }));
   if (!context.ordered.length) { console.warn("NOVA_INTERPRETER_NO_ENABLED_MODELS", JSON.stringify({ user_id_present: Boolean(userId) })); return null; }
 
-  // Keep interpretation bounded: callers can choose one fast model or one fallback.
-  for (const model of context.ordered.slice(0, Math.max(1, Math.min(2, maxAttempts)))) {
+  // Filter for actually usable provider/model pairs BEFORE applying the fallback
+  // limit. Otherwise disabled older providers can consume both attempts and hide
+  // a healthy selected model later in the ordered list.
+  const usableModels = context.ordered.filter((model: any) => {
     const provider: any = context.providerMap.get(model.api_key_id);
     const apiKey = context.secretMap.get(model.api_key_id);
-    if (!provider || provider.is_active !== true || !apiKey || !providerTypes.has(provider.provider)) continue;
+    return Boolean(
+      provider &&
+      provider.is_active === true &&
+      apiKey &&
+      providerTypes.has(provider.provider) &&
+      safeBaseUrl(provider.base_url, provider.provider)
+    );
+  });
+  if (!usableModels.length) {
+    console.warn("NOVA_INTERPRETER_NO_USABLE_MODELS", JSON.stringify({
+      enabled_models: context.ordered.length,
+      active_providers: [...context.providerMap.values()].filter((provider: any) => provider.is_active === true).length,
+      available_secrets: [...context.secretMap.values()].filter((value: any) => typeof value === "string" && value.length > 0).length,
+    }));
+  }
+
+  // Keep interpretation bounded, but count only usable candidates as attempts.
+  for (const model of usableModels.slice(0, Math.max(1, Math.min(2, maxAttempts)))) {
+    const provider: any = context.providerMap.get(model.api_key_id);
+    const apiKey = context.secretMap.get(model.api_key_id)!;
     try {
       const response = await requestProviderChat(provider.provider as ProviderType, provider.base_url, apiKey, model.model_id, [
         { role: "system", content: instruction },
@@ -432,9 +453,9 @@ async function runMemoryInterpreter(
       ], signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000), true);
       const parsed = parseMemoryModelJson(response);
       if (parsed) { console.info("NOVA_INTERPRETER_PARSED", JSON.stringify({ model: model.model_id, provider: provider.provider, keys: Object.keys(parsed).slice(0, 12) })); return { ...parsed, model_id: model.model_id }; }
-      console.warn("NOVA_INTERPRETER_INVALID_JSON", JSON.stringify({ model: model.model_id, provider: provider.provider, response_length: response.length, response_prefix: response.slice(0, 24) }));
+      console.warn("NOVA_INTERPRETER_INVALID_JSON", JSON.stringify({ model: model.model_id, provider: provider.provider, response_length: response.length, starts_with_json: response.trimStart().startsWith("{") }));
     } catch (error) {
-      console.warn("NOVA_MEMORY_INTERPRETER_FAILED", JSON.stringify({ model: model.model_id, error: String(error).slice(0, 180) }));
+      console.warn("NOVA_MEMORY_INTERPRETER_FAILED", JSON.stringify({ model: model.model_id, provider: provider.provider, error: String(error).slice(0, 180) }));
     }
   }
   return null;
