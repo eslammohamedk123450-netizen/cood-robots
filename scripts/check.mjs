@@ -1019,7 +1019,7 @@ assert.match(app, /const speechVendor = state\.speechProvider \|\| localStorage\
 assert.ok(app.includes('speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value'), "Changing engine must not load voices from a different pending provider");
 assert.match(app, /async function activateSpeechProvider\(provider\)/, "Selecting an already saved provider must activate it immediately");
 
-assert.match(app, /اختيار .* معلّق ولن يعمل قبل حفظ مفتاحه/, "Unverified TTS provider changes must be visibly marked as pending");
+assert.match(app, /غير محفوظ بعد[\\s\\S]{0,180}الخدمة النشطة تظل/, "Unconfigured TTS provider changes must not alter the active service");
 
 
 assert.ok(app.includes("كنت\\s+(?:بسألك|سألتك|بتكلم|بقولك)"), "Natural Egyptian references to what was discussed before a name must trigger archive context retrieval");
@@ -1118,7 +1118,7 @@ assert.ok(app.includes("historyRestorePromise = loadConversationHistory(false)")
 assert.ok(app.includes("canonical.id"), "Always select the canonical permanent transcript");
 assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "Do not clear the active transcript to create a new session");
 assert.ok(app.includes("trying browser/device speech"), "Native Android TTS failures must fall back to browser/device speech");
-assert.ok(app.includes('localStorage.getItem("nova.speech.provider")'), "Use the selected cloud provider for speech routing");
+assert.ok(app.includes('state.speechProvider'), "Use only the server-confirmed active cloud provider for speech routing");
 assert.match(app, /const speechVendor = state\.speechProvider \|\| localStorage\.getItem\("nova\.speech\.provider"\)/, "The backend-confirmed provider must win over a pending local provider selection");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
