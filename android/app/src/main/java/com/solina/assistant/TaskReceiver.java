@@ -69,7 +69,7 @@ public class TaskReceiver extends BroadcastReceiver {
     }
 
     private void showAlarm(Context context, NotificationManager manager, JSONObject task, String id) {
-        Intent audio = new Intent(context, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_START);
+        Intent audio = new Intent(context, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_START).putExtra("task_id", id);
         if (Build.VERSION.SDK_INT >= 26) context.startForegroundService(audio); else context.startService(audio);
         Intent alarmScreen = new Intent(context, AlarmActivity.class).putExtra("task_id", id)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
