@@ -138,7 +138,7 @@ Priority: highest.
 Acceptance: Solina answers casual conversation naturally, continues an indicated topic, and does not bring up work unless relevant. Shared response guidance and deterministic discussion guards are implemented; owner-device dialogue verification remains pending.
 
 ### Phase 2 — Exact personal memory
-Status: implementation complete in Edge Function version 72; owner-account end-to-end voice verification remains pending.
+Status: implementation is present in the current Edge Function; latest verified deployment is active version 147. Owner-account end-to-end voice verification remains pending.
 - [x] Shared Arabic memory utilities normalize Arabic-Indic digits, common Arabic letter variants, diacritics, and colloquial command forms.
 - [x] Explicit save phrases ("خليكي فاكرة", "احفظي", "سجلي") save the exact supplied text without asking an AI model to interpret it.
 - [x] Spoken number sequences are categorized as reference memories while preserving their original wording exactly.
