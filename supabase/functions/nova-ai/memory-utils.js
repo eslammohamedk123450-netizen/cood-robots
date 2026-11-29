@@ -269,7 +269,7 @@ export function classifyMemoryKind(value) {
   if (/(?:قرار|اتفقنا|اعتمدنا|هنستخدم|هنعمل|اخترنا)/u.test(text)) return "decision";
   if (/(?:مهمة|لازم|مطلوب|متبقي|هعمل|هتعمل|تابع|خلص)/u.test(text)) return "task";
   if (/(?:موعد|ميعاد|الموعد|الميعاد)\s*(?:يوم\s*)?(?:السبت|الاحد|الاثنين|الثلاثاء|الاربعاء|الخميس|الجمعة)/u.test(text)) return "appointment";
-  if (/(?:^|\s)(?:الكلمة|كلمة|الكلمه|كلمه)(?:\s|$)/u.test(text)) return "word";
   if (extractMemoryNumberSignature(text) || /\d{3,}/u.test(text) || spokenNumbers >= 2) return "reference";
+  if (/(?:^|\s)(?:الكلمة|كلمة|الكلمه|كلمه)(?:\s|$)/u.test(text)) return "word";
   return "note";
 }
