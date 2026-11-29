@@ -1125,7 +1125,7 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
         const company = liveQuery.match(/\bopen\s*ai\b|openai|أوبن\s*إيه\s*آي|google|جوجل|anthropic|انثروبيك|meta|ميتا|microsoft|مايكروسوفت|nvidia|نفيديا/i)?.[0] || "";
         const stripped = liveQuery.replace(/^(?:يا\s*)?سولينا[،,: \s]*/i, "").replace(/^(?:من فضلك\s*)?(?:اعملي?|ابحثي?|ابحث|دوري?|دور|شوفي|شوف)\s*(?:لي\s*)?(?:انت\s*)?/i, "").replace(/^(?:بحث\s+عن|على\s+(?:النت|الويب|الإنترنت|الانترنت))\s*/i, "").replace(/\b(?:انت|على النت|على الويب|على الإنترنت|على الانترنت|شوفي الدنيا ماشية ازاي)\b/gi, " ").replace(/\s+/g, " ").trim();
         let query = stripped.slice(0, 220) || liveQuery.slice(0, 220);
-        if (priorWebContext && companyFollowUp && company) query = "آخر أخبار وتطورات الذكاء الاصطناعي وشركة " + company + " خلال آخر 7 أيام";
+        if (priorWebContext && companyFollowUp && company) query = "آخر أخبار وتطورات الذكاء الاصطناعي وشركة " + company + " خلال آخر 7 أيام when:7d";
         else if (/آخر\s+سبعة\s+أيام|آخر\s+7\s+أيام|اخر\s+اسبوع|آخر\s+أسبوع/i.test(liveQuery)) query += " when:7d";
         liveData = await invokeNova("live_info", { kind: "search", query }, { signal });
       }
