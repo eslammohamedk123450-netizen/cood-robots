@@ -1311,8 +1311,9 @@ Deno.serve(async (req: Request) => {
         // blocks server-side requests; RSS supplies real article URLs and publication dates.
         if (results.length < 4 || requiresRecentSources) {
           try {
+            const newsQuery = providerQuery + (requiresRecentSources ? " when:" + freshnessMatch![1].toLowerCase() : "");
             const newsUrl = "https://news.google.com/rss/search?" + new URLSearchParams({
-              q: query, hl: "ar", gl: "EG", ceid: "EG:ar",
+              q: newsQuery, hl: "ar", gl: "EG", ceid: "EG:ar",
             }).toString();
             const newsResponse = await fetch(newsUrl, {
               headers: { "User-Agent": "Mozilla/5.0 (compatible; SOLINA/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
@@ -1364,7 +1365,7 @@ Deno.serve(async (req: Request) => {
         // endpoints are blocked or provide too few usable links.
         if (results.length < 4 || requiresRecentSources) {
           try {
-            const bingUrl = "https://www.bing.com/news/search?" + new URLSearchParams({ q: query, format: "rss", setlang: "ar-EG" }).toString();
+            const bingUrl = "https://www.bing.com/news/search?" + new URLSearchParams({ q: providerQuery, format: "rss", setlang: "ar-EG" }).toString();
             const bingResponse = await fetch(bingUrl, {
               headers: { "User-Agent": "Mozilla/5.0 (compatible; SOLINA/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
               signal: AbortSignal.timeout(9000), redirect: "follow",
@@ -2004,9 +2005,16 @@ Deno.serve(async (req: Request) => {
         if (!notes.length) return json({ reply: "دورت في دفتري الشخصي، لكن مفيش معلومة محفوظة لسه. لو تحب، ابعتلي المعلومة بصيغة «خليكي فاكرة...» وأنا أحفظها.", recalled_notes: 0, memory_found: false }, 200, origin);
         if (correctionHistoryRecall && !correctedMemories.length) return json({ reply: "فاكرة المعلومة الحالية، لكن سجل القيمة القديمة قبل التصحيح مش موجود عندي. مش هخمن القيمة القديمة.", recalled_notes: 0, memory_found: false }, 200, origin);
         if (!relevantNotes.length) return json({ reply: "مش لاقية في دفتري معلومة محفوظة تطابق الوصف أو التاريخ ده، ومش هخمن رقم من عندي. ممكن تديني كلمة مميزة عنها؟", recalled_notes: 0, memory_found: false }, 200, origin);
+        const memoryKindLabels: Record<string, string> = {
+          project: "مشروع", decision: "قرار", task: "مهمة", reference: "رقم/مرجع",
+          word: "كلمة", appointment: "موعد", note: "معلومة",
+        };
         const candidates = relevantNotes.slice(0, 12).map((note: any, index: number) => {
+          const content = String(note.content || note.title);
+          const kind = String(note.metadata?.memory_kind || note.metadata?.memory_graph?.memory_kind || classifyMemoryKind(content));
+          const kindLabel = memoryKindLabels[kind] || "معلومة";
           const when = formatCairoMemoryDate(note.created_at);
-          return (index + 1) + ") " + String(note.content || note.title) + " — اتسجلت يوم " + when;
+          return (index + 1) + ") [" + kindLabel + "] " + content + " — اتسجلت يوم " + when;
         });
         const response = relevantNotes.length === 1
           ? correctionHistoryRecall
@@ -2020,8 +2028,20 @@ Deno.serve(async (req: Request) => {
                 return "أيوه، فاكرة التصحيح. القيمة الحالية هي «" + String(relevantNotes[0].content || relevantNotes[0].title) +
                   "»، والقيمة القديمة كانت «" + String(change.previous_content || "مسجلة في سجل التصحيح") + "».";
               })()
-            : "أيوه، فاكرة. " + String(relevantNotes[0].content || relevantNotes[0].title) + " — " + (classifyMemoryKind(String(relevantNotes[0].content || relevantNotes[0].title || "")) === "reference" ? "حفظته يوم " : "حفظتها يوم ") + formatCairoMemoryDate(relevantNotes[0].created_at)
-          : "لقيت كذا معلومة محفوظة ممكن تقصدها:\\n" + candidates.join("\\n") + "\\nقولي رقم الاختيار لو تقصد معلومة معينة.";
+            : (() => {
+                const content = String(relevantNotes[0].content || relevantNotes[0].title);
+                const labeled = parseLabeledMemoryFacts(content);
+                const savedAt = formatCairoMemoryDate(relevantNotes[0].created_at);
+                if (labeled.length >= 2) {
+                  return "أيوه، فاكرة المعلومات منفصلة:\n" +
+                    labeled.map((fact: any) => "- " + fact.label + ": " + fact.value).join("\n") +
+                    "\nاتسجلت يوم " + savedAt + ".";
+                }
+                const kind = String(relevantNotes[0].metadata?.memory_kind || relevantNotes[0].metadata?.memory_graph?.memory_kind || classifyMemoryKind(content));
+                const verb = kind === "reference" || kind === "appointment" ? "حفظته" : "حفظتها";
+                return "أيوه، فاكرة. " + content + " — " + verb + " يوم " + savedAt;
+              })()
+          : "لقيت كذا معلومة محفوظة ممكن تقصدها:\n" + candidates.join("\n") + "\nقولي رقم الاختيار لو تقصد معلومة معينة.";
         return json({ reply: response, recalled_notes: relevantNotes.length, memory_found: true, exact_number_found: relevantNotes.some((note: any) => Boolean(extractMemoryNumberSignature(String(note.content || note.title || "")))) }, 200, origin);
       }
 
