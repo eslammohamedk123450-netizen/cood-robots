@@ -139,7 +139,7 @@ export function parseExplicitMemorySave(value) {
   const text = String(value ?? "").trim();
   if (!text) return null;
   const normalized = normalizeMemoryText(text);
-  const trigger = /(?<![\\p{L}\\p{N}_])(?:خلي(?:كي|ك)\\s+(?:فاكر(?:ة|ه|اه)?|في\\s+بالك)(?:\\s+عندك)?|احفظ(?:ي)?(?![\\p{L}\\p{N}_])(?:\\s+عندك)?|سجل(?:ي)?(?![\\p{L}\\p{N}_])(?:\\s+عندك)?|افتكر(?:ي)?\\s+(?:إن|ان|بأن|عندك))\\s*(?:إن|ان|بأن)?\\s*(?:ده|دي|دا)?\\s*[:،]?\\s*/giu;
+  const trigger = /(?<![\p{L}\p{N}_])(?:خلي(?:كي|ك)\s+(?:فاكر(?:ة|ه|اه)?|في\s+بالك)(?:\s+عندك)?|احفظ(?:ي)?(?![\p{L}\p{N}_])(?:\s+عندك)?|سجل(?:ي)?(?![\p{L}\p{N}_])(?:\s+عندك)?|افتكر(?:ي)?\s+(?:إن|ان|بأن|عندك))\s*(?:إن|ان|بأن)?\s*(?:ده|دي|دا)?\s*[:،]?\s*/giu;
   const matches = [...text.matchAll(trigger)];
   const match = matches[matches.length - 1];
   // A save command may follow a topic-change phrase. Check the actual save
