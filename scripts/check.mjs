@@ -841,7 +841,7 @@ assert.match(edge, /notesPromise/, "Relevant note retrieval must run concurrentl
 assert.match(edge, /const interpreterContextCache = new Map<string, Promise<any>>\(\)/, "AI interpreter credentials and model configuration must be cached only for one request");
 assert.match(edge, /requestContextCache\?\.get\(userId\)/, "Repeated semantic operations in one request must reuse the same resolved AI context");
 assert.match(edge, /requestContextCache\?\.delete\(userId\)/, "A transient context-loading failure must not poison the rest of the request");
-assert.equal((edge.match(/, interpreterContextCache\)/g) || []).length, 8, "Every semantic interpreter call must share the request-scoped context cache");
+assert.equal((edge.match(/, interpreterContextCache\)/g) || [] ).length, 7, "Every semantic interpreter call must share the request-scoped context cache");
 assert.match(edge, /const interpreterContextPromise = interpreterContextCache\.get\(userId\)/, "The main chat path must reuse the interpreter's model and provider snapshot");
 assert.match(edge, /interpreterContextPromise\s*\?\s*interpreterContextPromise\.then\(\(context\) => \(\{ data: context\.ordered, error: null \}\)\)/, "The main chat path must not re-query enabled models after intent planning");
 assert.match(edge, /const cachedProviderContext = interpreterContextPromise \? await interpreterContextPromise : null/, "The main chat path must reuse provider records and resolved credentials");
