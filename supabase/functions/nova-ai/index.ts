@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { validateConversationIntent } from "./conversation-intent.js";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText, parseExplicitMemorySave } from "./memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText, parseExplicitMemorySave, parseExplicitMemoryCorrection } from "./memory-utils.js";
 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
@@ -1334,6 +1334,7 @@ Deno.serve(async (req: Request) => {
       // Explicit save requests are a deterministic, safe write action. Do not let an
       // unavailable/misclassifying intent model turn "save this" into ordinary chat.
       const explicitSavePayload = parseExplicitMemorySave(latestUserText);
+      const explicitCorrection = explicitSavePayload ? null : parseExplicitMemoryCorrection(latestUserText);
       let intentPlan: any = explicitSavePayload
         ? validateConversationIntent({
             intent: "save_memory",
@@ -1342,9 +1343,18 @@ Deno.serve(async (req: Request) => {
             conversation_relation: "follow_up",
             recall_scope: "none",
           }, latestUserText, Boolean(pendingRows?.length))
-        : null;
+        : explicitCorrection
+          ? validateConversationIntent({
+              intent: "correct_memory",
+              confidence: 1,
+              target_description: explicitCorrection.target,
+              new_value: explicitCorrection.value,
+              conversation_relation: "follow_up",
+              recall_scope: "none",
+            }, latestUserText, Boolean(pendingRows?.length))
+          : null;
       const intentStartedAt = performance.now();
-      if (!explicitSavePayload) {
+      if (!explicitSavePayload && !explicitCorrection) {
         try {
           const recentDialogue = messages.filter((item) => item.role === "user" || item.role === "assistant").slice(-8)
             .map((item) => ({ role: item.role, content: String(item.content || "").slice(-1600) }));
