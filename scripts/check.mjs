@@ -1155,7 +1155,8 @@ assert.ok(app.includes("historyRestorePromise = loadConversationHistory(false)")
 assert.ok(app.includes("canonical.id"), "Always select the canonical permanent transcript");
 assert.ok(!app.includes('localStorage.removeItem("nova.activeConversation.'), "Do not clear the active transcript to create a new session");
 assert.ok(app.includes("trying browser/device speech"), "Native Android TTS failures must fall back to browser/device speech");
-assert.ok(app.includes('state.speechProvider'), "Use only the server-confirmed active cloud provider for speech routing");
+assert.ok(app.includes("const speechVendor = useGeminiTts ? null : selectedSpeechProvider"), "Cloud speech must honor the provider selected in settings");
+assert.ok(app.includes("state.speechProviders.includes(speechVendor)") && app.includes("state.speechProvider !== speechVendor"), "Cloud speech must fail closed unless the selected provider is configured and active on the backend");
 assert.ok(app.includes("const speechVendor = useGeminiTts ? null : selectedSpeechProvider"), "TTS routing must honor the selected cloud provider and keep Gemini isolated");
 assert.ok(app.includes("state.speechProviders.includes(speechVendor)") && app.includes("state.speechProvider !== speechVendor"), "TTS must fail closed unless the selected provider is configured and active on the backend");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
