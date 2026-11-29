@@ -325,7 +325,8 @@ public class AlarmActivity extends Activity {
         String clean = normalizeVoicePhrase(phrase).replace(" ", "");
         return clean.contains("اناقمت") || clean.contains("قمت") || clean.contains("صحيت") || clean.contains("صاحي")
                 || clean.contains("خلصت") || clean.contains("انتهيت") || clean.contains("خلاص")
-                || clean.contains("وقفت") || clean.contains("اوقفيالمنبه") || clean.contains("اوقفالمنبه")
+                || clean.contains("وقفت") || clean.contains("وقفي") || clean.contains("اقفلي")
+                || clean.contains("اوقفيالمنبه") || clean.contains("اوقفالمنبه")
                 || clean.contains("اوقفيالتذكير") || clean.contains("اوقفالتذكير") || clean.contains("بطلي");
     }
 
