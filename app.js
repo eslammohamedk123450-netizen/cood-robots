@@ -610,8 +610,8 @@ async function speakWithDevice(text, segments = []) {
   return new Promise((resolve, reject) => {
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = /^ar(?:-|$)/i.test(String(voice?.lang || "")) ? voice.lang : "ar-EG";
-    utterance.rate = 1.0;
-    utterance.pitch = 1.0;
+    utterance.rate = 1.05;
+    utterance.pitch = 1.08;
     utterance.volume = 1.0;
     if (voice && /^ar(?:-|$)/i.test(String(voice.lang || ""))) utterance.voice = voice;
     let rafId = 0, startedAt = 0, lastBoundaryProgress = 0, ended = false;
