@@ -1,5 +1,5 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
-import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v7";
+import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v8";
 import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "./conversation-quality.js?v=conversation-quality-v1";
 
@@ -2658,6 +2658,14 @@ function startListening() {
   try { recognition.start(); }
   catch (_) { state.listening = false; state.restartRecognition = false; showToast("مش قادر أشغل الميكروفون دلوقتي. جرّب تاني."); }
 }
+window.addEventListener("solina-start-listening", () => {
+  if (!window.SolinaNative?.startSpeechRecognition && !window.SpeechRecognition && !window.webkitSpeechRecognition) {
+    showToast("خدمة الاستماع غير متاحة على الجهاز.");
+    return;
+  }
+  if (!state.listening) startListening();
+});
+
 function prepareSpeechPlayback() {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return;
@@ -2750,6 +2758,21 @@ document.querySelectorAll("[data-open-settings-page]").forEach(button => {
 $("refreshScheduledTasks")?.addEventListener("click", () => void loadPersonalItems());
 $("saveNote")?.addEventListener("click", () => void saveNoteFromForm());
 $("refreshPermissionsButton")?.addEventListener("click", () => void refreshPermissionCards());
+$("pinVoiceShortcutButton")?.addEventListener("click", () => {
+  const feedback = $("shortcutFeedback");
+  try {
+    const result = JSON.parse(window.SolinaNative?.pinVoiceShortcut?.() || "{}");
+    if (result.ok) {
+      if (feedback) feedback.textContent = "طلبت إضافة أيقونة سولينا. وافق على الإضافة من نافذة الشاشة الرئيسية.";
+    } else if (feedback) {
+      feedback.textContent = result.error === "pinned_shortcuts_require_android_8"
+        ? "الاختصار يحتاج Android 8 أو أحدث."
+        : result.error === "launcher_does_not_support_pinning"
+          ? "مشغل الشاشة الرئيسية لا يدعم تثبيت الاختصارات."
+          : "تعذر طلب إضافة الأيقونة.";
+    }
+  } catch (_) { if (feedback) feedback.textContent = "إضافة الأيقونة متاحة من تطبيق Android المثبت فقط."; }
+});
 $("permissionList")?.addEventListener("click", event => {
   const button = event.target.closest("[data-permission-action]");
   if (button && !button.disabled) requestDevicePermission(button.dataset.permissionAction);
