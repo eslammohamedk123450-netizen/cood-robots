@@ -524,7 +524,7 @@ assert.match(edge, /total > 220000/, "The chat payload limit must leave room for
 assert.match(app, /hourCycle: "h12"/, "The live clock response must format the device's local time");
 assert.ok(app.includes("الساعة\u0020") && app.includes("كام") && app.includes("asksClock"), "Common Egyptian Arabic clock phrases must be recognized");
 assert.match(app, /const asksPrayer = \/\(\?:مواقيت\|مواعيد\|أوقات\|وقت\|ميعاد\|موعد\)/, "Prayer intent must include colloquial single-prayer time questions");
-assert.match(app, /const asksWeb = \/ابحث\|ابحثي\|دور/, "Internet search intent must recognize feminine and colloquial requests");
+assert.match(app, /const asksWeb = \/ابحث\|ابحثي\|بحث/, "Internet search intent must recognize natural Arabic research requests");
 assert.match(edge, /html\.duckduckgo\.com\/html\//, "Live web search must use the server-side search integration");
 assert.match(edge, /api\.aladhan\.com\/v1\/timingsByCity/, "Prayer times must come from the live AlAdhan service");
 
@@ -945,7 +945,7 @@ assert.match(app, /alternatives: candidates\.slice\(0, 3\)/, "Speech alternative
 assert.match(app, /المقطع \" \+ \(index \+ 1\)/, "ASR corrections must compare alternatives within each spoken segment");
 assert.doesNotMatch(app, /voiceAlternatives\.map\(\(item\) => String\(item\.text/, "Separate ASR segments must never be flattened into competing whole-utterance candidates");
 
-assert.match(app, /بحث\\s\+عن|اعملي\?\\s\+بحث|قارنلي/, "Natural Arabic research and product comparison phrasing must trigger live web search");
+assert.ok(app.includes("قارنلي") && app.includes("بحث\\s+عن") && app.includes("اعملي?\\s+بحث"), "Natural Arabic research and product comparison phrasing must trigger live web search");
 assert.match(edge, /NOVA_SEARCH_PRIMARY_UNAVAILABLE/, "A blocked primary search endpoint must fall through to the independent lightweight search endpoint");
 assert.match(edge, /results\.length < 4/, "The lightweight search fallback must supplement sparse primary search results");
 assert.match(edge, /DuckDuckGo \(HTML \+ Lite fallback\)/, "Search responses must identify the active search source and fallback path");
