@@ -241,3 +241,7 @@ Not yet complete or not yet verified:
 - Repository monitoring works within its stated foreground/background limitations.
 - The app remains lightweight, responsive, private, and usable on Android and desktop web.
 - CI passes, deployment is verified, and any remaining untested behavior is listed honestly.
+
+
+## Confirmed conversation bugfix — 2026-11-29
+A pure greeting is returned by `getInstantSocialReply` asynchronously. The client must await that promise before truthiness checks, transcript rendering, history persistence, and speech. The previous unawaited call could render `[object Promise]`, then pass the promise into history persistence and trigger `content?.trim is not a function`. A regression assertion now protects this call-site pattern. CI/device verification remains pending.
