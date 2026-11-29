@@ -174,25 +174,18 @@ export function parseExplicitMemoryCorrection(value) {
   const verb = verbs.find((candidate) => text.startsWith(candidate + " "));
   if (!verb) return null;
   const rest = text.slice(verb.length).trim();
-  const changePhrase = "(?:وخليه|وخليها|خليه|خليها|إلى|الى|ب|بال|الصحيح|الصح|الجديد)";
-  const targetMatch = rest.match(/^(?:لي\s+)?(?:ال)?(?:رقم|المعلومة)\s+(?:(?:الخاص\s+ب|بتاع|بتاعة|المتعلق\s+ب)\s*)?(.+?)\s+(?:وخليه|وخليها|خليه|خليها|إلى|الى|ب|بال|الصحيح|الصح|الجديد)\s*[:،]?\s*([\s\S]{2,12000})$/iu);
-  if (targetMatch && !/^(?:المحفوظ|القديم|اللي\s+(?:انت\s+)?حفظتيه)$/u.test(normalizeMemoryText(targetMatch[1]))) {
-    const target = targetMatch[1].trim();
-    const correctedValue = targetMatch[2].trim().replace(/^["'«»]+|["'«»]+$/g, "").trim();
-    if (target && correctedValue.length >= 2) return { target, value: correctedValue };
+  const changeMarker = /\s+(?:وخليه|وخليها|خليه|خليها|والصحيح|والجديد|الصحيح|الجديد|إلى|الى|بال)\s*[:،]?\s*/u;
+  const marker = rest.match(changeMarker);
+  if (marker) {
+    let target = rest.slice(0, marker.index).trim();
+    const newValue = rest.slice((marker.index ?? 0) + marker[0].length).trim().replace(/^["'«»]+|["'«»]+$/g, "").trim();
+    target = target.replace(/^(?:ال)?(?:رقم|المعلومة)\s+/u, "").trim();
+    if (target && newValue.length >= 2 && !/^(?:القديم|المحفوظ|السابق)$/u.test(normalizeMemoryText(target))) return { target, value: newValue };
   }
-  const genericMatch = rest.match(/^(?:لي\s+)?(?:ال)?(?:رقم|المعلومة)(?:\s+(?:المحفوظ|القديم|ده|دي|دا|اللي\s+(?:انت\s+)?حفظتيه))?\s*(?:[:،]\s*|(?:غلط|خطا|مش\s+صحيح|غير\s+صحيح)[\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\s*[:،]?\s*|(?:والصحيح|والصح|والجديد|وخليه|وخليها|خليه|خليها|الصحيح|الصح|الجديد|إلى|الى|ب)\s*[:،]?\s*)([\s\S]{2,12000})$/iu);
+  const genericMatch = rest.match(/^(?:الرقم|رقم|المعلومة|معلومة)(?:\s+(?:المحفوظ|القديم|ده|دي|دا|اللي\s+(?:انت\s+)?حفظتيه))?\s*(?:[:،]\s*|(?:غلط|خطا|مش\s+صحيح|غير\s+صحيح)[\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\s*[:،]?\s*)([\s\S]{2,12000})$/iu);
   const wrongOldMatch = text.match(/(?:الرقم|المعلومة)\s+(?:المحفوظ|القديم)\s+(?:غلط|خطا|مش\s+صحيح|غير\s+صحيح)[\s،:؛]*(?:وال)?(?:الصحيح|الصح|الجديد)\s*[:،]?\s*([\s\S]{2,12000})$/iu);
-  const match = genericMatch || wrongOldMatch;
-  const correctedValue = match?.[1]?.trim().replace(/^["'«»]+|["'«»]+$/g, "").trim();
-  if (correctedValue && correctedValue.length >= 2) return { target: "", value: correctedValue };
-  const propertyMatch = rest.match(new RegExp("^(.+?)\\s+" + changePhrase + "\\s*[:،]?\\s*([\\s\\S]{2,12000})$", "iu"));
-  if (propertyMatch) {
-    const target = propertyMatch[1].trim();
-    const nextValue = propertyMatch[2].trim().replace(/^["'«»]+|["'«»]+$/g, "").trim();
-    if (target && nextValue.length >= 2) return { target, value: nextValue };
-  }
-  return null;
+  const fallback = genericMatch?.[1] || wrongOldMatch?.[1];
+  return fallback && fallback.trim().length >= 2 ? { target: "", value: fallback.trim() } : null;
 }
 const SPOKEN_DIGIT_VALUES = new Map([
   ["صفر","0"],["زيرو","0"],["واحد","1"],["واحدة","1"],["واحده","1"],
