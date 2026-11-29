@@ -97,6 +97,8 @@ jobs:
           # coupled to manually maintained cache-busting version strings.
           VERIFY_QUERY="verify=${GITHUB_SHA}"
           fetch_and_check "${PAGES_URL%/}/app.js?${VERIFY_QUERY}" 'invokeNova("plan"' /tmp/solina-app.js
+          fetch_and_check "${PAGES_URL%/}/app.js?${VERIFY_QUERY}" 'المتصفح لم يبدأ نطق النص العربي' /tmp/solina-app-tts.js
+          fetch_and_check "${PAGES_URL%/}/index.html?${VERIFY_QUERY}" 'اختبار نطق جملة عربية من الجهاز' /tmp/solina-index-tts.html
           fetch_and_check "${PAGES_URL%/}/conversation-request.js?${VERIFY_QUERY}" 'prepareConversationRequestMessages' /tmp/solina-conversation-request.js
           fetch_and_check "${PAGES_URL%/}/speech-quota.js?${VERIFY_QUERY}" 'isSpeechQuotaCoolingDown' /tmp/solina-speech-quota.js
           fetch_and_check "${PAGES_URL%/}/task-manager.js?${VERIFY_QUERY}" 'parseTaskCommand' /tmp/solina-task-manager.js
