@@ -524,7 +524,7 @@ assert.match(edge, /total > 220000/, "The chat payload limit must leave room for
 assert.match(app, /hourCycle: "h12"/, "The live clock response must format the device's local time");
 assert.ok(app.includes("الساعة\u0020") && app.includes("كام") && app.includes("asksClock"), "Common Egyptian Arabic clock phrases must be recognized");
 assert.match(app, /const asksPrayer = \/\(\?:مواقيت\|مواعيد\|أوقات\|وقت\|ميعاد\|موعد\)/, "Prayer intent must include colloquial single-prayer time questions");
-assert.match(app, /const asksWeb = \/ابحث\|ابحثي\|بحث/, "Internet search intent must recognize natural Arabic research requests");
+assert.match(app, /const webIntentPattern = \/ابحث\|ابحثي\|بحث/, "Internet search intent must recognize natural Arabic research requests");
 assert.match(edge, /html\.duckduckgo\.com\/html\//, "Live web search must use the server-side search integration");
 assert.match(edge, /api\.aladhan\.com\/v1\/timingsByCity/, "Prayer times must come from the live AlAdhan service");
 
