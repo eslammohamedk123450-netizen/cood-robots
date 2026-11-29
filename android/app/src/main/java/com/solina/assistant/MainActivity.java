@@ -4,6 +4,9 @@ import android.Manifest;
 import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
+import android.content.pm.ShortcutInfo;
+import android.content.pm.ShortcutManager;
+import android.graphics.drawable.Icon;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -34,6 +37,8 @@ import java.util.UUID;
 // Device task commands and alarm dismissal are handled natively by the Android app. 
 public class MainActivity extends Activity {
     private WebView webView;
+    private boolean pendingVoiceShortcutLaunch = false;
+    private boolean webPageReady = false;
     private SpeechRecognizer speechRecognizer;
     private TextToSpeech textToSpeech;
     private boolean ttsReady = false;
@@ -41,7 +46,7 @@ public class MainActivity extends Activity {
     private String pendingTtsText = null;
     private String pendingTtsRequestId = null;
     private String activeTtsRequestId = null;
-    private final String appUrl = "https://eslammohamedk123450-netizen.github.io/cood-robots/?solina=solina-android-tts-bridge-v39";
+    private final String appUrl = "https://eslammohamedk123450-netizen.github.io/cood-robots/?solina=solina-android-voice-shortcut-v40";
 
     @Override protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -93,10 +98,16 @@ public class MainActivity extends Activity {
         webView.getSettings().setMediaPlaybackRequiresUserGesture(false);
         webView.getSettings().setJavaScriptCanOpenWindowsAutomatically(false);
         webView.addJavascriptInterface(new SolinaBridge(this), "SolinaNative");
+        pendingVoiceShortcutLaunch = getIntent() != null && "com.solina.assistant.START_VOICE".equals(getIntent().getAction());
         webView.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
                 return !"https".equals(uri.getScheme()) || !"eslammohamedk123450-netizen.github.io".equals(uri.getHost());
+            }
+            @Override public void onPageFinished(WebView view, String url) {
+                super.onPageFinished(view, url);
+                webPageReady = true;
+                dispatchPendingVoiceShortcut();
             }
         });
         webView.setWebChromeClient(new WebChromeClient() {
@@ -235,6 +246,24 @@ public class MainActivity extends Activity {
         }
     }
 
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && "com.solina.assistant.START_VOICE".equals(intent.getAction())) {
+            pendingVoiceShortcutLaunch = true;
+            dispatchPendingVoiceShortcut();
+        }
+    }
+
+    private void dispatchPendingVoiceShortcut() {
+        if (!pendingVoiceShortcutLaunch || !webPageReady || webView == null) return;
+        pendingVoiceShortcutLaunch = false;
+        webView.postDelayed(() -> {
+            if (webView != null) webView.evaluateJavascript(
+                    "window.dispatchEvent(new Event('solina-start-listening'));", null);
+        }, 900);
+    }
+
     @Override protected void onResume() {
         super.onResume();
         dispatchTaskPermissionUpdate();
@@ -351,6 +380,32 @@ public class MainActivity extends Activity {
                 return new JSONObject().put("ok", true).put("app", best.loadLabel(activity.getPackageManager()).toString()).toString();
             } catch (Exception error) {
                 try { return new JSONObject().put("ok", false).put("error", "open_app_failed").toString(); }
+                catch (Exception ignored) { return "{\"ok\":false}"; }
+            }
+        }
+
+        @JavascriptInterface public String pinVoiceShortcut() {
+            try {
+                if (Build.VERSION.SDK_INT < 26) {
+                    return new JSONObject().put("ok", false).put("error", "pinned_shortcuts_require_android_8").toString();
+                }
+                ShortcutManager manager = (ShortcutManager) activity.getSystemService(Context.SHORTCUT_SERVICE);
+                if (manager == null || !manager.isRequestPinShortcutSupported()) {
+                    return new JSONObject().put("ok", false).put("error", "launcher_does_not_support_pinning").toString();
+                }
+                Intent launch = new Intent(activity, MainActivity.class)
+                        .setAction("com.solina.assistant.START_VOICE")
+                        .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+                ShortcutInfo shortcut = new ShortcutInfo.Builder(activity, "solina-voice-shortcut")
+                        .setShortLabel("سولينا")
+                        .setLongLabel("افتحي سولينا وابدئي الاستماع")
+                        .setIcon(Icon.createWithResource(activity, activity.getApplicationInfo().icon))
+                        .setIntent(launch)
+                        .build();
+                boolean requested = manager.requestPinShortcut(shortcut, null);
+                return new JSONObject().put("ok", requested).toString();
+            } catch (Exception error) {
+                try { return new JSONObject().put("ok", false).put("error", "shortcut_failed").put("message", error.getMessage()).toString(); }
                 catch (Exception ignored) { return "{\"ok\":false}"; }
             }
         }
