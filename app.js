@@ -1040,6 +1040,7 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
   try {
     const requestMessages = state.messages.slice();
     requestMessages.splice(1, 0, { role: "system", content: "توجيه فهم السياق: استنتجي من كامل الحوار هل الرسالة متابعة أم موضوع مستقل أم انتقال لموضوع جديد. استخدمي أقرب سياق مفيد فقط، ولا تفرضي صلة بين موضوعين مختلفين. لا تعتمدي على كلمات مفتاحية ثابتة لتحديد قصد المستخدم." });
+    requestMessages.splice(1, 0, { role: "system", content: "قاعدة إخراج النص: اكتبي العربية بالعربية، واكتبي كل اسم أو كلمة أو مصطلح إنجليزي معروف بحروفه الإنجليزية اللاتينية الصحيحة، حتى لو نطقه المستخدم بالعربية أو خرج من تحويل الصوت إلى نص بحروف عربية. لا تكتبي OpenAI بصيغة أوبن إيه آي، ولا Gemini بصيغة جيميناي، ولا Anthropic بصيغة أنثروبيك، ولا Claude بصيغة كلاود، ولا folder/file بصيغة فولدر/فايل عندما يكون المقصود هو المصطلح الإنجليزي. حافظي على الاختصارات والأسماء التجارية كما هي مثل API وHTML وGitHub وJavaScript. طبقي ذلك على النص الظاهر والنص المنطوق." });
 
   // Search the durable transcript only when the user refers to earlier conversations,
   // dates, or a topic they want to resume. Keep ordinary turns fast and cheap.
