@@ -976,7 +976,7 @@ assert.match(edge, /reasoning_mode \(single or multi\)/, "The intent model must 
 
 assert.ok(app.includes("state.historyRestorePromise = loadConversationHistory(true)"), "A validated owner session must restore the permanent transcript before accepting a new turn");
 assert.ok(["قولي","قولى","عيدي","اعيدي","كرري","كرر"].every(value => app.includes(value)), "Requests to repeat a previous answer must retrieve the original conversation context");
-assert.ok(app.includes("أقول\\\\s+لك") || app.includes("اقول\\\\s+لك"), "Egyptian Arabic spaced forms of 'before I tell you' must trigger archive recall");
+assert.ok(app.includes("أقول\\s+لك") || app.includes("اقول\\s+لك"), "Egyptian Arabic spaced forms of 'before I tell you' must trigger archive recall");
 assert.match(app, /أعيدي نص آخر رد فعلي لك من سجل الرسائل كما هو/, "The assistant must repeat its stored prior answer instead of denying it");
 assert.ok(!app.includes('$("speechEngine").value = "server"'), "Saving a provider credential must not reset the independent speech engine selection");
 assert.match(app, /minimumSpeechDuration/, "Implausibly short generated audio must fall back to device speech instead of playing a chirp");
