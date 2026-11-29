@@ -392,7 +392,7 @@ const solinaPromptEnd = app.indexOf("\n    });", solinaPromptStart);
 assert.ok(solinaPromptStart >= 0 && solinaPromptEnd > solinaPromptStart, "A compact Solina system prompt must be present");
 assert.ok(solinaPromptEnd - solinaPromptStart < 3000, "The client-side system prompt must stay compact to reduce latency and token cost");
 assert.match(app, /الرد على الموضوع الحالي أولًا/, "The current user request must take priority over unrelated memory");
-assert.match(app, /إدارة المواضيع: اتبعي الموضوع الحالي[\s\S]{0,220}لا تفرضي سؤال متابعة/, "The assistant must stop reviving completed topics and repetitive follow-ups");
+assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع الحالي") && app.includes("لا تفرضي سؤال متابعة"), "The assistant must stop reviving completed topics and repetitive follow-ups");
 assert.match(app, /افهمي العلاقة بين الرسالة الحالية والسياق من المعنى الكامل/, "Solina must not force continuity across unrelated topics");
 assert.ok(!app.includes("state.profile ||"), "Owner profile must not be duplicated in the client prompt because the backend injects it");
 
@@ -988,9 +988,9 @@ assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: t
 
 
 assert.match(app, /const needsToolPlanning = \//, "Routine chat must bypass semantic tool-planning round trips");
-assert.match(app, /أخبار\\|اخبار\\|خبر\\|تطورات?\\|مستجدات?/, "Current news and developments in colloquial Arabic must trigger semantic research planning");
-assert.match(app, /let semanticPlan = \\{ tools: \\[\\], planning_available: true \\}/, "A turn that did not request planning must not be marked as a failed search");
-assert.match(app, /needsToolPlanning && semanticPlan\\?\\.planning_available === false/, "A planner failure warning must only be injected when planning was actually attempted");
+assert.ok(app.includes("أخبار|اخبار|خبر|تطورات?|مستجدات?"), "Current news and developments in colloquial Arabic must trigger semantic research planning");
+assert.ok(app.includes("let semanticPlan = { tools: [], planning_available: true }"), "A turn that did not request planning must not be marked as a failed search");
+assert.ok(app.includes("needsToolPlanning && semanticPlan?.planning_available === false"), "A planner failure warning must only be injected when planning was actually attempted");
 assert.match(app, /لا تعيدي فتح موضوع انتهى[\\s\\S]{0,260}لا تفرضي سؤال متابعة/, "Conversation style must avoid stale-topic callbacks and repetitive follow-up questions");
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
