@@ -13,7 +13,6 @@ on:
       - "conversation-context.js"
       - "conversation-request.js"
       - "speech-quota.js"
-      - "routing-policy.js"
       - "supabase/functions/nova-ai/**"
       - "task-manager.js"
       - "index.html"
