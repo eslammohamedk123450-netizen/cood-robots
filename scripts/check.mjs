@@ -714,7 +714,7 @@ assert.match(androidMain, /SpeechRecognizer\.createSpeechRecognizer/, "The Andro
 const alarmService = service;
 assert.match(androidMain, /EXTRA_LANGUAGE, "ar-EG"/, "Native speech recognition must prefer Egyptian Arabic");
 assert.match(alarmActivity, /TextToSpeech/, "AlarmActivity must use Android TTS for Solina's spoken prompt");
-assert.match(alarmActivity, /صباح الخير، أنا سولينا\. صحيت\؟/, "Wake-up alarms must speak a direct Solina wake-up prompt");
+assert.match(alarmActivity, /أنا سولينا\. حان وقت الاستيقاظ\. صحيت\؟/, "Wake-up alarms must speak a direct Solina wake-up prompt");
 assert.match(alarmActivity, /solina_alarm_ack/, "Solina must speak a completion acknowledgement before dismissing a voice-confirmed alarm");
 assert.match(alarmActivity, /pauseAlarmSound\(\)[\s\S]*?speakAlarmPrompt\(\)/, "The ringtone must pause while Solina speaks to avoid overlapping audio");
 assert.match(alarmService, /ACTION_PAUSE[\s\S]*?player\.pause\(\)/, "The alarm foreground service must support pausing ringtone playback during spoken prompts");
