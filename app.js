@@ -73,8 +73,8 @@ const speechArchiveDbPromise = (() => {
 })();
 async function speechArchiveKey(conversationId, text) {
   const raw = String(conversationId || "") + "\\n" + String(text || "");
-  if (crypto?.subtle) {
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
+  if (window.crypto?.subtle) {
+    const digest = await window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(raw));
     return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
   }
   return btoa(unescape(encodeURIComponent(raw))).slice(0, 180);
