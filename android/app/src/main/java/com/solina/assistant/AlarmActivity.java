@@ -30,10 +30,14 @@ public class AlarmActivity extends Activity {
     private boolean acknowledgementInProgress = false;
     private boolean reminderMode = false;
     private boolean userSpeaking = false;
+    private boolean snoozeAcknowledgementPending = false;
     private String spokenPrompt = "";
     private final Handler alarmHandler = new Handler(Looper.getMainLooper());
     private final Runnable acknowledgementTimeout = () -> {
-        if (!alarmDismissed && acknowledgementInProgress) stopAlarm();
+        if (!alarmDismissed && acknowledgementInProgress) {
+            if (snoozeAcknowledgementPending) snoozeReminderAndClose();
+            else stopAlarm();
+        }
     };
     private final Runnable repeatSpokenPrompt = () -> {
         if (alarmDismissed || isFinishing()) return;
@@ -144,6 +148,7 @@ public class AlarmActivity extends Activity {
                         @Override public void onError(String utteranceId) {
                             runOnUiThread(() -> {
                                 if ("solina_alarm_ack".equals(utteranceId)) { alarmHandler.removeCallbacks(acknowledgementTimeout); stopAlarm(); }
+                                else if ("solina_alarm_snooze".equals(utteranceId)) { alarmHandler.removeCallbacks(acknowledgementTimeout); snoozeReminderAndClose(); }
                                 else if (!alarmDismissed) {
                                     resumeAlarmSound();
                                     startWakeWordRecognition();
@@ -281,6 +286,7 @@ public class AlarmActivity extends Activity {
     private void acknowledgeAndSnooze() {
         if (alarmDismissed || acknowledgementInProgress || !reminderMode) return;
         acknowledgementInProgress = true;
+        snoozeAcknowledgementPending = true;
         stopWakeWordRecognition();
         alarmHandler.removeCallbacks(repeatSpokenPrompt);
         pauseAlarmSound();
