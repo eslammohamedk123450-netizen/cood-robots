@@ -1155,8 +1155,9 @@ Deno.serve(async (req: Request) => {
         const query = cleanString(body?.query, 240);
         if (!query) return json({ error: "اكتب موضوع البحث." }, 400, origin);
         const results: Array<{ title: string; url: string; snippet: string; publisher?: string; published_at?: string }> = [];
-        const requiresRecentSources = /\\bwhen:7d\\b/i.test(query);
-        const providerQuery = query.replace(/\\s+when:7d\\b/gi, "").trim() || query;
+        const requiresRecentSources = /\bwhen:7d\b/i.test(query);
+        console.info("NOVA_LIVE_SEARCH_START", JSON.stringify({ query, recent_only: requiresRecentSources }));
+        const providerQuery = query.replace(/\s+when:7d\b/gi, "").trim() || query;
         const seenResultUrls = new Set<string>();
         let searchSource = "none";
         const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#x27;|&#39;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
