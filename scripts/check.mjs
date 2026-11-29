@@ -711,12 +711,13 @@ assert.match(androidMain, /requestPermission\(String name\)/, "Android bridge mu
 assert.match(app, /solina-native-speech-result/, "The app must consume Android native speech results");
 assert.match(app, /state\.nativeSpeech/, "The app must keep native speech capture active across turns");
 assert.match(androidMain, /SpeechRecognizer\.createSpeechRecognizer/, "The Android app must provide native speech recognition");
+const alarmService = service;
 assert.match(androidMain, /EXTRA_LANGUAGE, "ar-EG"/, "Native speech recognition must prefer Egyptian Arabic");
 assert.match(alarmActivity, /TextToSpeech/, "AlarmActivity must use Android TTS for Solina's spoken prompt");
 assert.match(alarmActivity, /صباح الخير، أنا سولينا\. صحيت\؟/, "Wake-up alarms must speak a direct Solina wake-up prompt");
 assert.match(alarmActivity, /solina_alarm_ack/, "Solina must speak a completion acknowledgement before dismissing a voice-confirmed alarm");
-assert.match(alarmActivity, /pauseAlarmSound\(\)[\\s\\S]*?speakAlarmPrompt\(\)/, "The ringtone must pause while Solina speaks to avoid overlapping audio");
-assert.match(alarmService, /ACTION_PAUSE[\\s\\S]*?player\.pause\(\)/, "The alarm foreground service must support pausing ringtone playback during spoken prompts");
+assert.match(alarmActivity, /pauseAlarmSound\(\)[\s\S]*?speakAlarmPrompt\(\)/, "The ringtone must pause while Solina speaks to avoid overlapping audio");
+assert.match(alarmService, /ACTION_PAUSE[\s\S]*?player\.pause\(\)/, "The alarm foreground service must support pausing ringtone playback during spoken prompts");
 assert.match(alarmService, /putExtra\("task_id", activeTaskId\)/, "The foreground alarm notification must reopen its exact task instead of losing its owner task ID");
 assert.match(taskReceiver, /AlarmPlaybackService\.ACTION_START\)\.putExtra\("task_id", id\)/, "TaskReceiver must pass the task ID to the foreground audio service");
 
