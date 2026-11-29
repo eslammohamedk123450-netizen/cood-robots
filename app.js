@@ -678,7 +678,7 @@ async function speak(text, segments = [], signal) {
   if (currentSpeechUrl) { URL.revokeObjectURL(currentSpeechUrl); currentSpeechUrl = null; }
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "server";
   // The backend-confirmed provider is authoritative. The local selection can be pending and unsaved.
-  const speechVendor = state.speechProvider || localStorage.getItem("nova.speech.provider") || $("speechProvider")?.value || "sonexlabs";
+  const speechVendor = state.speechProvider || "sonexlabs";
   const useGeminiTts = engine === "gemini";
   const speechQuotaProvider = useGeminiTts ? "gemini" : speechVendor;
   let finished = false;
@@ -1498,8 +1498,9 @@ function isStopVoiceCommand(value) {
 async function getStopAudioCache() {
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "auto";
   if (engine === "device" || engine === "mute") return null;
-  const vendor = state.speechProvider || $("speechProvider")?.value || localStorage.getItem("nova.speech.provider") || "elevenlabs";
-  const voicePrefix = vendor === "elevenlabs" ? "nova.elevenlabs.voice." : "nova.sonex.voice.";
+  const vendor = state.speechProvider;
+  if (!vendor) return null;
+  const voicePrefix = "nova." + vendor + ".voice.";
   const voiceId = localStorage.getItem(voicePrefix + "female") || "";
   const quotaProvider = engine === "gemini" ? "gemini" : vendor;
   const cacheVoiceId = engine === "gemini" ? "" : voiceId;
