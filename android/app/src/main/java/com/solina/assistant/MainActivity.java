@@ -16,6 +16,7 @@ import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.media.AudioAttributes;
+import android.media.AudioManager;
 import java.util.Locale;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
@@ -165,7 +166,10 @@ public class MainActivity extends Activity {
                 clearActiveTtsRequest(failedRequestId);
             }
         });
-        int result = textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId);
+        Bundle speechParams = new Bundle();
+        speechParams.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, 1.0f);
+        speechParams.putInt(TextToSpeech.Engine.KEY_PARAM_STREAM, AudioManager.STREAM_MUSIC);
+        int result = textToSpeech.speak(text, TextToSpeech.QUEUE_FLUSH, speechParams, utteranceId);
         if (result == TextToSpeech.ERROR) {
             clearActiveTtsRequest(requestId);
             dispatchTtsEvent("error", "تعذر بدء النطق على الجهاز.", requestId);
