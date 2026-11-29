@@ -2285,9 +2285,30 @@ $("closeDrawer")?.addEventListener("click", () => setDrawerOpen(false));
 drawerBackdrop?.addEventListener("click", () => setDrawerOpen(false));
 conversationDrawer?.addEventListener("click", (event) => event.stopPropagation());
 document.addEventListener("keydown", (event) => { if (event.key === "Escape") setDrawerOpen(false); });
-$("drawerTextButton")?.addEventListener("click", () => { $("textForm").classList.toggle("hidden"); $("textInput").focus(); });
+const setTextComposerVisible = (visible) => {
+  const form = $("textForm");
+  const toggle = $("drawerTextButton");
+  if (!form) return;
+  form.classList.toggle("hidden", !visible);
+  form.setAttribute("aria-hidden", String(!visible));
+  toggle?.setAttribute("aria-expanded", String(visible));
+  const label = toggle?.querySelector("span");
+  if (label) label.textContent = visible ? "إخفاء الكتابة" : "اكتبي رسالة";
+};
+$("drawerTextButton")?.addEventListener("click", () => {
+  const showComposer = $("textForm")?.classList.contains("hidden");
+  setDrawerOpen(false);
+  setTextComposerVisible(Boolean(showComposer));
+  if (showComposer) $("textInput")?.focus();
+});
 $("drawerHistoryButton")?.addEventListener("click", () => $("conversationLog").scrollIntoView({behavior:"smooth",block:"end"}));
-$("textForm").addEventListener("submit", (event) => { event.preventDefault(); submitText($("textInput").value); });
+$("textForm").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const message = $("textInput").value;
+  if (!message.trim()) return;
+  void submitText(message);
+  setTextComposerVisible(false);
+});
 $("clearConversation").addEventListener("click", () => { state.messages = []; state.messagesByPersona[state.persona] = []; state.conversationIds[state.persona] = null; localStorage.removeItem("nova.activeConversation." + state.persona); if ($("conversationHistorySelect")) $("conversationHistorySelect").value = ""; $("conversationLog").innerHTML = '<p class="empty-conversation">محادثة جديدة — ابدأ كلامنا ❤️</p>'; });
 $("conversationHistorySelect")?.addEventListener("change", event => { if (event.target.value) void openSavedConversation(event.target.value); });
 $("settingsButton").addEventListener("click", openSettings);
