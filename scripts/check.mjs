@@ -991,7 +991,7 @@ assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, 
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
 assert.match(html, /app\.js\?v=solina-adaptive-latency-v1/, "Web client cache key refreshes for latency optimization");
-assert.match(android, /solina-adaptive-latency-v1/, "Android cache key refreshes for latency optimization");
+assert.match(androidMain, /solina-adaptive-latency-v1/, "Android cache key refreshes for latency optimization");
 
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
 assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
