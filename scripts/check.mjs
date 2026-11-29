@@ -721,7 +721,6 @@ assert.match(alarmService, /ACTION_PAUSE[\s\S]*?player\.pause\(\)/, "The alarm f
 assert.match(alarmService, /putExtra\("task_id", activeTaskId\)/, "The foreground alarm notification must reopen its exact task instead of losing its owner task ID");
 assert.match(taskReceiver, /AlarmPlaybackService\.ACTION_START\)\.putExtra\("task_id", id\)/, "TaskReceiver must pass the task ID to the foreground audio service");
 
-const alarmService = service;
 assert.match(alarmService, /setLooping\(true\)/, "Alarm sound must loop until stopped");
 assert.match(alarmActivity, /isStopPhrase/, "Alarm must accept spoken stop commands");
 assert.match(alarmActivity, /clean\.contains\("اوقفيالمنبه"\)/, "Alarm stop phrases must match after whitespace compaction");
