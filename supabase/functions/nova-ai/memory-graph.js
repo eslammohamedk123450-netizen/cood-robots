@@ -95,7 +95,7 @@ export function buildMemoryGraph(originalText, proposed) {
     normalizedSource.includes(normalizeEvidence(item.to)) &&
     normalizedSource.includes(normalizeEvidence(item.evidence)));
   const topics = uniqueRows((Array.isArray(data.topics) ? data.topics : []).map((v) => clean(v, 100)).filter(Boolean), (v) => v, 16);
-  const allowedMemoryKinds = new Set(["project", "decision", "task", "reference", "word", "note"]);
+  const allowedMemoryKinds = new Set(["project", "decision", "task", "reference", "word", "appointment", "note"]);
   const memoryKind = allowedMemoryKinds.has(data.memory_kind) ? data.memory_kind : "note";
   return {
     version: 1,
