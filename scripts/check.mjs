@@ -982,7 +982,8 @@ assert.match(toolPlanner, /ALLOWED_TOOLS/, "The planner must enforce a strict se
 assert.match(edge, /intentPlan\?\.reasoning_mode === "multi"/, "Parallel reasoning must be selected by semantic model judgment, not phrase rules");
 assert.match(edge, /reasoning_mode \(single or multi\)/, "The intent model must decide whether independent reasoning is useful");
 
-assert.ok(app.includes("state.historyRestorePromise = loadConversationHistory(true)"), "A validated owner session must restore the permanent transcript before accepting a new turn");
+assert.ok(app.includes("state.historyRestorePromise = loadConversationHistory(false)"), "A validated owner session must restore private context without displaying the transcript");
+assert.match(app, /loadConversationArchive\(\)/, "The permanent transcript must be opened from the memory notebook");
 assert.ok(["قولي","قولى","عيدي","اعيدي","كرري","كرر"].every(value => app.includes(value)), "Requests to repeat a previous answer must retrieve the original conversation context");
 assert.ok(app.includes("أقول\\s+لك") || app.includes("اقول\\s+لك"), "Egyptian Arabic spaced forms of 'before I tell you' must trigger archive recall");
 assert.match(app, /أعيدي نص آخر رد فعلي لك من سجل الرسائل كما هو/, "The assistant must repeat its stored prior answer instead of denying it");
