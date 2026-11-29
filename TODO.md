@@ -112,3 +112,14 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Bump web app script cache key to force refresh of previously cached app.js.
 - [x] Add regressions for natural routing and cache-key refresh.
 - [ ] Verify CI, Pages deployment, and Supabase Edge Function deployment; then test spoken greetings/casual turns on-device.
+
+
+## Conversation-quality and conditional-reminder batch
+- [x] Add one shared response-quality policy for intent distinction, factual uncertainty, source-grounded web research, finance terminology, personal-memory honesty, and truthful task confirmations.
+- [x] Inject the policy into normal chat turns and add regression assertions.
+- [x] Add a semantic-planner rule that distinguishes product brainstorming from immediate actions.
+- [x] Add phrase-triggered reminder parsing and persistence in existing owner-scoped personal-item metadata, without a new table or paid service.
+- [x] Trigger a saved phrase reminder in a later conversation turn and ask for explicit completion confirmation.
+- [x] Add regression fixtures for the original reminder-discussion misclassification and the conditional-reminder phrase.
+- [ ] Run the full repository test workflow and confirm the Pages deployment; the visible combined status currently reports a failed Railway integration check, not a confirmed GitHub Pages test result.
+- [ ] Verify the phrase-triggered reminder on the owner's Android device. It requires SOLINA to be open and receiving speech/text; it is not an always-on background listener.
