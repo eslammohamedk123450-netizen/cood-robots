@@ -1156,6 +1156,7 @@ Deno.serve(async (req: Request) => {
         if (!query) return json({ error: "اكتب موضوع البحث." }, 400, origin);
         const results: Array<{ title: string; url: string; snippet: string }> = [];
         const seenResultUrls = new Set<string>();
+        let searchSource = "none";
         const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#x27;|&#39;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
         // Search is best-effort: a blocked/challenged primary endpoint must not
         // prevent the independent lightweight endpoint from being tried.
@@ -1199,6 +1200,7 @@ Deno.serve(async (req: Request) => {
             const tail = html.slice((match.index ?? 0) + match[0].length, (match.index ?? 0) + match[0].length + 1800);
             const snippetMatch = tail.match(/class=["']result__snippet["'][^>]*>([\s\S]*?)<\/(?:a|td|div)>/i);
             results.push({ title, url: target.slice(0, 1000), snippet: clean(snippetMatch?.[1] ?? "").slice(0, 600) });
+            searchSource = "DuckDuckGo HTML";
             if (results.length >= 8) break;
           }
         } catch (primaryError) {
@@ -1234,6 +1236,7 @@ Deno.serve(async (req: Request) => {
                   if (!title || seenResultUrls.has(sourceUrl.toString().toLowerCase())) continue;
                   seenResultUrls.add(sourceUrl.toString().toLowerCase());
                   results.push({ title, url: sourceUrl.toString().slice(0, 1000), snippet: "" });
+                  searchSource = "DuckDuckGo Lite";
                   if (results.length >= 8) break;
                 } catch (_) { continue; }
               }
@@ -1242,7 +1245,52 @@ Deno.serve(async (req: Request) => {
             console.warn("NOVA_SEARCH_FALLBACK_UNAVAILABLE", String(fallbackError).slice(0, 160));
           }
         }
-        return json({ kind, query, results, source: results.length ? "DuckDuckGo (HTML + Lite fallback)" : "none", checked_at: new Date().toISOString() }, 200, origin);
+        // Independent news-search fallback. This is especially useful when DuckDuckGo
+        // blocks server-side requests; RSS supplies real article URLs and publication dates.
+        if (results.length < 4) {
+          try {
+            const newsUrl = "https://news.google.com/rss/search?" + new URLSearchParams({
+              q: query, hl: "ar", gl: "EG", ceid: "EG:ar",
+            }).toString();
+            const newsResponse = await fetch(newsUrl, {
+              headers: { "User-Agent": "Mozilla/5.0 (compatible; SOLINA/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
+              signal: AbortSignal.timeout(9000), redirect: "follow",
+            });
+            if (!newsResponse.ok) throw new Error("News RSS returned HTTP " + newsResponse.status);
+            const rss = (await newsResponse.text()).slice(0, 900000);
+            const decodeXml = (value: string) => value
+              .replace(/<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>/g, "$1")
+              .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&apos;|&#39;/gi, "'")
+              .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+              .replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+            for (const item of rss.matchAll(/<item\\b[^>]*>([\\s\\S]*?)<\\/item>/gi)) {
+              const block = item[1];
+              const field = (name: string) => block.match(new RegExp("<" + name + "(?:\\\\s[^>]*)?>([\\s\\S]*?)<\\/" + name + ">", "i"))?.[1] ?? "";
+              const title = clean(decodeXml(field("title"))).slice(0, 240);
+              const link = clean(decodeXml(field("link"))).slice(0, 1000);
+              const snippet = clean(decodeXml(field("description"))).slice(0, 600);
+              if (!title || !link) continue;
+              try {
+                const articleUrl = new URL(link);
+                if (!["http:", "https:"].includes(articleUrl.protocol) || articleUrl.username || articleUrl.password ||
+                    !articleUrl.hostname || articleUrl.hostname === "news.google.com" && !articleUrl.pathname.includes("/rss/")) continue;
+                for (const key of [...articleUrl.searchParams.keys()]) {
+                  if (/^(?:utm_.+|fbclid|gclid|mc_cid|mc_eid)$/i.test(key)) articleUrl.searchParams.delete(key);
+                }
+                articleUrl.hash = "";
+                const canonical = articleUrl.toString();
+                if (seenResultUrls.has(canonical.toLowerCase())) continue;
+                seenResultUrls.add(canonical.toLowerCase());
+                results.push({ title, url: canonical, snippet });
+                searchSource = "Google News RSS";
+                if (results.length >= 8) break;
+              } catch (_) { continue; }
+            }
+          } catch (newsError) {
+            console.warn("NOVA_SEARCH_NEWS_FALLBACK_UNAVAILABLE", String(newsError).slice(0, 160));
+          }
+        }
+        return json({ kind, query, results, source: searchSource, checked_at: new Date().toISOString() }, 200, origin);
       }
       if (kind === "prayer") {
         const city = cleanString(body?.city, 100) || "المحلة الكبرى";
