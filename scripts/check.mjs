@@ -160,6 +160,10 @@ const alarmActivity = activity;
 assert.ok(taskReceiver.includes("ACTION_COMPLETE.equals(intent.getAction())") && taskReceiver.includes("AlarmScheduler.cancel(context, id)") && taskReceiver.includes("TaskStore.remove(context, id)"), "Completing a reminder from its Android notification must cancel all scheduled stages before deleting its local task");
 assert.ok(scheduler.includes('"followup"') && scheduler.includes('AlarmManager.getSystemService') === false && scheduler.includes("manager.cancel(pending)"), "Native cancellation must clear due alarms and pending follow-up stages");
 assert.ok(receiver.includes("ACTION_SNOOZE.equals(intent.getAction())") && receiver.includes("scheduleFollowUp(context, id, next)"), "Snoozing a native reminder must schedule a new device-side follow-up");
+assert.ok(receiver.includes("A reminder is a normal Android notification") && !receiver.includes("startReminderAlarm(context, task, id)"), "Due reminders must not start the alarm playback service or force an alarm screen");
+assert.ok(receiver.includes("Notification.CATEGORY_REMINDER") && !receiver.includes("setFullScreenIntent(due"), "Native reminders must use ordinary reminder notifications rather than full-screen alarm notifications");
+assert.ok(scheduler.includes("Reminder triggers wake the device only to post a notification") && scheduler.includes("setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)"), "Reminder scheduling must wake only to post notifications; explicit alarms retain their separate setAlarmClock path");
+
 assert.ok(scheduler.includes("setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)"), "Reminder stages must use exact wake-up scheduling while idle");
 assert.ok(androidMain.includes("canScheduleExactAlarms()"), "The Android bridge must fail closed when exact-alarm access is not granted");
 
