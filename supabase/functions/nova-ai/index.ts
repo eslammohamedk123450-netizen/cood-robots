@@ -1,6 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { validateConversationIntent } from "./conversation-intent.js";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText, parseLabeledMemoryFacts } from "./memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText, parseLabeledMemoryFacts, rankMemoryRecallCandidates } from "./memory-utils.js";
 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
@@ -2102,6 +2102,12 @@ Deno.serve(async (req: Request) => {
               (asksForFactSet && selectedBundleIds.has(note.metadata?.memory_bundle_id))
             );
           }
+        }
+        if (!recallPool.length && !asksToday && !asksYesterday && !asksThisWeek) {
+          // If the model times out or proposes no valid IDs, fall back to exact
+          // words/numbers from the user's request. Never invent a memory result.
+          const fallbackCandidates = correctionHistoryRecall ? correctedMemoriesForQuery : notes;
+          recallPool = rankMemoryRecallCandidates(fallbackCandidates, latestUserText, 8);
         }
         const seenRecallValues = new Set<string>();
         const relevantNotes = recallPool.filter((note: any) => {
