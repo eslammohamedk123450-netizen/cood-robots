@@ -1104,7 +1104,6 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   const planningMessages = prepareConversationRequestMessages(requestMessages);
   if (!planningMessages) throw new Error("تعذر تجهيز سياق التخطيط. راجع آخر رسالة وحاول مرة تانية.");
   let semanticPlan = { tools: [], planning_available: false };
-  onProgress("بفهم طلبك وبجهّز اللي محتاجاه.", "thinking");
   try {
     semanticPlan = await invokeNova("plan", { messages: planningMessages }, { signal });
   } catch (planningError) {
@@ -1118,8 +1117,6 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   if (searchTool) onProgress("حاضر، بدوّر دلوقتي في المصادر الحديثة.", "thinking");
   else if (prayerTool) onProgress("حاضر، بجيب مواقيت الصلاة وبراجعها.", "thinking");
   else if (clockTool) onProgress("ثانية واحدة، بتأكد من الوقت والتاريخ.", "thinking");
-  else if (semanticPlan?.planning_available === false) onProgress("في تأخير في تجهيز أدوات الطلب؛ هتأكد إني ما أقولكيش معلومة من غير تحقق.", "concerned");
-  else onProgress("تمام، براجع كلامك والسياق عشان أرد بدقة.", "thinking");
   if (clockTool) {
     const now = new Date();
     const clock = new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit", hourCycle: "h12" }).format(now);
@@ -1997,7 +1994,18 @@ window.addEventListener("solina-task-permissions-updated", async () => {
   await speak(message);
   renderScheduledTasks();
 });
-async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives = []) {
+async function getInstantSocialReply(input) {
+  const normalized = String(input ?? "").normalize("NFKC")
+    .replace(/[\\u064B-\\u065F\\u0670]/g, "").replace(/[ـ]/g, "")
+    .replace(/[،,.!؟?؛…]+/g, " ").replace(/\\s+/g, " ").trim().toLocaleLowerCase("ar");
+  if (!normalized || normalized.length > 90) return null;
+  if (/^(صباح الخير|صباح النور|صباح الفل|صباح الورد)$/.test(normalized)) return "صباح النور، صباحك جميل 😊";
+  if (/^(مساء الخير|مساء النور|مساء الفل|مساء الورد)$/.test(normalized)) return "مساء النور، إزيك؟ 😊";
+  if (/^(تصبح على خير|تصبحي على خير|تصبحوا على خير|ليلة سعيدة)$/.test(normalized)) return "وأنت من أهل الخير، ليلة هادية وأحلام سعيدة 😊";
+  if (/^(السلام عليكم|السلام عليكم ورحمة الله)$/.test(normalized)) return "وعليكم السلام ورحمة الله وبركاته 😊";
+  return null;
+}
+function handleRecognizedText(text, voiceTurn = false, voiceAlternatives = []) {
   const clean = text.trim();
   if (!clean || state.processing || (voiceTurn && !state.listening)) return;
   const requestId = ++state.requestSequence;
@@ -2015,6 +2023,26 @@ async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives =
     void persistConversationMessage("user", clean).catch((historyError) => console.warn("NOVA user message save failed:", historyError));
     addConversationLine(clean, "owner");
     state.debugStage = "task_dialogue_parse";
+    const socialReply = getInstantSocialReply(clean);
+    if (socialReply) {
+      state.messages.push({ role: "user", content: clean }, { role: "assistant", content: socialReply });
+      state.messagesByPersona[state.persona] = state.messages.slice();
+      addConversationLine(socialReply, "nova");
+      $("liveTranscript").textContent = socialReply;
+      setStatus("سولينا ردّت", "idle");
+      void persistConversationMessage("assistant", socialReply).catch((error) => console.warn("SOLINA greeting save failed:", error));
+      if (voiceTurn) {
+        const playbackId = ++speechPlaybackId;
+        state.speaking = true;
+        try { await speakWithDevice(socialReply, []); }
+        catch (error) { console.warn("SOLINA local greeting speech unavailable:", error); }
+        finally {
+          if (playbackId === speechPlaybackId) state.speaking = false;
+          resetSpeechMouth();
+        }
+      }
+      return;
+    }
     const taskFlow = handleTaskDialogue(clean);
     if (taskFlow.handled) {
       let taskProgress = false;
@@ -2037,18 +2065,21 @@ async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives =
       renderScheduledTasks();
       return;
     }
-    const acknowledgement = "حاضر، خليني أراجع طلبك.";
-    showProgressLine(acknowledgement);
-    setStatus("بفكر في كلامك...", "thinking");
-    animateCharacter("thinking");
-    // Start the acknowledgement voice and the AI work together. The actual
-    // task starts immediately; final speech waits until the short acknowledgement ends.
-    const acknowledgementSpeech = voiceTurn ? speak(acknowledgement, [], controller.signal) : Promise.resolve();
+    // Don't interrupt ordinary conversation with a filler bubble. Show a
+    // quiet status only if the request is genuinely taking longer than usual.
+    let delayedProgressTimer = window.setTimeout(() => {
+      if (controller.signal.aborted || requestId !== state.requestSequence) return;
+      showProgressLine("ثانية واحدة، براجع كلامك.");
+      setStatus("بفكر في كلامك...", "thinking");
+      animateCharacter("thinking");
+    }, 900);
     state.debugStage = "ai_request";
-    const reply = await requestAIReply(clean, controller.signal, voiceAlternatives, (message, mood) => updateProgressLine(message, mood));
+    const reply = await requestAIReply(clean, controller.signal, voiceAlternatives, (message, mood) => {
+      window.clearTimeout(delayedProgressTimer);
+      updateProgressLine(message, mood);
+    });
+    window.clearTimeout(delayedProgressTimer);
     if (controller.signal.aborted || requestId !== state.requestSequence || (voiceTurn && !state.listening)) { removeProgressLine(); return; }
-    // A slow speech provider must never hold the completed answer hostage.
-    await Promise.race([acknowledgementSpeech, new Promise(resolve => window.setTimeout(resolve, 4500))]);
     removeProgressLine();
     state.debugStage = "reply_tone_analysis";
     setSpeechSegmentTone(state.replyEmotion || inferReplyTone(reply));
