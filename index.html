@@ -149,7 +149,7 @@
       </section>
 <section class="settings-section">
         <h3>محرك الصوت السحابي</h3>
-        <p class="security-note">القائمة تحدد المزود الذي تريدين تفعيله، لكنها لا تبدّل الخدمة وحدها: أدخلي مفتاح المزود المختار واضغطي «اختبار المفتاح وحفظه بأمان». بعد نجاح التحقق يصبح هو المزود النشط، وتُحفظ بياناته في Supabase Vault ولا تظهر في المتصفح. كل مزود يحتاج مفتاحه ورصيده/حصته الخاصة.</p>
+        <p class="security-note">اختيار مزود محفوظ يبدّل خدمة توليد الصوت السحابي فورًا بعد تأكيد الخادم. يمكنك حفظ مفاتيح عدة مزودات مرة واحدة؛ كل مفتاح يُخزن منفصلًا داخل Supabase Vault ولا يظهر في المتصفح. إذا اخترت مزودًا بلا مفتاح، أضف مفتاحه واضغط «اختبار المفتاح وحفظه بأمان» ليتم التحقق منه وتفعيله. كل مزود يحتاج مفتاحه ورصيده/حصته الخاصة. مزود الصوت هنا خاص بتحويل الرد المكتوب إلى كلام، ولا يغيّر مزود الذكاء الاصطناعي الذي يكتب الرد.</p>
         <label class="field-label">مزود تحويل النص إلى صوت
           <select id="speechProvider" class="provider-select" dir="ltr">
             <option value="elevenlabs" selected>ElevenLabs</option>
@@ -197,6 +197,6 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="pin.js?v=persistent-owner-session-v25"></script>
   <script src="solina-wave.js?v=2"></script>
-  <script type="module" src="app.js?v=solina-voice-fix-v17"></script>
+  <script type="module" src="app.js?v=solina-multi-speech-provider-v18"></script>
 </body>
 </html>
