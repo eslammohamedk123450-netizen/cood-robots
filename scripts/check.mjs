@@ -508,11 +508,11 @@ assert.match(edge, /action === "personal_item_save"/, "The owner API must save p
 assert.match(edge, /action === "personal_item_update"/, "The owner API must update completion and snooze state");
 assert.match(edge, /action === "personal_item_delete"/, "The owner API must delete notes");
 assert.match(app, /name === "device_clock"/, "Clock questions must be routed to the local device clock through semantic planning");
-assert.match(app, /Prayer intent takes precedence over generic clock phrases/, "Prayer intent must be evaluated before generic clock intent");
+assert.match(toolPlanner, /Use prayer_times only when the intended task/, "Prayer lookup must be selected semantically rather than by phrase precedence");
 assert.match(app, /const remainingMinutes = Math\.max\(0, Math\.ceil\(/, "Prayer countdowns must be calculated from the device clock rather than guessed by the model");
 assert.match(app, /prayerRemaining = "الوقت المتبقي محسوب برمجيًا/, "The exact prayer countdown must be supplied to the response model");
 
-assert.match(app, /الفجر\|فجر\|الظهر/, "Short speech-recognition transcripts that omit the definite article in Fajr must still be understood");
+assert.match(toolPlanner, /ALLOWED_PRAYERS/, "Prayer names must be validated as structured tool arguments after semantic interpretation");
 
 assert.match(app, /فاضل/ , "Remaining-time prayer questions must be recognized");
 assert.match(app, /متبقي/ , "Alternative remaining-time prayer wording must be recognized");
