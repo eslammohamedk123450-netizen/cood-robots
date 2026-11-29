@@ -31,6 +31,9 @@ assert.equal(parseExplicitMemorySave("احفظي عندك احمد مرتبط ب
 assert.equal(parseExplicitMemorySave("احفظي الرقم ده 15 6 1 5"), "الرقم ده 15 6 1 5", "Save fallback must preserve the complete numeric payload without guessing");
 assert.equal(parseExplicitMemorySave("خلينا نغير الموضوع احفظي الرقم 1 2 3"), "الرقم 1 2 3", "A save command after topic-switch wording must not be mistaken for memory recall");
 assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.95, target_description: "الرقم ده", new_value: "15 1 2 3 4" }, "غيري الرقم ده وخليه 15 1 2 3 4")?.intent, "correct_memory", "AI must recognize contextual memory correction requests");
+assert.deepEqual(parseExplicitMemoryCorrection("غيري الرقم ده وخليه 15 1 2 3 4"), { target: "ده", value: "15 1 2 3 4" }, "Explicit number corrections must have a deterministic fallback when the AI intent planner fails");
+assert.deepEqual(parseExplicitMemoryCorrection("عايز أغير ميزانية مشروع النور وخليها 6000 جنيه"), { target: "ميزانية مشروع النور", value: "6000 جنيه" }, "Natural correction phrasing must extract a named subject/property target and exact new value");
+assert.equal(parseExplicitMemoryCorrection("خلينا نغير الموضوع ونحكي نكتة"), null, "Topic changes must never be parsed as corrections");
 assert.equal(validateConversationIntent({ intent: "recall_memory", confidence: 0.96, recall_scope: "recent_conversation" }, "فاكرة كنا بنتكلم عن إيه؟")?.intent, "conversation", "Conversation-history recall must not enter saved-memory retrieval");
 assert.equal(validateConversationIntent({ intent: "recall_memory", confidence: 0.96, recall_scope: "saved_memory" }, "فاكرة الرقم؟")?.intent, "recall_memory", "Saved-memory recall must be routed to semantic retrieval");
 assert.equal(validateConversationIntent({ intent: "correct_memory", confidence: 0.55, new_value: "123" }, "غيري الرقم وخليه 123")?.intent, "conversation", "Low-confidence memory actions must never execute");
