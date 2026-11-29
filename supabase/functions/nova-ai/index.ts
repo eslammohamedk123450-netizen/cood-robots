@@ -511,6 +511,7 @@ const CONVERSATION_INTENT_INSTRUCTION = [
   "Choose recall_memory only when the user asks for something stored in the personal memory notebook. Set recall_scope to saved_memory or correction_history. If the user asks what the recent conversation was about, use recent_conversation and conversation instead.",
   "Choose correct_memory only when the user intends to change an existing saved fact. Understand the target from recent dialogue when expressions such as 'الرقم ده' refer backwards. Set target_description and new_value when clear; never invent a value.",
   "Choose archive_item for deleting/forgetting a saved note or task, and cancel_reminder for cancelling a reminder or alarm. These are proposals only; the server must resolve the exact record and ask confirmation before changing it.",
+  "Recognize natural Egyptian Arabic deletion requests such as «امسحي المعلومة دي»، «احذفي الرقم»، «شيلي كلمة مانجو من الذاكرة»، «انسي المعلومة المحفوظة»، and «امسحيلي التذكير». Use archive_item for saved notes/tasks and cancel_reminder for reminders/alarms. Resolve the target from recent dialogue when clear; if the target is vague or several records match, request clarification and never guess.",
   "Choose confirm_pending or reject_pending only when a pending confirmation is explicitly active in the supplied context and the latest turn clearly accepts or refuses it. Never interpret an unrelated answer as confirmation.",
   "conversation_relation describes how the latest turn relates to dialogue: topic_change when the user moves to a different subject, follow_up when it depends on recent dialogue, past_conversation when they ask about an earlier conversation, otherwise new_topic.",
   "Set reasoning_mode to multi only when the actual task benefits from two independent specialist analyses followed by synthesis; otherwise set single. Judge semantic task complexity and risk, never fixed phrases, keywords, or message length.",
@@ -1516,7 +1517,7 @@ Deno.serve(async (req: Request) => {
       // The semantic model owns intent classification. Server validation and
       // record-scoped executors retain control of every state-changing operation.
       // Ordinary chat bypasses the intent-classifier model. Action keywords and pending confirmations remain classified.
-      const needsIntentInterpretation = Boolean(pendingRows?.length) || /(?:احفظ|خلي(?:كي)? فاكر|سجل(?:ي)?|فاكر(?:ي)?|افتكر|تذكر|امسح|احذف|حذف|الغ[ىي]|إلغاء|cancel|delete|reminder|تذكير|منبه|صحح|عدل|عدّل|غير|تغيير|معلومة|ذاكرة|رقم|فكرين[ىي]|ذكرين[ىي]|موعد)/iu.test(latestUserText);
+      const needsIntentInterpretation = Boolean(pendingRows?.length) || /(?:احفظ|خلي(?:كي)? فاكر|سجل(?:ي)?|فاكر(?:ي)?|افتكر|تذكر|امسح|امسحي|احذف|احذفي|حذف|انسي|انسى|شيلي|شيل|الغ[ىي]|إلغاء|cancel|delete|reminder|تذكير|منبه|صحح|عدل|عدّل|غير|تغيير|معلومة|ذاكرة|رقم|فكرين[ىي]|ذكرين[ىي]|موعد)/iu.test(latestUserText);
       let intentPlan: any = null;
       const intentStartedAt = performance.now();
       if (needsIntentInterpretation) try {
