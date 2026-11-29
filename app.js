@@ -176,6 +176,48 @@ function rememberSpeechAudio(key, result) {
   }
 }
 
+function runSpeakerOutputTest() {
+  const feedback = $("speechFeedback");
+  const button = $("testSpeechOutput");
+  if (button) button.disabled = true;
+  if (feedback) feedback.textContent = "جاري اختبار مخرج الصوت مباشرةً من المتصفح...";
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) throw new Error("المتصفح لا يدعم AudioContext.");
+    if (!speechAudioContext || speechAudioContext.state === "closed") speechAudioContext = new AudioContextClass();
+    const context = speechAudioContext;
+    const playTone = async () => {
+      if (context.state !== "running") await context.resume();
+      if (context.state !== "running") throw new Error("المتصفح رفض تشغيل مخرج الصوت.");
+      const oscillator = context.createOscillator();
+      const gain = context.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = 660;
+      gain.gain.setValueAtTime(0.0001, context.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.075, context.currentTime + 0.06);
+      gain.gain.setValueAtTime(0.075, context.currentTime + 0.38);
+      gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.58);
+      oscillator.connect(gain);
+      gain.connect(context.destination);
+      oscillator.start(context.currentTime);
+      oscillator.stop(context.currentTime + 0.6);
+      oscillator.onended = () => {
+        if (feedback) feedback.textContent = "انتهى اختبار النغمة. هل سمعت النغمة القصيرة؟ الاختبار لا يثبت وحده نجاح صوت الكلام.";
+        if (button) button.disabled = false;
+      };
+    };
+    void playTone().catch((error) => {
+      console.error("SOLINA speaker output test failed:", error);
+      if (feedback) feedback.textContent = "فشل اختبار مخرج الصوت: " + (error?.message || "سبب غير معروف");
+      if (button) button.disabled = false;
+    });
+  } catch (error) {
+    if (feedback) feedback.textContent = "تعذر اختبار مخرج الصوت: " + (error?.message || "سبب غير معروف");
+    if (button) button.disabled = false;
+  }
+}
+$("testSpeechOutput")?.addEventListener("click", runSpeakerOutputTest);
+
 function setStatus(label, mood = "idle") {
   const statusNode = $("characterStatus"); if (statusNode) statusNode.textContent = label;
   $("voiceState").textContent = label;
@@ -1226,6 +1268,8 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   state.messagesByPersona[state.persona] = state.messages.slice();
   try {
     const requestMessages = state.messages.slice();
+    requestMessages.splice(1, 0, { role: "system", content: "صدق الصوت: لا تقولي أبدًا إن الصوت واضح أو مسموع أو واصل، ولا تدّعي أنك سمعتِ المستخدم أو تحققتِ من السماعة؛ أنتِ لا تملكين وصولًا سمعيًا إلى خرج الجهاز. بدء محرك النطق أو حركة الفم لا يثبت أن المستخدم سمع شيئًا. إذا قال المستخدم إنه لا يسمع، اعتذري وصدّقي بلاغه، ولا تلومي الجهاز أو إعداداته دون دليل، ولا تدّعي نجاح التشغيل. اشرحي أن الرد المكتوب قد يظهر حتى لو فشل الصوت." });
+
     requestMessages.splice(1, 0, { role: "system", content: "إدارة المواضيع: اتبعي الموضوع الحالي. عند انتقال المستخدم لموضوع جديد، لا تعودي للقديم إلا بإشارة منه أو لحاجة مباشرة. لا تكرري التشجيع أو السؤال عن حدث سبق التعليق عليه، ولا تفرضي سؤال متابعة." });
     requestMessages.splice(1, 0, { role: "system", content: "توجيه فهم السياق: استنتجي من كامل الحوار هل الرسالة متابعة أم موضوع مستقل أم انتقال لموضوع جديد. استخدمي أقرب سياق مفيد فقط، ولا تفرضي صلة بين موضوعين مختلفين. لا تعتمدي على كلمات مفتاحية ثابتة لتحديد قصد المستخدم." });
     requestMessages.splice(1, 0, { role: "system", content: "قاعدة إخراج النص: اكتبي العربية بالعربية، وكل اسم أو كلمة إنجليزية معروفة أو منطوقة بالإنجليزية بحروفها اللاتينية الصحيحة، ولا تكتبي نطقها بحروف عربية. أمثلة: OpenAI وGemini وAnthropic وClaude وfolder وfile وAPI وHTML وGitHub. طبقي ذلك في النص المعروض والمنطوق، ولا تخمّني اللفظ الملتبس." });
