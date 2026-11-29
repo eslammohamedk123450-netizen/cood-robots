@@ -53,8 +53,8 @@ for (let index = localStorage.length - 1; index >= 0; index--) {
 }
 let speechAudioContext = null;
 
-// Reuse identical neural TTS output during this page session. This cache is
-// memory-only; conversation text and generated audio are not persisted.
+// Reuse identical neural TTS output during this page session. Only this
+// generated-audio cache is memory-only; conversation messages are persisted separately.
 const speechAudioCache = new Map();
 const SPEECH_AUDIO_CACHE_MAX_ENTRIES = 6;
 const SPEECH_AUDIO_CACHE_MAX_BYTES = 4 * 1024 * 1024;
@@ -1107,7 +1107,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
 
   // Search the durable transcript only when the user refers to earlier conversations,
   // dates, or a topic they want to resume. Keep ordinary turns fast and cheap.
-  const asksPastConversation = /(?:كنا\s+بنتكلم|المرة\s+اللي\s+فاتت|الموضوع\s+اللي\s+فات|آخر\s+(?:محادثة|حاجة)|اخر\s+(?:محادثة|حاجة)|وقفنا\s+(?:فين|عند)|نكمل|كملي|كمل\s+من|نرجع\s+لموضوع|فاكر(?:ة)?\s+(?:كنا|احنا|الموضوع|المرة|وقفنا)|تفتكر(?:ي)?\s+(?:كنا|احنا|الموضوع|المرة|وقفنا)|سألتك\s+(?:قبل|المرة)|قلتلك\s+(?:قبل|المرة))/iu.test(text);
+  const asksPastConversation = /(?:كنا\\s+بنتكلم|المرة\\s+اللي\\s+فاتت|الموضوع\\s+اللي\\s+فات|آخر\\s+(?:محادثة|حاجة)|اخر\\s+(?:محادثة|حاجة)|وقفنا\\s+(?:فين|عند)|نكمل|كملي|كمل\\s+من|نرجع\\s+لموضوع|فاكر(?:ة)?\\s+(?:كنا|احنا|الموضوع|المرة|وقفنا)|تفتكر(?:ي)?\\s+(?:كنا|احنا|الموضوع|المرة|وقفنا)|سألتك\\s+(?:قبل|المرة)|قلتلك\\s+(?:قبل|المرة)|كنت\\s+(?:بسألك|سألتك|بتكلم|بقولك).{0,100}(?:قبل|الاسم|الحاجة)|(?:سألتك|سألتيني|قلتلك|قولتلك).{0,80}(?:قبل|الاسم|الحاجة)|قبل\\s+ما\\s+(?:أقولك|اقولك).{0,80}(?:الاسم|الحاجة|الكلمة))/iu.test(text);
   if (asksPastConversation) {
     const archiveMatches = await searchConversationMemory(text, signal);
     if (archiveMatches.length) {
@@ -2462,7 +2462,10 @@ function activateOwnerSession(token) {
   void loadProviders();
   void loadOwnerMemory();
   void loadSpeechSettings();
-  void loadConversationHistory(false);
+  // Restore the active transcript, not merely the history dropdown. The model
+  // builds its live context from state.messages, so listing conversations alone
+  // leaves it blind to the dialogue after a page refresh.
+  void loadConversationHistory(true);
   void loadPersonalItems();
 }
 window.addEventListener("nova:authenticated", (event) => activateOwnerSession(event.detail?.token || null));
