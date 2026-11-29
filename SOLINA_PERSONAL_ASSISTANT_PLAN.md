@@ -128,12 +128,14 @@ Acceptance: the roadmap and actual current capabilities are documented; no dupli
 Priority: highest.
 - [x] Shorten the client system prompt and remove duplicated owner-profile injection; backend remains the source for saved profile memory.
 - [x] Restrict archive search to clear historical-continuity phrases; ordinary date mentions and vague saved-note recall no longer trigger a separate archive request.
-- [ ] Improve intent classification for ordinary conversation vs follow-up vs historical recall.
+- [x] Add shared conversation-quality guidance for factual grounding, source honesty, personal-memory truthfulness, and discussion-versus-action intent.
+- [x] Keep conceptual feature discussions from being interpreted as immediate reminder scheduling commands.
+- [ ] Improve intent classification for ordinary conversation vs follow-up vs historical recall using real owner-account dialogue tests.
 - Keep short-term turn context coherent across text and voice.
 - Ensure a topic change does not pull in unrelated projects or personal memories.
 - Improve speech transcript correction using available alternatives without changing valid words or names.
 - Add regression tests for greetings, topic switches, pronouns, "فاكرة الرقم؟", and "كملي من آخر مرة".
-Acceptance: Solina answers casual conversation naturally, continues an indicated topic, and does not bring up work unless relevant.
+Acceptance: Solina answers casual conversation naturally, continues an indicated topic, and does not bring up work unless relevant. Shared response guidance and deterministic discussion guards are implemented; owner-device dialogue verification remains pending.
 
 ### Phase 2 — Exact personal memory
 Status: implementation complete in Edge Function version 72; owner-account end-to-end voice verification remains pending.
@@ -152,12 +154,14 @@ Status: implementation complete in Edge Function version 72; owner-account end-t
 Acceptance: implementation and CI checks pass; the final live owner-account workflow still requires confirmation on the owner's device.
 
 ### Phase 3 — Alexa-like personal actions
-- Audit existing alarm/reminder/task parser and Android AlarmManager bridge.
+- [x] Audit existing alarm/reminder/task parser and Android AlarmManager bridge.
+- [x] Add phrase-triggered reminders stored as owner-scoped task metadata, with explicit completion confirmation in the active conversation.
+- [ ] Verify conditional reminder persistence, trigger matching, completion, and cancellation on the owner device; background listening while the app is closed is not supported by this phrase-trigger path.
 - Improve multi-turn clarification for missing date, time period (morning/evening), and reminder title.
 - Keep account save and native scheduling confirmation separate.
 - Add natural listing, completion, snooze/cancel flows where supported.
 - Do not report success until cloud persistence and native scheduling confirms success.
-Acceptance: commands such as "فكريني بكرة الساعة 8 الصبح أراجع..." create the exact account record and Android notification; ambiguous "الساعة 8" asks whether morning or evening.
+Acceptance: clock-based commands such as "فكريني بكرة الساعة 8 الصبح أراجع..." create the exact account record and Android notification; ambiguous "الساعة 8" asks whether morning or evening. Phrase-triggered reminders are stored and activated only while SOLINA is open and receiving the trigger message; the live device workflow remains unverified.
 
 ### Phase 4 — Reliable web research and summaries
 - Reuse and improve the existing live search integration.
