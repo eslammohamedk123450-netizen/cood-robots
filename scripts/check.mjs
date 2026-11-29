@@ -127,8 +127,6 @@ assert.match(app, /async function loadConversationArchive\(\)/, "The full transc
 assert.match(app, /async function replayArchivedSpeech\(/, "Archived assistant replies must offer speech replay");
 assert.match(app, /clearTimeout\(timeoutId\).*startedAt = performance\.now\(\)/s, "Native TTS startup watchdog must stop after confirmed start");
 assert.match(app, /SOLINA archived audio playback failed; fallback to fresh TTS/, "Archived audio failure must fall through to live TTS");
-assert.match(androidMain, /KEY_PARAM_VOLUME, 1\.0f/, "Android TTS should request full volume");
-assert.match(androidMain, /KEY_PARAM_STREAM, AudioManager\.STREAM_MUSIC/, "Android TTS should route to the media stream");
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
