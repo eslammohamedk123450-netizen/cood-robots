@@ -1208,10 +1208,13 @@ Deno.serve(async (req: Request) => {
         const query = cleanString(body?.query, 240);
         if (!query) return json({ error: "اكتب موضوع البحث." }, 400, origin);
         const results: Array<{ title: string; url: string; snippet: string; publisher?: string; published_at?: string }> = [];
-        const requiresRecentSources = /\bwhen:7d\b/i.test(query);
+        const freshnessMatch = query.match(/\bwhen:(7d|30d|1y)\b/i);
+        const freshnessDays = freshnessMatch ? (freshnessMatch[1] === "7d" ? 7 : freshnessMatch[1] === "30d" ? 30 : 365) : 0;
+        const requiresRecentSources = freshnessDays > 0;
         console.info("NOVA_LIVE_SEARCH_START", JSON.stringify({ query, recent_only: requiresRecentSources }));
-        const providerQuery = query.replace(/\s+when:7d\b/gi, "").trim() || query;
+        const providerQuery = query.replace(/\s+when:(?:7d|30d|1y)\b/gi, "").trim() || query;
         const seenResultUrls = new Set<string>();
+        const sourcesUsed = new Set<string>();
         let searchSource = "none";
         const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#x27;|&#39;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
         // Search is best-effort: a blocked/challenged primary endpoint must not
@@ -1257,7 +1260,8 @@ Deno.serve(async (req: Request) => {
             const snippetMatch = tail.match(/class=["']result__snippet["'][^>]*>([\s\S]*?)<\/(?:a|td|div)>/i);
             results.push({ title, url: target.slice(0, 1000), snippet: clean(snippetMatch?.[1] ?? "").slice(0, 600) });
             searchSource = "DuckDuckGo HTML";
-            if (results.length >= 8) break;
+            sourcesUsed.add("DuckDuckGo HTML");
+            if (results.length >= 12) break;
           }
         } catch (primaryError) {
           console.warn("NOVA_SEARCH_PRIMARY_UNAVAILABLE", String(primaryError).slice(0, 180));
@@ -1293,7 +1297,8 @@ Deno.serve(async (req: Request) => {
                   seenResultUrls.add(sourceUrl.toString().toLowerCase());
                   results.push({ title, url: sourceUrl.toString().slice(0, 1000), snippet: "" });
                   searchSource = "DuckDuckGo Lite";
-                  if (results.length >= 8) break;
+            sourcesUsed.add("DuckDuckGo Lite");
+                  if (results.length >= 12) break;
                 } catch (_) { continue; }
               }
             }
@@ -1346,7 +1351,8 @@ Deno.serve(async (req: Request) => {
                 seenResultUrls.add(canonical.toLowerCase());
                 results.push({ title, url: canonical, snippet, ...(publisher ? { publisher } : {}), ...(publishedAt ? { published_at: publishedAt } : {}) });
                 searchSource = "Google News RSS";
-                if (results.length >= 8) break;
+            sourcesUsed.add("Google News RSS");
+                if (results.length >= 12) break;
               } catch (_) { continue; }
             }
           } catch (newsError) {
@@ -1386,7 +1392,8 @@ Deno.serve(async (req: Request) => {
                 seenResultUrls.add(canonical.toLowerCase());
                 results.push({ title, url: canonical, snippet, ...(publisher ? { publisher } : {}), ...(publishedAt ? { published_at: publishedAt } : {}) });
                 searchSource = "Bing News RSS";
-                if (results.length >= 8) break;
+            sourcesUsed.add("Bing News RSS");
+                if (results.length >= 12) break;
               } catch (_) { continue; }
             }
           } catch (bingError) {
@@ -1395,7 +1402,7 @@ Deno.serve(async (req: Request) => {
         }
         const candidateCount = results.length;
         if (requiresRecentSources) {
-          const cutoff = Date.now() - 7 * 86400000;
+          const cutoff = Date.now() - freshnessDays * 86400000;
           for (let index = results.length - 1; index >= 0; index--) {
             const publishedTime = Date.parse(String(results[index].published_at || ""));
             if (!Number.isFinite(publishedTime) || publishedTime < cutoff || publishedTime > Date.now() + 86400000) results.splice(index, 1);
@@ -1409,7 +1416,7 @@ Deno.serve(async (req: Request) => {
           dated: results.filter((item) => Boolean(item.published_at)).length,
         }));
         if (requiresRecentSources && results.length === 0 && searchSource !== "none") searchSource += " (no verified recent articles)";
-        return json({ kind, query, results, source: searchSource, checked_at: new Date().toISOString() }, 200, origin);
+        return json({ kind, query, results, source: searchSource, sources: [...sourcesUsed], checked_at: new Date().toISOString() }, 200, origin);
       }
       if (kind === "prayer") {
         const city = cleanString(body?.city, 100) || "المحلة الكبرى";
