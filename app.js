@@ -1071,20 +1071,6 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
       content: "ملاحظة داخلية: آخر رسالة مفرغة آليًا من صوت باللهجة المصرية. البدائل التالية تخص كل مقطع على حدة، وليست جملًا كاملة متنافسة. صحح الخطأ الواضح بالاستناد إلى سياق الجملة، ولا تغيّر اسمًا أو كلمة صحيحة، ولا تخمّن إذا لم يتضح المعنى. " + segments.join("؛ ")
     });
   }
-  // Prayer intent takes precedence over generic clock phrases such as "الفجر يأذن الساعة كام".
-  const liveQuery = String(text || "").trim();
-  const asksPrayer = /(?:مواقيت|مواعيد|أوقات|وقت|ميعاد|موعد)\s*(?:الصلاة|الصلاه|صلاة|صلاه|الأذان|الاذان)|(?:صلاة|صلاه|أذان|اذان)\s*(?:الفجر|فجر|الظهر|ظهر|العصر|عصر|المغرب|مغرب|العشاء|عشا)|(?:الفجر|فجر|الظهر|ظهر|العصر|عصر|المغرب|مغرب|العشاء|عشا)\s*(?:امتى|متى|ميعاده|ميعادها|وقته|وقتها|الساعة|الساعه)|(?:صلاة|صلاه)\s*(?:الفجر|فجر|الظهر|ظهر|العصر|عصر|المغرب|مغرب|العشاء|عشا)\s*(?:امتى|متى)|(?:امتى|متى)\s*(?:صلاة|صلاه|أذان|اذان)\s*(?:الفجر|فجر|الظهر|ظهر|العصر|عصر|المغرب|مغرب|العشاء|عشا)|(?:الفجر|فجر|الظهر|ظهر|العصر|عصر|المغرب|مغرب|العشاء|عشا).{0,35}(?:يأذن|ياذن|هيأذن|هياذن|امتى|متى|الساعة|الساعه|فاضل|متبقي|قرب|قربت)|(?:فاضل|متبقي|قرب|قربت).{0,25}(?:الفجر|فجر|الظهر|ظهر|العصر|عصر|المغرب|مغرب|العشاء|عشا)/i.test(liveQuery);
-  // Answer only standalone clock questions from the device clock; prayer questions go to AlAdhan.
-  const asksClock = !asksPrayer && /(?:الساع(?:ة|ه)|الوقت|التوقيت)\s*(?:دلوقتي|حاليًا|الحالي|كام|إيه|ايه|كم)?|(?:كام|كم)\s+(?:الساعة|الساعه|الوقت)|الساعة\s+(?:دلوقتي|كام)|الوقت\s+(?:دلوقتي|الحالي)/i.test(liveQuery);
-  if (asksClock) {
-    const now = new Date();
-    const clock = new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit", hourCycle: "h12" }).format(now);
-    const date = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" }).format(now);
-    const exactReply = "الساعة دلوقتي " + clock + "، والنهارده " + date + ".";
-    state.messages.push({ role: "assistant", content: exactReply });
-    state.messagesByPersona[state.persona] = state.messages.slice();
-    return exactReply;
-  }
   const planningMessages = prepareConversationRequestMessages(requestMessages);
   if (!planningMessages) throw new Error("تعذر تجهيز سياق التخطيط. راجع آخر رسالة وحاول مرة تانية.");
   let semanticPlan = { tools: [], planning_available: false };
@@ -1097,6 +1083,17 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
   const plannedTools = Array.isArray(semanticPlan?.tools) ? semanticPlan.tools : [];
   const prayerTool = plannedTools.find((tool) => tool?.name === "prayer_times");
   const searchTool = plannedTools.find((tool) => tool?.name === "web_search");
+  const clockTool = plannedTools.find((tool) => tool?.name === "device_clock");
+  if (clockTool) {
+    const now = new Date();
+    const clock = new Intl.DateTimeFormat("ar-EG", { hour: "numeric", minute: "2-digit", hourCycle: "h12" }).format(now);
+    const date = new Intl.DateTimeFormat("ar-EG", { weekday: "long", day: "numeric", month: "long" }).format(now);
+    const exactReply = "الساعة دلوقتي " + clock + "، والنهارده " + date + ".";
+    state.messages.push({ role: "assistant", content: exactReply });
+    state.messagesByPersona[state.persona] = state.messages.slice();
+    return exactReply;
+  }
+
   if (semanticPlan?.needs_clarification && semanticPlan?.clarification) {
     const clarificationReply = String(semanticPlan.clarification).slice(0, 500);
     state.messages.push({ role: "assistant", content: clarificationReply });
