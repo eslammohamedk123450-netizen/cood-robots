@@ -164,6 +164,7 @@ assert.ok(receiver.includes("due ? AlarmActivity.class : MainActivity.class") &&
 assert.ok(receiver.includes("Notification.CATEGORY_ALARM") && receiver.includes("solina_reminders_voice_v2"), "Due reminders must use the high-priority audible reminder channel");
 assert.ok(receiver.includes("Notification.CATEGORY_REMINDER") && receiver.includes("setFullScreenIntent(openPending, true)"), "Early reminder notices stay normal reminders while due notices can open the voice activity");
 assert.ok(scheduler.includes("setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)"), "Reminder triggers must remain exact while idle");
+assert.ok(alarmActivity.includes("audible lead-in") && alarmActivity.includes("postDelayed(this::startSpokenPrompt, 1600L)"), "A due reminder must play a short native alarm tone before the spoken prompt");
 assert.ok(alarmActivity.includes("handleReminderVoiceCommand") && alarmActivity.includes("isSnoozePhrase") && alarmActivity.includes("snoozeReminderAndClose"), "Voice reminders must accept spoken completion and snooze commands");
 assert.ok(alarmActivity.includes("solina_alarm_snooze") && alarmActivity.includes("بعد عشر دقايق") && alarmActivity.includes("snoozeAcknowledgementPending"), "A spoken snooze must be acknowledged by SOLINA and schedule a follow-up without completing the reminder on TTS timeout");
 assert.ok(androidMain.includes("pinVoiceShortcut") && androidMain.includes("requestPinShortcut") && androidMain.includes("solina-start-listening"), "Android must expose a pinned home-screen shortcut that starts listening");
