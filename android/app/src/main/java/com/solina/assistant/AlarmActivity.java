@@ -93,7 +93,8 @@ public class AlarmActivity extends Activity {
         setContentView(layout);
         Intent audio = new Intent(this, AlarmPlaybackService.class).setAction(AlarmPlaybackService.ACTION_START);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(audio); else startService(audio);
-        startSpokenPrompt();
+        // Give the native alarm tone a short audible lead-in before SOLINA speaks.
+        alarmHandler.postDelayed(this::startSpokenPrompt, 1600L);
     }
 
     private void startSpokenPrompt() {
