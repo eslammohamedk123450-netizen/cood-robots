@@ -139,19 +139,20 @@ export function parseExplicitMemorySave(value) {
   const text = String(value ?? "").trim();
   if (!text) return null;
   const normalized = normalizeMemoryText(text);
-  if (isExplicitMemoryRecall(text) && !startsWithExplicitMemorySave(text)) return null;
+  const trigger = /(?<![\\p{L}\\p{N}_])(?:خلي(?:كي|ك)\\s+(?:فاكر(?:ة|ه|اه)?|في\\s+بالك)(?:\\s+عندك)?|احفظ(?:ي)?(?![\\p{L}\\p{N}_])(?:\\s+عندك)?|سجل(?:ي)?(?![\\p{L}\\p{N}_])(?:\\s+عندك)?|افتكر(?:ي)?\\s+(?:إن|ان|بأن|عندك))\\s*(?:إن|ان|بأن)?\\s*(?:ده|دي|دا)?\\s*[:،]?\\s*/giu;
+  const matches = [...text.matchAll(trigger)];
+  const match = matches[matches.length - 1];
+  // A save command may follow a topic-change phrase. Check the actual save
+  // trigger before allowing recall wording to suppress it.
+  if (isExplicitMemoryRecall(text) && !startsWithExplicitMemorySave(text) && !match) return null;
   const words = normalized.split(" ");
   // A correction may end with "احفظي القيمة القديمة". That is part of the
   // correction request, never a separate memory-save command.
   const correctionWords = new Set(["صحح", "صححي", "عدل", "عدلي", "بدل", "بدلي", "غير", "غيري", "استبدل", "استبدلي"]);
   if (words.some((word) => correctionWords.has(word))) return null;
-  const trigger = /(?<![\p{L}\p{N}_])(?:خلي(?:كي|ك)\s+(?:فاكر(?:ة|ه|اه)?|في\s+بالك)(?:\s+عندك)?|احفظ(?:ي)?(?![\p{L}\p{N}_])(?:\s+عندك)?|سجل(?:ي)?(?![\p{L}\p{N}_])(?:\s+عندك)?|افتكر(?:ي)?\s+(?:إن|ان|بأن|عندك))\s*(?:إن|ان|بأن)?\s*(?:ده|دي|دا)?\s*[:،]?\s*/giu;
-  const matches = [...text.matchAll(trigger)];
-  const match = matches[matches.length - 1];
   const payload = match ? text.slice((match.index ?? 0) + match[0].length).trim().replace(/^["'«»]+|["'«»]+$/g, "").trim() : null;
   return payload && payload.length >= 2 ? payload : null;
 }
-
 export function isMemoryCorrectionIntent(value) {
   const text = normalizeMemoryText(value);
   if (!text || isMemoryTopicSwitch(text) || isConversationHistoryRecall(text)) return false;
