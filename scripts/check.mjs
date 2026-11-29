@@ -6,6 +6,7 @@ import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
+const serverSource = readFileSync(new URL("../supabase/functions/nova-ai/index.ts", import.meta.url), "utf8");
 
 
 const normalizedChatFixture = prepareConversationRequestMessages([
@@ -42,10 +43,10 @@ assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence:
 assert.equal(validateConversationIntent({ intent: "archive_item", confidence: 0.99, target_description: "معلومة مانجو" }, "امسحي معلومة مانجو", false)?.intent, "archive_item", "Explicit memory deletion must be recognized as an archive action");
 assert.equal(validateConversationIntent({ intent: "cancel_reminder", confidence: 0.99, target_description: "تذكير الثلاثاء" }, "الغِي تذكير يوم الثلاثاء", false)?.intent, "cancel_reminder", "Reminder cancellation must remain a separate action");
 assert.equal(validateConversationIntent({ intent: "confirm_pending", confidence: 0.99 }, "أيوه", false)?.intent, "conversation", "A deletion must never execute without an active pending confirmation");
-assert.match(edge, /pending_action: "delete_confirmation"/, "A selected saved memory must enter a confirmation state before archival");
+assert.match(serverSource, /pending_action: "delete_confirmation"/, "A selected saved memory must enter a confirmation state before archival");
 assert.match(edge, /if \(affirmative && pendingRows\?\.length === 1\)/, "Deletion executes only after explicit confirmation of one pending item");
 assert.match(edge, /if \(negative && pendingRows\?\.length\)/, "The user must be able to reject a pending deletion without changing the item");
-assert.match(edge, /delete_fact_confirmation/, "Partial fact deletion must preserve the other facts in the same saved note");
+assert.match(serverSource, /delete_fact_confirmation/, "Partial fact deletion must preserve the other facts in the same saved note");
 assert.match(edge, /Choose archive_item for deleting\/forgetting a saved note or task/, "The intent planner must understand natural deletion requests");
 
 assert.equal(validateConversationIntent({ intent: "conversation", confidence: 0.99, conversation_relation: "topic_change" }, "خلينا نغير الموضوع ونحكي نكتة")?.conversation_relation, "topic_change", "AI topic relation must be retained without phrase matching");
