@@ -122,4 +122,5 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Trigger a saved phrase reminder in a later conversation turn and ask for explicit completion confirmation.
 - [x] Add regression fixtures for the original reminder-discussion misclassification and the conditional-reminder phrase.
 - [ ] Run the full repository test workflow and confirm the Pages deployment; the visible combined status currently reports a failed Railway integration check, not a confirmed GitHub Pages test result.
+- [ ] Build the Android APK and verify the spoken alarm lifecycle on a real device, including Arabic TTS availability, speech recognition handoff, repeated prompts, stop/acknowledgement, and ringtone fallback. This uses the Android system voice, not the selected cloud TTS provider.
 - [ ] Verify the phrase-triggered reminder on the owner's Android device. It requires SOLINA to be open and receiving speech/text; it is not an always-on background listener.
