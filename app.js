@@ -2110,6 +2110,15 @@ async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives =
       }
       const taskReply = taskFlow.intent ? await executeTaskIntent(taskFlow.intent) : taskFlow.reply;
       if (taskFlow.intent) await taskAckSpeech;
+      // Task/reminder turns bypass the normal model request, so append them to
+      // the live context as well as the durable transcript. Otherwise the next
+      // ordinary question forgets the immediately preceding task dialogue.
+      state.messages.push({ role: "user", content: clean }, { role: "assistant", content: taskReply });
+      const retainedSystem = state.messages[0]?.role === "system" ? state.messages[0] : null;
+      state.messages = retainedSystem
+        ? [retainedSystem, ...state.messages.slice(1).slice(-23)]
+        : state.messages.slice(-24);
+      state.messagesByPersona[state.persona] = state.messages.slice();
       if (controller.signal.aborted || requestId !== state.requestSequence || (voiceTurn && !state.listening)) { removeProgressLine(); return; }
       if (taskProgress) removeProgressLine();
       addConversationLine(taskReply, "nova");
@@ -2146,7 +2155,7 @@ async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives =
     state.debugStage = "reply_speech";
     await speak(reply, state.replySegments || [], controller.signal);
     await assistantHistorySave;
-    void loadConversationHistory(false);
+    // Live state already contains this turn; do not re-fetch and re-render the full archive after every reply.
   } catch (error) {
     removeProgressLine();
     if (state.speaking) stopSpeechPlaybackOnly();
@@ -2393,6 +2402,7 @@ $("textForm").addEventListener("submit", (event) => {
 });
 const legacyHistoryPicker = $("conversationHistorySelect");
 if (legacyHistoryPicker) legacyHistoryPicker.hidden = true;
+document.querySelector(".history-picker-label")?.setAttribute("hidden", "");
 const legacyClearConversation = $("clearConversation");
 if (legacyClearConversation) { legacyClearConversation.hidden = true; legacyClearConversation.disabled = true; }
 $("settingsButton").addEventListener("click", openSettings);
