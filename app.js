@@ -677,9 +677,13 @@ async function speak(text, segments = [], signal) {
   if (speechAudioElement) { try { speechAudioElement.pause(); } catch (_) {} speechAudioElement = null; }
   if (currentSpeechUrl) { URL.revokeObjectURL(currentSpeechUrl); currentSpeechUrl = null; }
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "server";
-  // The backend-confirmed provider is authoritative. The local selection can be pending and unsaved.
-  const speechVendor = state.speechProvider || "sonexlabs";
+  // Never invent a cloud provider. Use only the backend-confirmed vendor in server mode.
+  // Gemini has a separate route and must not inherit Sonex/other provider voice IDs.
   const useGeminiTts = engine === "gemini";
+  const speechVendor = useGeminiTts ? null : state.speechProvider;
+  if (engine === "server" && !speechVendor) {
+    throw new Error("لم يتم تفعيل مزود صوت سحابي. اختَر مزودًا واحفظ مفتاحه واختبره أولًا، أو غيّر مصدر الصوت إلى Gemini أو صوت الجهاز.");
+  }
   const speechQuotaProvider = useGeminiTts ? "gemini" : speechVendor;
   let finished = false;
   const finish = () => {
@@ -704,8 +708,8 @@ async function speak(text, segments = [], signal) {
       finish();
       return;
     }
-    const voicePrefix = "nova." + speechVendor + ".voice.";
-    const voiceId = localStorage.getItem(voicePrefix + "female") || "";
+    const voicePrefix = speechVendor ? "nova." + speechVendor + ".voice." : "";
+    const voiceId = speechVendor ? (localStorage.getItem(voicePrefix + "female") || "") : "";
     const speechAction = useGeminiTts ? "tts_gemini" : "tts";
     // Auto follows the provider selected in settings. Any cloud failure falls back to the phone TTS.
     // Gemini receives the complete reply in ONE request, never one request per sentence.
@@ -718,7 +722,10 @@ async function speak(text, segments = [], signal) {
       throw Object.assign(new Error("خدمة الصوت السحابية متوقفة مؤقتًا بسبب حد الاستخدام؛ هستخدم صوت الجهاز المجاني."), { code: "SPEECH_QUOTA_COOLDOWN" });
     }
     if (!result) {
-      result = await invokeNova(speechAction, { text: spokenText, persona, voice_id: voiceId, provider: speechVendor }, { signal });
+      const speechPayload = useGeminiTts
+        ? { text: spokenText, persona }
+        : { text: spokenText, persona, voice_id: voiceId, provider: speechVendor };
+      result = await invokeNova(speechAction, speechPayload, { signal });
       clearSpeechQuotaCooldown(speechQuotaProvider);
     }
     if (playbackId !== speechPlaybackId || signal?.aborted) return;
@@ -2742,8 +2749,11 @@ async function activateSpeechProvider(provider) {
     await loadSpeechSettings();
     setFeedback("speechFeedback", "تم التبديل بنجاح. سولينا تستخدم الآن " + provider + " لتوليد الصوت السحابي.");
   } catch (error) {
-    if (select) select.value = previousProvider || "elevenlabs";
-    setFeedback("speechFeedback", "فشل تفعيل " + provider + "؛ الخدمة النشطة لم تتغير: " + (previousProvider || "لا يوجد") + ". السبب: " + error.message, true);
+    // Preserve the owner's requested selection instead of snapping the UI back to Sonex.
+    // TTS remains fail-closed on the last server-confirmed provider until activation succeeds.
+    if (select) select.value = provider;
+    localStorage.setItem("nova.speech.provider", provider);
+    setFeedback("speechFeedback", "لم يتم تفعيل " + provider + "؛ لم أغيّر الخدمة النشطة على الخادم" + (previousProvider ? " (" + previousProvider + ")" : "") + ". السبب: " + error.message, true);
   } finally {
     if (select) select.disabled = false;
   }
@@ -2770,8 +2780,9 @@ if (speechEngineSelect) {
   speechEngineSelect.addEventListener("change", () => {
     localStorage.setItem("nova.speech.engine", speechEngineSelect.value);
     applySpeechEngineVisibility();
-    if (speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value) {
-      void loadSpeechVoices().catch(error => setFeedback("speechFeedback", error.message, true));
+    // Only the server-selected vendor owns this voice catalog. Gemini has its own TTS route.
+    if (speechEngineSelect.value === "server" && state.speechProvider && state.speechProvider === $("speechProvider")?.value) {
+      void loadSpeechVoices().catch(error => setFeedback("speechFeedback", "تعذر تحميل أصوات " + state.speechProvider + ": " + error.message, true));
     }
     if ("speechSynthesis" in window) window.speechSynthesis.cancel();
   });
