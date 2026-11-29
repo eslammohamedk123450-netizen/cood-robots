@@ -989,7 +989,8 @@ assert.equal(getInstantSocialReply("صباح الخير"), "صباح النور�
 assert.equal(getInstantSocialReply("تصبحي على خير"), "وأنت من أهل الخير، ليلة هادية وأحلام سعيدة 😊");
 assert.equal(getInstantSocialReply("السلام عليكم"), "وعليكم السلام ورحمة الله وبركاته 😊");
 assert.equal(getInstantSocialReply("صباح الخير، ابحثي عن أخبار الذكاء الاصطناعي"), null);
-assert.match(app, /const socialReply = getInstantSocialReply\(clean\)/, "Standalone greetings must be handled before task/model routing");
+assert.match(app, /const socialReply = await getInstantSocialReply\(clean\)/, "Async social greeting replies must be awaited before rendering, persistence, or speech");
+assert.doesNotMatch(app, /const socialReply = getInstantSocialReply\(clean\)/, "A social reply promise must never be rendered as [object Promise] or passed to text persistence");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
 assert.match(edge, /getInstantSocialReply\(latestUserText\)/, "The server must independently short-circuit pure social greetings");
