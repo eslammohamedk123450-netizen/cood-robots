@@ -39,12 +39,14 @@ public class AlarmActivity extends Activity {
             else stopAlarm();
         }
     };
-    private final Runnable repeatSpokenPrompt = () -> {
-        if (alarmDismissed || isFinishing()) return;
-        if (userSpeaking) { alarmHandler.postDelayed(repeatSpokenPrompt, 5000L); return; }
-        stopWakeWordRecognition();
-        pauseAlarmSound();
-        speakAlarmPrompt();
+    private final Runnable repeatSpokenPrompt = new Runnable() {
+        @Override public void run() {
+            if (alarmDismissed || isFinishing()) return;
+            if (userSpeaking) { alarmHandler.postDelayed(this, 5000L); return; }
+            stopWakeWordRecognition();
+            pauseAlarmSound();
+            speakAlarmPrompt();
+        }
     };
 
     @Override protected void onCreate(Bundle savedInstanceState) {
