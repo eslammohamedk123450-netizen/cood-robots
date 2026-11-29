@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
+import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, parseLabeledMemoryFacts, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
@@ -882,7 +882,14 @@ assert.match(edge, /if \(asksRecall\)/, "Personal note retrieval should be deter
 assert.match(edge, /correctionHistoryRecall[\s\S]{0,500}correction_history/, "Recall must search corrected-number history");
 assert.match(edge, /seenRecallValues/, "Vague number recall must deduplicate repeated saved values");
 assert.match(edge, /const correctionHistoryRecall = intentPlan\?\.recall_scope === "correction_history"/, "Correction history must be selected by AI semantic intent");
-assert.match(edge, /semanticResult = await runMemoryInterpreter\(admin, userId, MEMORY_RECALL_INSTRUCTION/, "Saved-memory matching must use the semantic model");
+assert.match(edge, /semanticResult = await runMemoryInterpreter\(admin, userId, MEMORY_RECALL_INSTRUCTION/assert.match(edge, /parseLabeledMemoryFacts\(saveNotePayload\)/, "Explicitly separate facts must be stored as independent memory rows");
+assert.match(edge, /memory_bundle_id: bundleId/, "Independent facts must retain a shared bundle identity for complete recall");
+assert.match(edge, /asksForFactSet && selectedBundleIds\.has/, "Recall of a multi-fact set must expand to every fact in the same saved bundle");
+assert.match(edge, /candidates\.join\("\\n"\)/, "Memory recall must render real line breaks rather than literal slash-n text");
+assert.match(edge, /newsQuery = providerQuery/, "Recent Google News searches must not send the internal freshness token as query text");
+assert.match(edge, /q: providerQuery, format: "rss"/, "Bing News fallback must search the cleaned query");
+assert.match(edge, /prefer a concise English search query/, "Arabic current-research requests must be translated for broader international search coverage");
+, "Saved-memory matching must use the semantic model");
 assert.match(edge, /let recallPool = asksToday \|\| asksYesterday \|\| asksThisWeek \? matchedNotes : \[\]/, "Non-date memory recall must not fall back to keyword-selected notes");
 assert.doesNotMatch(edge, /const numberRecall =|const wordRecall =|const genericKeywordRecall =/, "Memory retrieval must not route by hardcoded number or word keywords");
 console.log("SOLINA memory-context integration checks added.");
@@ -894,6 +901,14 @@ assert.equal(extractMemoryNumberSignature("الرقم واحد واثنين وت
 assert.equal(extractMemoryNumberSignature("الكود صفر سبعة خمسة تسعة"), "0759");
 assert.equal(extractMemoryNumberSignature("ميزانية عشرين ألف جنيه"), "");
 assert.equal(extractMemoryNumberSignature("الرقم ١٢٣٤٥"), "12345");
+const separateMemoryBundle = parseLabeledMemoryFacts("احفظي للاختبار الكلمه مانجو رقم 7 1 3 8 5 موعد يوم الثلاثاء الساعه 6:00 مساء اعتبريها ثلاثه معلومات منفصله واحتفظي بنوع كل معلومه");
+assert.deepEqual(separateMemoryBundle, [
+  { label: "الكلمة", value: "مانجو", kind: "word" },
+  { label: "الرقم", value: "71385", kind: "reference" },
+  { label: "الموعد", value: "يوم الثلاثاء الساعه 6:00 مساء", kind: "appointment" },
+], "Explicitly separate word, number, and appointment memories must become three typed facts");
+assert.equal(classifyMemoryKind("الموعد: يوم الثلاثاء الساعة 6 مساء"), "appointment", "Appointment facts must retain their own type");
+assert.deepEqual(parseLabeledMemoryFacts("احفظي كلمة السر التجريبية هي بطيخ ورقم التجريبي 1 2 3 4 5"), [], "Ordinary password notes must not be split unless the user explicitly requests separate facts");
 assert.deepEqual(extractMemoryTokens("احذفي المعلومة التجريبية اللي فيها كلمة بطيخ"), ["التجريبية", "بطيخ"], "Natural deletion descriptions must retain only meaningful target terms");
 
 // Semantic graph labels and fact subjects must be grounded in the original note.
