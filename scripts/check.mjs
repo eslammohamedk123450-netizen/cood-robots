@@ -953,3 +953,7 @@ assert.match(edge, /searchSource = "DuckDuckGo Lite"/, "The lightweight endpoint
 assert.match(edge, /NOVA_SEARCH_NEWS_FALLBACK_UNAVAILABLE/, "A third independent news RSS provider must be tried when both DuckDuckGo endpoints return too few results");
 assert.ok(edge.includes("https://news.google.com/rss/search"), "Live research must have a Google News RSS fallback with Arabic/Egypt localization");
 assert.match(edge, /source: searchSource/, "The search response must report the actual provider that returned results");
+
+assert.match(app, /التطورات/, "Latest developments requests in Egyptian Arabic must invoke web search");
+assert.match(app, /priorWebContext && companyFollowUp/, "A company follow-up such as OpenAI must continue the active web research");
+assert.match(app, /آخر أخبار وتطورات الذكاء الاصطناعي وشركة /, "Company follow-ups must retain the AI news topic and seven-day scope");
