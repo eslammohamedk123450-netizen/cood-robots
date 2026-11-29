@@ -266,7 +266,10 @@ function resetSpeechMouth() {
 function connectSpeechAnalyser(source) {
   // Always route the original signal straight to the speakers first.
   // The analyser is a parallel visualization tap, never a required audio hop.
-  source.connect(speechAudioContext.destination);
+  const outputGain = speechAudioContext.createGain();
+  outputGain.gain.value = 1;
+  source.connect(outputGain);
+  outputGain.connect(speechAudioContext.destination);
   try {
     const analyser = speechAudioContext.createAnalyser();
     analyser.fftSize = 256;
@@ -660,6 +663,22 @@ async function speak(text, segments = [], signal) {
     if (speechAudioContext.state !== "running") throw new Error("المتصفح لم يسمح بتفعيل مسار الصوت. اضغط الميكروفون مرة أخرى.");
     const audioBuffer = await speechAudioContext.decodeAudioData(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength));
     const minimumSpeechDuration = Math.max(0.45, cleanSpeechText(spokenText).length * 0.022);
+    // Reject valid-looking but actually silent provider payloads before animating the orb.
+    let peakLevel = 0, squareTotal = 0, sampleCount = 0;
+    for (let channel = 0; channel < audioBuffer.numberOfChannels; channel++) {
+      const samples = audioBuffer.getChannelData(channel);
+      const stride = Math.max(1, Math.floor(samples.length / 24000));
+      for (let index = 0; index < samples.length; index += stride) {
+        const sample = samples[index];
+        peakLevel = Math.max(peakLevel, Math.abs(sample));
+        squareTotal += sample * sample;
+        sampleCount++;
+      }
+    }
+    const measuredRms = sampleCount ? Math.sqrt(squareTotal / sampleCount) : 0;
+    if (peakLevel < 0.0001 || measuredRms < 0.00001) {
+      throw new Error("ملف الصوت وصل من مزود الخدمة لكنه صامت (مستوى الإشارة صفر تقريبًا). راجع مزود الصوت ومفتاحه والصوت المحدد.");
+    }
     if (!Number.isFinite(audioBuffer.duration) || audioBuffer.duration < minimumSpeechDuration) {
       throw new Error("ملف الصوت أقصر من مدة الكلام المتوقعة؛ سيتم استخدام صوت الجهاز بدل تشغيل صوت مشوّه.");
     }
