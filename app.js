@@ -39,7 +39,7 @@ document.addEventListener("focusout", () => requestAnimationFrame(() => {
 const state = {
   persona: "soleen", emotion: "idle", listening: false, speaking: false,
   recognition: null, restartRecognition: false, processing: false, nativeSpeech: false, voiceSessionActive: false, voiceDraft: "", voicePauseTimer: null, passwordRecovery: false, recoveryEmail: "", ownerName: "إسلام",
-  messages: [], voiceAlternatives: [], pendingTaskDraft: null, pendingTaskPermissionIntent: null, messagesByPersona: { soleen: [] }, conversationIds: { soleen: null }, historyQueues: { soleen: Promise.resolve() }, requestController: null, requestSequence: 0, interruptRecognition: null, session: null, providers: [], models: [], audio: null, profile: "", personalItems: [], speechProvider: null
+  messages: [], voiceAlternatives: [], pendingTaskDraft: null, pendingTaskPermissionIntent: null, messagesByPersona: { soleen: [] }, conversationIds: { soleen: null }, historyQueues: { soleen: Promise.resolve() }, requestController: null, requestSequence: 0, interruptRecognition: null, session: null, providers: [], models: [], audio: null, profile: "", personalItems: [], speechProvider: null, historyRestorePromise: Promise.resolve(), speechSettingsReady: Promise.resolve()
 };
 const VOICE_TURN_PAUSE_MS = 480;
 const personas = { soleen: { name: "سولينا", description: "مساعدتك الصوتية 💗", color: "#b9a5ff", accent: "#7959d6", intro: "سولينا معاكي" } };
@@ -410,12 +410,16 @@ function speakWithNativeDevice(text, segments = [], playbackId) {
     } catch (error) { finish(error); }
     timeoutId = window.setTimeout(() => {
       if (!settled) finish(new Error("محرك الصوت لم يؤكد بدء الكلام. تأكد من تثبيت بيانات تحويل النص إلى كلام."));
-    }, 65000);
+    }, 12000);
   });
 }
 async function speakWithDevice(text, segments = []) {
   if (window.SolinaNative && typeof window.SolinaNative.speakText === "function") {
-    return await speakWithNativeDevice(text, segments, speechPlaybackId);
+    try { return await speakWithNativeDevice(text, segments, speechPlaybackId); }
+    catch (nativeError) {
+      console.warn("SOLINA native TTS failed; trying browser/device speech:", nativeError);
+      try { window.SolinaNative.stopSpeaking?.(); } catch (_) {}
+    }
   }
   if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") {
     throw new Error("محرك النطق غير متاح في المتصفح ده. افتح NOVA من Chrome على أندرويد.");
@@ -473,6 +477,7 @@ async function speakWithDevice(text, segments = []) {
 async function speak(text, segments = [], signal) {
   const spokenText = cleanSpeechText(text);
   if (!spokenText) return;
+  await state.speechSettingsReady.catch(() => {});
   const persona = "soleen";
   const speechSegments = segments.length ? segments : [{ text: spokenText, emotion: state.replyEmotion || "neutral" }];
   const playbackId = ++speechPlaybackId;
@@ -488,7 +493,7 @@ async function speak(text, segments = [], signal) {
   if (speechAudioElement) { try { speechAudioElement.pause(); } catch (_) {} speechAudioElement = null; }
   if (currentSpeechUrl) { URL.revokeObjectURL(currentSpeechUrl); currentSpeechUrl = null; }
   const engine = $("speechEngine")?.value || localStorage.getItem("nova.speech.engine") || "server";
-  const speechVendor = state.speechProvider || $("speechProvider")?.value || localStorage.getItem("nova.speech.provider") || "elevenlabs";
+  const speechVendor = localStorage.getItem("nova.speech.provider") || $("speechProvider")?.value || state.speechProvider || "sonexlabs";
   const useGeminiTts = engine === "gemini";
   const speechQuotaProvider = useGeminiTts ? "gemini" : speechVendor;
   let finished = false;
@@ -1438,12 +1443,21 @@ async function searchConversationMemory(query, signal) {
 async function persistConversationTurn(userText, assistantText) {
   try { const result = await invokeNova("history_save", { conversation_id: state.conversationIds[state.persona], persona: state.persona, user_text: userText, assistant_text: assistantText }); state.conversationIds[state.persona] = result.conversation_id; localStorage.setItem("nova.activeConversation." + state.persona, result.conversation_id); await loadConversationHistory(false); } catch (error) { console.warn("NOVA history save failed:", error); }
 }
-async function loadConversationHistory(autoOpen = false) {
-  if (!state.session || !$("conversationHistorySelect")) return;
-  try { const result = await invokeNova("history_list", { persona: state.persona }); const select = $("conversationHistorySelect"); const previous = state.conversationIds[state.persona] || localStorage.getItem("nova.activeConversation." + state.persona) || ""; select.replaceChildren(new Option("المحادثات السابقة", "")); (result.conversations || []).forEach(item => select.add(new Option(item.title + " · " + new Date(item.updated_at).toLocaleDateString("ar-EG"), item.id))); if (previous && [...select.options].some(option => option.value === previous)) select.value = previous; else if (autoOpen && result.conversations?.length) select.value = result.conversations[0].id; if (autoOpen && select.value) await openSavedConversation(select.value); } catch (error) { console.warn("NOVA history list unavailable:", error); }
+async function loadConversationHistory(autoOpen = true) {
+  if (!state.session) return;
+  try {
+    const result = await invokeNova("history_list", { persona: state.persona });
+    const canonical = Array.isArray(result.conversations) ? result.conversations[0] : null;
+    if (!canonical?.id) return;
+    // SOLINA has one permanent transcript. The server returns its canonical ID;
+    // never create or switch to a separate chat/session from this client.
+    state.conversationIds[state.persona] = canonical.id;
+    localStorage.setItem("nova.activeConversation." + state.persona, canonical.id);
+    await openSavedConversation(canonical.id);
+  } catch (error) { console.warn("SOLINA permanent conversation restore failed:", error); }
 }
 async function openSavedConversation(conversationId) {
-  try { const result = await invokeNova("history_load", { conversation_id: conversationId, persona: state.persona }); state.conversationIds[state.persona] = conversationId; localStorage.setItem("nova.activeConversation." + state.persona, conversationId); state.messages = (result.messages || []).map(m => ({ role: m.role, content: m.content })); state.messagesByPersona[state.persona] = state.messages.slice(); const log = $("conversationLog"); log.replaceChildren(); if (!result.messages?.length) { const empty = document.createElement("p"); empty.className = "empty-conversation"; empty.textContent = "محادثة فارغة."; log.append(empty); } (result.messages || []).forEach(m => addConversationLine(m.content, m.role === "user" ? "owner" : "nova")); $("conversationPanel").classList.remove("hidden"); } catch (error) { showToast("تعذر فتح المحادثة: " + error.message); }
+  try { const result = await invokeNova("history_load", { conversation_id: conversationId, persona: state.persona }); state.conversationIds[state.persona] = conversationId; localStorage.setItem("nova.activeConversation." + state.persona, conversationId); state.messages = (result.messages || []).map(m => ({ role: m.role, content: m.content })); state.messagesByPersona[state.persona] = state.messages.slice(); const log = $("conversationLog"); log.replaceChildren(); if (!result.messages?.length) { const empty = document.createElement("p"); empty.className = "empty-conversation"; empty.textContent = "محادثة فارغة."; log.append(empty); } (result.messages || []).forEach(m => addConversationLine(m.content, m.role === "user" ? "owner" : "nova")); } catch (error) { showToast("تعذر استعادة سجل سولينا: " + error.message); }
 }
 function queueVoiceFinal(text, alternatives = []) {
   const part = String(text || "").trim();
@@ -2067,7 +2081,9 @@ window.addEventListener("solina-task-permissions-updated", async () => {
 });
 async function handleRecognizedText(text, voiceTurn = false, voiceAlternatives = []) {
   const clean = text.trim();
-  if (!clean || state.processing || (voiceTurn && !state.listening)) return;
+  if (!clean) return;
+  await state.historyRestorePromise.catch(() => {});
+  if (state.processing || (voiceTurn && !state.listening)) return;
   const requestId = ++state.requestSequence;
   const controller = new AbortController(); state.requestController = controller;
   state.processing = true;
@@ -2375,8 +2391,10 @@ $("textForm").addEventListener("submit", (event) => {
   void submitText(message);
   setTextComposerVisible(false);
 });
-$("clearConversation").addEventListener("click", () => { state.messages = []; state.messagesByPersona[state.persona] = []; state.conversationIds[state.persona] = null; localStorage.removeItem("nova.activeConversation." + state.persona); if ($("conversationHistorySelect")) $("conversationHistorySelect").value = ""; $("conversationLog").innerHTML = '<p class="empty-conversation">محادثة جديدة — ابدأ كلامنا ❤️</p>'; });
-$("conversationHistorySelect")?.addEventListener("change", event => { if (event.target.value) void openSavedConversation(event.target.value); });
+const legacyHistoryPicker = $("conversationHistorySelect");
+if (legacyHistoryPicker) legacyHistoryPicker.hidden = true;
+const legacyClearConversation = $("clearConversation");
+if (legacyClearConversation) { legacyClearConversation.hidden = true; legacyClearConversation.disabled = true; }
 $("settingsButton").addEventListener("click", openSettings);
 $("settingsBackButton")?.addEventListener("click", showSettingsHome);
 document.querySelectorAll("[data-open-settings-page]").forEach(button => {
@@ -2487,11 +2505,10 @@ function activateOwnerSession(token) {
   setFeedback("authFeedback", "تم التحقق من جلسة المالك والاتصال بالخدمات السحابية.");
   void loadProviders();
   void loadOwnerMemory();
-  void loadSpeechSettings();
-  // Restore the active transcript, not merely the history dropdown. The model
-  // builds its live context from state.messages, so listing conversations alone
-  // leaves it blind to the dialogue after a page refresh.
-  void loadConversationHistory(true);
+  state.speechSettingsReady = loadSpeechSettings();
+  // Restore the single permanent transcript before accepting a new user turn.
+  // This prevents a first message after refresh from accidentally creating a new thread.
+  state.historyRestorePromise = loadConversationHistory(true);
   void loadPersonalItems();
 }
 window.addEventListener("nova:authenticated", (event) => activateOwnerSession(event.detail?.token || null));
