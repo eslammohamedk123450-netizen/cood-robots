@@ -112,6 +112,11 @@ function stripCommandWords(text) {
 export function parseTaskCommand(value, now = new Date()) {
   const text = normalizeTaskText(value);
   if (!text) return null;
+  // Do not convert product-design discussions into immediate reminder drafts.
+  // The original conversation described a desired interaction, not a scheduled task.
+  const conceptualReminderDiscussion = /(?:عايز|عاوز|محتاج).{0,80}(?:فكرة|فكره|حاجة|حاجه|طريقة|مختلفة|مختلف|ازاي|إزاي|اعمل ايه|اعمل إيه)|(?:الفكرة|فكره).{0,100}(?:منبه|تذكير|فكريني|نبهيني)|(?:انا لما بقول|أنا لما بقول).{0,100}(?:تذكير|منبه)/u.test(text);
+  const containsExplicitSchedule = /(?:الساعة|الساعه|بعد\\s+(?:\\d+|دقيقة|دقيقه|دقيقتين|نص|نصف|ربع|عشر)|بكرة|بكره|غدا|النهارده|اليوم|الفجر|الظهر|العصر|المغرب|العشاء)/u.test(text);
+  if (conceptualReminderDiscussion && !containsExplicitSchedule) return null;
   const noteCommand = text.match(/^(?:(?:يا\s*)?سولينا\s*)?(?:سجلي|سجل|احفظي|احفظ|اكتبي|اكتب)\s+(?:(?:لي|عندي)\s+)?(?:ملاحظة|ملاحظه|نوتة|نوت)\s+(.+)$/);
   if (noteCommand && noteCommand[1].trim().length >= 2) {
     const note = noteCommand[1].trim().slice(0, 12000);
