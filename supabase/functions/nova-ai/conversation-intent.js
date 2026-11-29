@@ -1,3 +1,5 @@
+import { isMemoryTopicSwitch, parseExplicitMemorySave } from "./memory-utils.js";
+
 const ALLOWED_INTENTS = new Set([
   "conversation",
   "save_memory",
@@ -43,6 +45,12 @@ export function validateConversationIntent(value, latestUserText, hasPendingActi
   const recallScope = ALLOWED_RECALL_SCOPES.has(value.recall_scope)
     ? value.recall_scope
     : "none";
+
+  // An explicit topic switch wins over a stale model action classification.
+  // Preserve a save only when the latest turn contains a source-grounded save payload.
+  if (intent !== "conversation" && isMemoryTopicSwitch(latestUserText) && !parseExplicitMemorySave(latestUserText)) {
+    return { intent: "conversation", confidence, conversation_relation: "topic_change", recall_scope: "none" };
+  }
 
   // A conversational reference to earlier chat is not a request to search saved notes.
   if (intent === "recall_memory" && recallScope === "recent_conversation") {
