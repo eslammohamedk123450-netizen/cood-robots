@@ -4,7 +4,7 @@ import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
-import { getInstantSocialReply, validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
+import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
 
 
@@ -984,13 +984,10 @@ assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: t
 
 
 
-// Standalone social turns bypass remote model planning; mixed requests still use semantic planning.
-assert.equal(getInstantSocialReply("صباح الخير"), "صباح النور، صباحك جميل 😊");
-assert.equal(getInstantSocialReply("تصبحي على خير"), "وأنت من أهل الخير، ليلة هادية وأحلام سعيدة 😊");
-assert.equal(getInstantSocialReply("السلام عليكم"), "وعليكم السلام ورحمة الله وبركاته 😊");
-assert.equal(getInstantSocialReply("صباح الخير، ابحثي عن أخبار الذكاء الاصطناعي"), null);
-assert.match(app, /const socialReply = await getInstantSocialReply\(clean\)/, "Async social greeting replies must be awaited before rendering, persistence, or speech");
-assert.doesNotMatch(app, /const socialReply = getInstantSocialReply\(clean\)/, "A social reply promise must never be rendered as [object Promise] or passed to text persistence");
+// Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
+assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
+assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not shortcut greetings around the natural AI conversation pipeline");
+assert.match(html, /app\.js\?v=solina-natural-chat-v2/, "The app bundle cache key must change so devices load the fixed conversational flow");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
 assert.match(edge, /getInstantSocialReply\(latestUserText\)/, "The server must independently short-circuit pure social greetings");
