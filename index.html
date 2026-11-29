@@ -136,7 +136,7 @@
       </section></section>
 <section class="settings-page" data-settings-page="voice" hidden><div class="settings-page-intro"><span class="settings-page-kicker">SOLINA CONTROL CENTER</span><h3>الصوت والتفاعل</h3><p>اختيار طريقة كلام سولينا ومصدر صوتها.</p></div><section class="settings-section">
         <h3>محرك إخراج الصوت</h3>
-        <p class="security-note">اختَر خدمة واحدة فقط: Gemini، أو مزود السحابة الذي تحدده (ElevenLabs / Sonex)، أو صوت الهاتف. لن تنتقل سولينا إلى خدمة سحابية أخرى. إذا فشلت الخدمة المختارة، تستخدم صوت الهاتف المجاني. وعند تجاوز حصة المزود، توقف المحاولات السحابية له لمدة 12 ساعة لتجنب تكرار الفشل، ويمكنك اختيار مزود آخر يدويًا. ويمكنك إيقاف الصوت تمامًا واستخدام الردود المكتوبة فقط.</p>
+        <p class="security-note">اختاري مصدرًا واحدًا: مزود السحابة النشط بعد حفظ مفتاحه، أو Gemini بعد تفعيل مفتاحه في مركز الذكاء الاصطناعي، أو صوت الهاتف المجاني. لا يتم الانتقال إلى مزود سحابي آخر تلقائيًا. عند فشل السحابة تحاول سولينا صوت الجهاز، وإذا فشل الاثنان يظهر سبب كل فشل. عند نفاد حصة المزود تتوقف محاولاته لمدة 12 ساعة. ويمكن إيقاف الصوت والاكتفاء بالرد المكتوب.</p>
         <label class="field-label">مصدر الصوت
           <select id="speechEngine" dir="rtl">
             <option value="server">الخدمة السحابية المحددة أدناه فقط</option>
@@ -149,7 +149,7 @@
       </section>
 <section class="settings-section">
         <h3>محرك الصوت السحابي</h3>
-        <p class="security-note">اختاري مزودًا واحدًا. تُحمّل الأصوات العربية النسائية المتاحة من المزود، وتُحفظ مفاتيح API في Supabase Vault ولا تظهر في المتصفح.</p>
+        <p class="security-note">القائمة تحدد المزود الذي تريدين تفعيله، لكنها لا تبدّل الخدمة وحدها: أدخلي مفتاح المزود المختار واضغطي «اختبار المفتاح وحفظه بأمان». بعد نجاح التحقق يصبح هو المزود النشط، وتُحفظ بياناته في Supabase Vault ولا تظهر في المتصفح. كل مزود يحتاج مفتاحه ورصيده/حصته الخاصة.</p>
         <label class="field-label">مزود تحويل النص إلى صوت
           <select id="speechProvider" class="provider-select" dir="ltr">
             <option value="elevenlabs" selected>ElevenLabs</option>
@@ -196,6 +196,6 @@
   <div class="toast" id="toast" role="status"></div>
   <script src="pin.js?v=persistent-owner-session-v25"></script>
   <script src="solina-wave.js?v=2"></script>
-  <script type="module" src="app.js?v=solina-voice-fix-v14"></script>
+  <script type="module" src="app.js?v=solina-voice-fix-v15"></script>
 </body>
 </html>
