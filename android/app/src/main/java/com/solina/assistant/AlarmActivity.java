@@ -231,8 +231,9 @@ public class AlarmActivity extends Activity {
                 @Override public void onRmsChanged(float rmsdB) { }
                 @Override public void onBufferReceived(byte[] buffer) { }
                 @Override public void onEndOfSpeech() { userSpeaking = false; }
-                @Override public void onError(int error) { restartWakeRecognition(); }
+                @Override public void onError(int error) { userSpeaking = false; restartWakeRecognition(); }
                 @Override public void onResults(Bundle results) {
+                    userSpeaking = false;
                     ArrayList<String> matches = results.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                     if (matches != null) for (String phrase : matches) if (isStopPhrase(phrase)) { runOnUiThread(() -> acknowledgeAndStop()); return; }
                     restartWakeRecognition();
