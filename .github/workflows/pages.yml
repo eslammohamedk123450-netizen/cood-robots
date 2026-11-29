@@ -66,14 +66,17 @@ jobs:
           set -euo pipefail
           test -n "$PAGES_URL"
 
-          # Download each response completely before searching it. Piping curl
-          # into grep -q can close the pipe early and make curl exit with code 23.
+          # Download complete responses before searching them. This avoids
+          # curl exiting with code 23 when grep closes a pipe early.
           fetch_and_check() {
             local url="$1"
             local marker="$2"
             local output_file="$3"
             curl --fail --silent --show-error --location "$url" --output "$output_file"
-            grep -qF "$marker" "$output_file"
+            if ! grep -qF "$marker" "$output_file"; then
+              echo "Published asset is missing expected content: $marker"
+              return 1
+            fi
           }
 
           for attempt in $(seq 1 12); do
@@ -87,8 +90,13 @@ jobs:
             sleep 5
           done
 
-          grep -qF 'app.js?v=solina-semantic-planner-v1' /tmp/solina-index.html
-          fetch_and_check "${PAGES_URL%/}/app.js?v=solina-semantic-planner-v1" 'invokeNova("plan"' /tmp/solina-app.js
-          fetch_and_check "${PAGES_URL%/}/conversation-request.js?v=system-merge-v1" 'prepareConversationRequestMessages' /tmp/solina-conversation-request.js
-          fetch_and_check "${PAGES_URL%/}/speech-quota.js?v=quota-fallback-v1" 'isSpeechQuotaCoolingDown' /tmp/solina-speech-quota.js
-          fetch_and_check "${PAGES_URL%/}/task-manager.js?v=weekday-reminder-v2" 'parseTaskCommand' /tmp/solina-task-manager.js
+          # Keep this assertion aligned with the current app bundle version.
+          grep -qF 'app.js?v=solina-live-progress-v1' /tmp/solina-index.html
+
+          # Use a per-run query parameter for assets so verification is not
+          # coupled to manually maintained cache-busting version strings.
+          VERIFY_QUERY="verify=${GITHUB_SHA}"
+          fetch_and_check "${PAGES_URL%/}/app.js?${VERIFY_QUERY}" 'invokeNova("plan"' /tmp/solina-app.js
+          fetch_and_check "${PAGES_URL%/}/conversation-request.js?${VERIFY_QUERY}" 'prepareConversationRequestMessages' /tmp/solina-conversation-request.js
+          fetch_and_check "${PAGES_URL%/}/speech-quota.js?${VERIFY_QUERY}" 'isSpeechQuotaCoolingDown' /tmp/solina-speech-quota.js
+          fetch_and_check "${PAGES_URL%/}/task-manager.js?${VERIFY_QUERY}" 'parseTaskCommand' /tmp/solina-task-manager.js
