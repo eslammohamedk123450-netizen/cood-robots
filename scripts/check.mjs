@@ -1019,7 +1019,7 @@ assert.match(app, /const speechVendor = state\.speechProvider \|\| "sonexlabs"/,
 assert.ok(app.includes('speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value'), "Changing engine must not load voices from a different pending provider");
 assert.match(app, /async function activateSpeechProvider\(provider\)/, "Selecting an already saved provider must activate it immediately");
 
-assert.match(app, /غير محفوظ بعد[\\s\\S]{0,180}الخدمة النشطة تظل/, "Unconfigured TTS provider changes must not alter the active service");
+assert.ok(app.includes('" غير محفوظ بعد. الخدمة النشطة تظل "'), "Unconfigured TTS provider changes must not alter the active service");
 
 
 assert.ok(app.includes("كنت\\s+(?:بسألك|سألتك|بتكلم|بقولك)"), "Natural Egyptian references to what was discussed before a name must trigger archive context retrieval");
