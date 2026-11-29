@@ -991,7 +991,7 @@ assert.match(app, /const needsToolPlanning = \//, "Routine chat must bypass sema
 assert.ok(app.includes("أخبار|اخبار|خبر|تطورات?|مستجدات?"), "Current news and developments in colloquial Arabic must trigger semantic research planning");
 assert.ok(app.includes("let semanticPlan = { tools: [], planning_available: true }"), "A turn that did not request planning must not be marked as a failed search");
 assert.ok(app.includes("needsToolPlanning && semanticPlan?.planning_available === false"), "A planner failure warning must only be injected when planning was actually attempted");
-assert.match(app, /لا تعيدي فتح موضوع انتهى[\\s\\S]{0,260}لا تفرضي سؤال متابعة/, "Conversation style must avoid stale-topic callbacks and repetitive follow-up questions");
+assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع الحالي") && app.includes("لا تفرضي سؤال متابعة"), "Conversation style must avoid stale-topic callbacks and repetitive follow-up questions");
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
