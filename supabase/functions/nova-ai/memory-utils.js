@@ -273,3 +273,39 @@ export function classifyMemoryKind(value) {
   if (/(?:^|\s)(?:الكلمة|كلمة|الكلمه|كلمه)(?:\s|$)/u.test(text)) return "word";
   return "note";
 }
+
+/**
+ * Deterministic, source-grounded fallback for memory recall when semantic
+ * ranking is unavailable or returns no valid candidate IDs.
+ */
+export function rankMemoryRecallCandidates(candidates, query, limit = 8) {
+  if (!Array.isArray(candidates)) return [];
+  const tokens = extractMemoryTokens(query);
+  const numberSignature = extractMemoryNumberSignature(query);
+  if (!tokens.length && !numberSignature) return [];
+  const ranked = candidates.map((note, index) => {
+    const graph = note?.metadata?.memory_graph || {};
+    const factText = (Array.isArray(graph.facts) ? graph.facts : [])
+      .map((fact) => [fact?.subject, fact?.predicate, fact?.value, fact?.context, fact?.evidence].filter(Boolean).join(" "))
+      .join(" ");
+    const relationText = (Array.isArray(graph.relations) ? graph.relations : [])
+      .map((relation) => [relation?.from, relation?.relation, relation?.to].filter(Boolean).join(" "))
+      .join(" ");
+    const searchable = normalizeMemoryText([
+      note?.title, note?.content, graph.summary, factText, relationText,
+    ].filter(Boolean).join(" "));
+    const matchedTokens = tokens.filter((token) => searchable.includes(normalizeMemoryText(token)));
+    const noteNumber = extractMemoryNumberSignature(String(note?.content || note?.title || ""));
+    const exactNumber = Boolean(numberSignature && noteNumber && numberSignature === noteNumber);
+    const allTokensMatched = tokens.length > 0 && matchedTokens.length === tokens.length;
+    if (!exactNumber && !allTokensMatched) return null;
+    return {
+      note,
+      index,
+      score: (exactNumber ? 100 : 0) + matchedTokens.length * 10,
+      createdAt: Date.parse(note?.created_at || "") || 0,
+    };
+  }).filter(Boolean);
+  ranked.sort((a, b) => b.score - a.score || b.createdAt - a.createdAt || a.index - b.index);
+  return ranked.slice(0, Math.max(1, Math.min(20, Number(limit) || 8))).map((item) => item.note);
+}
