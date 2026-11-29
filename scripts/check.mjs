@@ -4,7 +4,7 @@ import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
-import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
+import { getInstantSocialReply, validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
 import { SPEECH_QUOTA_COOLDOWN_MS, isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown, speechQuotaCooldownKey } from "../speech-quota.js";
 
 
@@ -980,3 +980,17 @@ assert.equal(validateSemanticToolPlan({ confidence: 0.99, tools: [{ name: "delet
 assert.equal(validateSemanticToolPlan({ confidence: 0.3, tools: [{ name: "web_search", query: "anything", freshness: "any" }] }).tools.length, 0, "Low-confidence plans must not execute tools");
 assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: true, clarification: "تقصد أنهي مدينة؟", tools: [] }).needs_clarification, true, "Ambiguous tool requests must return a clarification rather than guessing");
 
+
+
+// Standalone social turns bypass remote model planning; mixed requests still use semantic planning.
+assert.equal(getInstantSocialReply("صباح الخير"), "صباح النور، صباحك جميل 😊");
+assert.equal(getInstantSocialReply("تصبحي على خير"), "وأنت من أهل الخير، ليلة هادية وأحلام سعيدة 😊");
+assert.equal(getInstantSocialReply("السلام عليكم"), "وعليكم السلام ورحمة الله وبركاته 😊");
+assert.equal(getInstantSocialReply("صباح الخير، ابحثي عن أخبار الذكاء الاصطناعي"), null);
+assert.match(app, /const socialReply = getInstantSocialReply\(clean\)/, "Standalone greetings must be handled before task/model routing");
+assert.match(app, /setTimeout\(\(\) => \{[\s\S]{0,180}900\)/, "Generic progress must be delayed and shown only for genuinely slow turns");
+assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
+assert.match(edge, /getInstantSocialReply\(latestUserText\)/, "The server must independently short-circuit pure social greetings");
+assert.match(edge, /AbortSignal\.timeout\(15000\)/, "Each main model attempt must have a bounded deadline");
+assert.match(edge, /usableModels\.slice\(0, 2\)/, "Chat fallback must be bounded to two usable models");
+assert.match(edge, /aiPreference\?\.routing_mode === "multi"/, "Multi-agent calls must require explicit opt-in instead of running automatically");
