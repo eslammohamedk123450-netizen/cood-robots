@@ -99,3 +99,9 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [ ] Phase 5: implement durable public GitHub workflow monitoring with deduplicated notifications; foreground-only first.
 - [x] Phase 6 baseline: provider-call timing is logged without recording prompts or credentials; single-model vs bounded multi-agent routing is enforced.\n- [ ] Phase 6 remaining: end-to-end first-response latency, token/request counts, bundle-size budget, and reliability dashboard.
 - [ ] Future: desktop companion and physical desk device; not part of current release.
+
+
+## Conversation async safety regression (2026-11-29)
+- [x] Await the asynchronous instant social/greeting reply before displaying, saving, or speaking it; prevents Promise objects from leaking into conversation text and `.trim()` persistence.
+- [x] Add source regression assertions for awaited greeting handling and the former unawaited pattern.
+- [ ] Verify the complete regression workflow after this fix; repository CI has not yet confirmed this commit.
