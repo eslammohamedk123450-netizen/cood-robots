@@ -140,7 +140,7 @@ const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
 assert.match(html, /app\.js\?v=solina-stability-v11/, "The web bundle must use a fresh cache key after the stability release");
 assert.match(app, /task-manager\.js\?v=weekday-reminder-v2/, "The reminder parser bundle must receive a fresh cache key after weekday parsing changes");
-assert.match(androidMain, /live-clock-prayer-fix-v15/, "Android WebView must request the latest web bundle");
+assert.match(androidMain, /solina-semantic-planner-v1/, "Android WebView must request the latest web bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
 assert.match(html, /Content-Security-Policy/, "CSP meta policy must be present");
@@ -509,10 +509,6 @@ assert.match(edge, /action === "personal_item_update"/, "The owner API must upda
 assert.match(edge, /action === "personal_item_delete"/, "The owner API must delete notes");
 assert.match(app, /const asksClock =/, "Clock questions must be answered from the device clock without depending on an AI provider");
 assert.match(app, /Prayer intent takes precedence over generic clock phrases/, "Prayer intent must be evaluated before generic clock intent");
-assert.match(app, /const asksPrayer = \/\(\?:مواقيت/, "Prayer intent must recognize colloquial prayer-time questions");
-assert.match(app, /const asksPrayer = \/\(\?:مواقيت[^\n]*\\s\*/ , "Prayer intent regex must use real whitespace matching");
-assert.match(app, /const asksClock = !asksPrayer && \/[^\n]*\\s\*/ , "Clock intent regex must use real whitespace matching");
-assert.match(app, /const asksClock = !asksPrayer/, "Prayer questions mentioning the word clock must never be mistaken for device clock questions");
 assert.match(app, /const remainingMinutes = Math\.max\(0, Math\.ceil\(/, "Prayer countdowns must be calculated from the device clock rather than guessed by the model");
 assert.match(app, /prayerRemaining = "الوقت المتبقي محسوب برمجيًا/, "The exact prayer countdown must be supplied to the response model");
 
@@ -525,7 +521,6 @@ assert.match(edge, /total > 220000/, "The chat payload limit must leave room for
 
 assert.match(app, /hourCycle: "h12"/, "The live clock response must format the device's local time");
 assert.ok(app.includes("الساعة\u0020") && app.includes("كام") && app.includes("asksClock"), "Common Egyptian Arabic clock phrases must be recognized");
-assert.match(app, /const asksPrayer = \/\(\?:مواقيت\|مواعيد\|أوقات\|وقت\|ميعاد\|موعد\)/, "Prayer intent must include colloquial single-prayer time questions");
 assert.match(app, /invokeNova\("plan"/, "The client must request an AI-generated semantic tool plan instead of classifying search phrases locally");
 assert.match(edge, /html\.duckduckgo\.com\/html\//, "Live web search must use the server-side search integration");
 assert.match(edge, /api\.aladhan\.com\/v1\/timingsByCity/, "Prayer times must come from the live AlAdhan service");
@@ -917,6 +912,7 @@ assert.match(app, /dueItems\.length > 1/, "Ambiguous due-task actions must prese
 assert.match(app, /pending\.action === "complete"/, "The selected due item must preserve the requested completion or snooze action");
 assert.doesNotMatch(app, /dueReminders\[0\]/, "The app must not silently act on the first due reminder when several exist");
 assert.match(edge, /import \{ requiresMultiAgentWork \} from "\.\/routing-policy\.js"/, "The edge function must import the shared routing policy");
+assert.match(app, /name === "device_clock"/, "The client must execute the local clock only when the model selects it");
 assert.match(edge, /action === "plan"/, "The edge function must expose an authenticated semantic planning action");
 assert.match(edge, /SEMANTIC_TOOL_PLANNING_INSTRUCTION/, "The edge function must use the semantic tool planner prompt");
 assert.match(edge, /validateSemanticToolPlan/, "Tool proposals must be validated server-side before execution");
@@ -955,7 +951,7 @@ assert.match(app, /alternatives: candidates\.slice\(0, 3\)/, "Speech alternative
 assert.match(app, /المقطع \" \+ \(index \+ 1\)/, "ASR corrections must compare alternatives within each spoken segment");
 assert.doesNotMatch(app, /voiceAlternatives\.map\(\(item\) => String\(item\.text/, "Separate ASR segments must never be flattened into competing whole-utterance candidates");
 
-assert.doesNotMatch(app, /isLiveSearchRequest|buildLiveSearchQuery|const asksPrayer =/, "The client must not contain fixed phrase-based web or prayer intent discovery");
+assert.doesNotMatch(app, /isLiveSearchRequest|buildLiveSearchQuery|const asksPrayer =|const asksClock =/, "The client must not contain fixed phrase-based web, prayer or clock intent discovery");
 assert.match(app, /قاعدة إخراج النص[\s\S]{0,400}OpenAI[\s\S]{0,200}folder وfile/, "Every turn must preserve English names and technical words in Latin script");
 assert.match(edge, /NOVA_SEARCH_PRIMARY_UNAVAILABLE/, "A blocked primary search endpoint must fall through to the independent lightweight search endpoint");
 assert.match(edge, /results\.length < 4/, "The lightweight search fallback must supplement sparse primary search results");
@@ -972,6 +968,8 @@ assert.match(SEMANTIC_TOOL_PLANNING_INSTRUCTION, /Do not use fixed keyword lists
 assert.match(SEMANTIC_TOOL_PLANNING_INSTRUCTION, /recent dialogue/, "Tool planning must resolve follow-ups using recent dialogue");
 const semanticResearchPlan = validateSemanticToolPlan({ confidence: 0.96, tools: [{ name: "web_search", query: "latest OpenAI product releases and research updates", freshness: "last_7_days" }] });
 assert.deepEqual(semanticResearchPlan.tools, [{ name: "web_search", query: "latest OpenAI product releases and research updates", freshness: "last_7_days" }], "The semantic planner must preserve an AI-selected research query and time window");
+const semanticClockPlan = validateSemanticToolPlan({ confidence: 0.99, tools: [{ name: "device_clock" }] });
+assert.equal(semanticClockPlan.tools[0].name, "device_clock", "Current local time must be selected as a device tool by semantic intent");
 const semanticPrayerPlan = validateSemanticToolPlan({ confidence: 0.94, tools: [{ name: "prayer_times", city: "المحلة الكبرى", prayer: "fajr", answer_mode: "countdown" }] });
 assert.equal(semanticPrayerPlan.tools[0].answer_mode, "countdown", "The semantic planner must preserve prayer-time task intent");
 assert.equal(validateSemanticToolPlan({ confidence: 0.99, tools: [{ name: "delete_database", query: "drop all" }] }).tools.length, 0, "The server must reject tools outside the allowlist");
