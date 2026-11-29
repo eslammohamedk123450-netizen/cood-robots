@@ -90,8 +90,8 @@ jobs:
             sleep 5
           done
 
-          # Keep this assertion aligned with the current app bundle version.
-          grep -qF 'app.js?v=solina-live-progress-v1' /tmp/solina-index.html
+          # Verify the app entry without coupling deployment checks to a manually updated cache-buster.
+          grep -qE 'app\.js\?v=[^"]+' /tmp/solina-index.html
 
           # Use a per-run query parameter for assets so verification is not
           # coupled to manually maintained cache-busting version strings.
