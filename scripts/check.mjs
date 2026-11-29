@@ -981,7 +981,7 @@ assert.match(app, /أعيدي نص آخر رد فعلي لك من سجل الر�
 assert.ok(!app.includes('$("speechEngine").value = "server"'), "Saving a provider credential must not reset the independent speech engine selection");
 assert.match(app, /minimumSpeechDuration/, "Implausibly short generated audio must fall back to device speech instead of playing a chirp");
 assert.ok(app.includes("state.speechProvider = result.provider"), "The last verified TTS provider must be tracked separately from a pending UI selection");
-assert.ok(app.includes('const speechVendor = localStorage.getItem("nova.speech.provider")'), "Speech requests must use the selected provider rather than silently using the previously active provider");
+assert.match(app, /const speechVendor = state\.speechProvider \|\| localStorage\.getItem\("nova\.speech\.provider"\)/, "Speech requests must prefer the backend-verified active provider over a pending local selection");
 assert.ok(app.includes('speechEngineSelect.value !== "device" && state.speechProvider === $("speechProvider")?.value'), "Changing engine must not load voices from a different pending provider");
 
 assert.match(app, /اختيار .* معلّق ولن يعمل قبل حفظ مفتاحه/, "Unverified TTS provider changes must be visibly marked as pending");
