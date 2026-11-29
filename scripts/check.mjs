@@ -747,7 +747,7 @@ assert.match(app, /speechPlaybackId \+= 1/, "Explicit stop/cancel must invalidat
 assert.match(edge, /AlAdhan coordinates backup/, "Prayer-time lookup must retry AlAdhan by coordinates if city endpoint fails");
 assert.match(edge, /esalah\.com\/api\/v1\/times/, "Prayer-time lookup must have an independent provider backup");
 
-assert.match(app, /waitForDeviceVoice\(1800\)/, "Web TTS fallback must wait for asynchronous Arabic voice inventory");
+assert.match(app, /waitForDeviceVoice\(3000\)/, "Web TTS fallback must allow mobile browsers enough time to populate Arabic voice inventory");
 assert.match(app, /voiceschanged/, "Web TTS must handle browsers that load voices asynchronously");
 assert.match(app, /تعذر تشغيل صوت سولينا:/, "Speech failure must be visible instead of silently dropping audio");
 
