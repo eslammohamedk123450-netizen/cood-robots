@@ -1365,7 +1365,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   }
   // Routine dialogue skips the separate tool-planning model round trip.
   // Conservative: explicit live-info, device, memory, reminder, and action phrases still use semantic planning.
-  const needsToolPlanning = /(?:ابحث|بحث|على النت|على الإنترنت|آخر الأخبار|اخر الاخبار|أخبار|اخبار|خبر|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|النهارده|النهاردة|الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|فاكر[ىي]|افتكر|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير|كملي|كمل من|المرة اللي فاتت|قبل كده|كنا بنتكلم)/iu.test(text);
+  const needsToolPlanning = /(?:ابحث|بحث|على النت|على الإنترنت|آخر الأخبار|اخر الاخبار|أخبار|اخبار|خبر|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|النهارده|النهاردة|الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|فاكر[ىي]|افتكر|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير|كملي|كمل من|المرة اللي فاتت|قبل كده|كنا بنتكلم)/iu.test(text) || asksCurrentBusinessMetrics;
   const planningMessages = prepareConversationRequestMessages(requestMessages);
   if (!planningMessages) throw new Error("تعذر تجهيز سياق التخطيط. راجع آخر رسالة وحاول مرة تانية.");
   let semanticPlan = { tools: [], planning_available: true };
@@ -1381,7 +1381,8 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   const plannedTools = Array.isArray(semanticPlan?.tools) ? semanticPlan.tools : [];
   const prayerTool = plannedTools.find((tool) => tool?.name === "prayer_times");
   const plannedSearchTool = plannedTools.find((tool) => tool?.name === "web_search");
-  const looksLikeCurrentResearch = /(?:ابحث|على النت|على الإنترنت|الإنترنت|آخر الأخبار|اخر الاخبار|أحدث الأخبار|احدث الاخبار|أخبار|اخبار|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|اليوم|هذا الأسبوع|هذا الشهر)/iu.test(text);
+  const asksCurrentBusinessMetrics = /(?:كم|كام|قد\s+ايه|سنويا|سنوي).{0,90}(?:شركة|شركات|صناعة|نموذج|ذكاء|استثمار|إنفاق|انفاق|تكلفة|أرباح|ارباح|إيرادات|ايرادات|تمويل)|(?:شركة|شركات|صناعة|نموذج).{0,90}(?:تصرف|بتصرف|إنفاق|انفاق|أرباح|ارباح|إيرادات|ايرادات|تكلفة|تمويل).{0,40}(?:كم|كام|قد\s+ايه|سنويا|سنوي)/iu.test(text);
+  const looksLikeCurrentResearch = /(?:ابحث|على النت|على الإنترنت|الإنترنت|آخر الأخبار|اخر الاخبار|أحدث الأخبار|احدث الاخبار|أخبار|اخبار|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|اليوم|هذا الأسبوع|هذا الشهر)/iu.test(text) || asksCurrentBusinessMetrics;
   const fallbackFreshness = /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:5|خمسه|خمسة|خمس)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_5_days"
     : /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:7|سبعه|سبعة|سبع)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_7_days"
     : /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:30|ثلاثين)\s+(?:يوم|أيام|ايام)/iu.test(text) ? "last_30_days"
