@@ -947,8 +947,12 @@ assert.match(app, /المقطع \" \+ \(index \+ 1\)/, "ASR corrections must com
 assert.doesNotMatch(app, /voiceAlternatives\.map\(\(item\) => String\(item\.text/, "Separate ASR segments must never be flattened into competing whole-utterance candidates");
 
 assert.ok(app.includes("isLiveSearchRequest") && app.includes("buildLiveSearchQuery"), "The client must use the shared Arabic search intent and query normalizer");
+assert.match(app, /قاعدة إخراج النص[\s\S]{0,500}OpenAI[\s\S]{0,250}folder\/file/, "Every turn must preserve English brand names and technical terms in Latin script");
 assert.match(edge, /NOVA_SEARCH_PRIMARY_UNAVAILABLE/, "A blocked primary search endpoint must fall through to the independent lightweight search endpoint");
 assert.match(edge, /results\.length < 4/, "The lightweight search fallback must supplement sparse primary search results");
+assert.match(edge, /results\.length < 4 \|\| requiresRecentSources/, "Recent-only search must always query RSS even when DuckDuckGo has results");
+assert.match(edge, /NOVA_LIVE_SEARCH_RESULT/, "Live search must log provider and verified result counts");
+assert.match(edge, /publishedTime < cutoff/, "Recent-only search must reject undated and out-of-window results");
 assert.match(edge, /searchSource = "DuckDuckGo Lite"/, "The lightweight endpoint must identify itself as the active search source");
 
 assert.match(edge, /NOVA_SEARCH_NEWS_FALLBACK_UNAVAILABLE/, "A third independent news RSS provider must be tried when both DuckDuckGo endpoints return too few results");
@@ -959,3 +963,9 @@ assert.equal(isLiveSearchRequest("سولينا ابحثي عن اخر اخبار
 assert.equal(buildLiveSearchQuery("سولينا ابحثي عن اخر اخبار اوبن اي اي خلال اخر سبع ايام هاتي خمس اخبار وذكور التاريخ كل خبر واسم الرابط واشرحي لي اهميه كل التطور"), "OpenAI latest news when:7d", "A verbose Arabic research request must become a concise OpenAI query with a seven-day window");
 assert.equal(isLiveSearchRequest("شركة OpenAI؟", ["ابحثي عن آخر أخبار الذكاء الاصطناعي خلال آخر سبع أيام"]), true, "A company follow-up must continue a prior research request");
 assert.equal(buildLiveSearchQuery("شركة OpenAI؟", ["ابحثي عن آخر أخبار الذكاء الاصطناعي خلال آخر سبع أيام"]), "OpenAI latest news when:7d", "A company follow-up must preserve the previous seven-day research scope");
+assert.equal(isLiveSearchRequest("سولينا عايزك تبحثي عن open اي اي تعرفي لي اخر ايه احدث الاصدارات واحدث التطورات اخر سبعه ايام"), true, "Search intent must recognize the spoken Egyptian Arabic form تبحثي and أحدث الاصدارات");
+assert.equal(buildLiveSearchQuery("سولينا عايزك تبحثي عن open اي اي تعرفي لي اخر ايه احدث الاصدارات يعني وايه احدث التطورات اخر سبعه ايام"), "OpenAI latest releases and developments when:7d", "Mixed spoken spelling of OpenAI must normalize to a concise seven-day release query");
+assert.equal(isLiveSearchRequest("ابحثي على الويب على اي اخبار وعرفيها لي"), true, "A generic request to search the web for any news must trigger search");
+assert.equal(buildLiveSearchQuery("ابحثي على الويب على اي اخبار وعرفيها لي"), "latest news", "Generic web news requests must not inherit a stale company topic");
+assert.equal(buildLiveSearchQuery("عايزك تبحثي عن آخر أخبار OpenAI آخر سبعة أيام"), "OpenAI latest news and developments when:7d", "Recent news must retain the seven-day range");
+
