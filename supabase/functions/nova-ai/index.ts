@@ -1154,7 +1154,7 @@ Deno.serve(async (req: Request) => {
       if (kind === "search") {
         const query = cleanString(body?.query, 240);
         if (!query) return json({ error: "اكتب موضوع البحث." }, 400, origin);
-        const results: Array<{ title: string; url: string; snippet: string }> = [];
+        const results: Array<{ title: string; url: string; snippet: string; publisher?: string; published_at?: string }> = [];
         const seenResultUrls = new Set<string>();
         let searchSource = "none";
         const clean = (value: string) => value.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#x27;|&#39;/gi, "'").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
@@ -1293,6 +1293,46 @@ Deno.serve(async (req: Request) => {
             }
           } catch (newsError) {
             console.warn("NOVA_SEARCH_NEWS_FALLBACK_UNAVAILABLE", String(newsError).slice(0, 160));
+          }
+        }
+        // Independent Bing News RSS fallback if Google News and both DuckDuckGo
+        // endpoints are blocked or provide too few usable links.
+        if (results.length < 4) {
+          try {
+            const bingUrl = "https://www.bing.com/news/search?" + new URLSearchParams({ q: query, format: "rss", setlang: "ar-EG" }).toString();
+            const bingResponse = await fetch(bingUrl, {
+              headers: { "User-Agent": "Mozilla/5.0 (compatible; SOLINA/1.0)", Accept: "application/rss+xml, application/xml, text/xml" },
+              signal: AbortSignal.timeout(9000), redirect: "follow",
+            });
+            if (!bingResponse.ok) throw new Error("Bing News RSS returned HTTP " + bingResponse.status);
+            const rss = (await bingResponse.text()).slice(0, 900000);
+            const decodeXml = (value: string) => value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+              .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&apos;|&#39;/gi, "'")
+              .replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+              .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));
+            for (const item of rss.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi)) {
+              const block = item[1];
+              const get = (pattern: RegExp) => pattern.exec(block)?.[1] ?? "";
+              const title = clean(decodeXml(get(/<title\b[^>]*>([\s\S]*?)<\/title>/i))).slice(0, 240);
+              const link = clean(decodeXml(get(/<link\b[^>]*>([\s\S]*?)<\/link>/i))).slice(0, 1000);
+              const snippet = clean(decodeXml(get(/<description\b[^>]*>([\s\S]*?)<\/description>/i))).slice(0, 600);
+              const publishedAt = clean(decodeXml(get(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i))).slice(0, 100);
+              const publisher = clean(decodeXml(get(/<(?:News:)?Source\b[^>]*>([\s\S]*?)<\/(?:News:)?Source>/i))).slice(0, 120);
+              if (!title || !link) continue;
+              try {
+                const articleUrl = new URL(link);
+                if (!["http:", "https:"].includes(articleUrl.protocol) || articleUrl.username || articleUrl.password) continue;
+                articleUrl.hash = "";
+                const canonical = articleUrl.toString();
+                if (seenResultUrls.has(canonical.toLowerCase())) continue;
+                seenResultUrls.add(canonical.toLowerCase());
+                results.push({ title, url: canonical, snippet, ...(publisher ? { publisher } : {}), ...(publishedAt ? { published_at: publishedAt } : {}) });
+                searchSource = "Bing News RSS";
+                if (results.length >= 8) break;
+              } catch (_) { continue; }
+            }
+          } catch (bingError) {
+            console.warn("NOVA_SEARCH_BING_FALLBACK_UNAVAILABLE", String(bingError).slice(0, 160));
           }
         }
         return json({ kind, query, results, source: searchSource, checked_at: new Date().toISOString() }, 200, origin);
