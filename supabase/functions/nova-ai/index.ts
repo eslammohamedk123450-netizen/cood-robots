@@ -1,5 +1,5 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { validateConversationIntent } from "./conversation-intent.js";
+import { getInstantSocialReply, validateConversationIntent } from "./conversation-intent.js";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText } from "./memory-utils.js";
 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
@@ -376,6 +376,7 @@ async function runMemoryInterpreter(
   signal?: AbortSignal,
   maxAttempts = 2,
   requestContextCache?: Map<string, Promise<any>>,
+  timeoutMs = 12000,
 ): Promise<any | null> {
   // Reuse model/provider/secret resolution only inside this one HTTP request.
   // This removes repeated database and secret-vault round trips when one turn
@@ -450,7 +451,7 @@ async function runMemoryInterpreter(
       const response = await requestProviderChat(provider.provider as ProviderType, provider.base_url, apiKey, model.model_id, [
         { role: "system", content: instruction },
         { role: "user", content: JSON.stringify({ untrusted_user_data: payload }) },
-      ], signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000), true);
+      ], signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs), true);
       const parsed = parseMemoryModelJson(response);
       if (parsed) { console.info("NOVA_INTERPRETER_PARSED", JSON.stringify({ model: model.model_id, provider: provider.provider, keys: Object.keys(parsed).slice(0, 12) })); return { ...parsed, model_id: model.model_id }; }
       console.warn("NOVA_INTERPRETER_INVALID_JSON", JSON.stringify({ model: model.model_id, provider: provider.provider, response_length: response.length, starts_with_json: response.trimStart().startsWith("{") }));
@@ -1496,6 +1497,11 @@ Deno.serve(async (req: Request) => {
       if (!messages) return json({ error: "سجل المحادثة غير صالح أو تجاوز الحدود المسموحة" }, 400, origin);
       // The AI interprets the full turn; server-side validation and scoped executors retain control of data changes.
       const latestUserText = [...messages].reverse().find((item) => item.role === "user")?.content ?? "";
+      const instantSocialReply = getInstantSocialReply(latestUserText);
+      if (instantSocialReply) {
+        console.info("NOVA_CHAT_FAST_PATH", JSON.stringify({ kind: "social_courtesy" }));
+        return json({ reply: instantSocialReply, model: "local-social", provider: "local", fast_path: true }, 200, origin);
+      }
       const pendingReadStartedAt = performance.now();
       const { data: pendingRows, error: pendingReadError } = await admin.from("nova_personal_items")
         .select("id,item_type,title,content,metadata,updated_at").eq("user_id", userId).eq("status", "active")
@@ -1518,7 +1524,7 @@ Deno.serve(async (req: Request) => {
             item_type: pendingRows[0].item_type,
             title: String(pendingRows[0].title || "").slice(0, 180),
           } : null,
-        }, req.signal, 1, interpreterContextCache);
+        }, req.signal, 1, interpreterContextCache, 5000);
         intentPlan = validateConversationIntent(proposedIntent, latestUserText, Boolean(pendingRows?.length));
       } catch (intentError) {
         console.warn("NOVA_CONVERSATION_INTENT_UNAVAILABLE", String(intentError).slice(0, 180));
@@ -2094,11 +2100,11 @@ Deno.serve(async (req: Request) => {
       const runAgent = async (entry: typeof usableModels[number], instruction?: string) => {
         const startedAt = performance.now();
         const agentMessages = instruction ? buildAgentMessages(messages, instruction) : messages;
-        const reply = await requestProviderChat(entry.providerType, entry.provider.base_url, entry.apiKey, entry.model.model_id, agentMessages, req.signal);
+        const modelDeadline = AbortSignal.timeout(15000);\n        const modelSignal = req.signal ? AbortSignal.any([req.signal, modelDeadline]) : modelDeadline;\n        const reply = await requestProviderChat(entry.providerType, entry.provider.base_url, entry.apiKey, entry.model.model_id, agentMessages, modelSignal);
         console.info("NOVA_PROVIDER_TIMING", JSON.stringify({ model: entry.model.model_id, provider: entry.providerType, duration_ms: Math.round(performance.now() - startedAt), outcome: "success", role: instruction ? "worker" : "direct" }));
         return reply;
       };
-      const multiAgent = aiPreference?.routing_mode !== "manual" && intentPlan?.reasoning_mode === "multi" && usableModels.length >= 2;
+      const multiAgent = aiPreference?.routing_mode === "multi" && intentPlan?.reasoning_mode === "multi" && usableModels.length >= 2;
       let rawReply = "", selected = usableModels[0], agentMode = "single", agentsUsed = 1;
       if (multiAgent) {
         const [first, second] = usableModels.slice(0, 2);
@@ -2123,7 +2129,7 @@ Deno.serve(async (req: Request) => {
         }
       }
       if (!rawReply) {
-        for (const entry of usableModels) {
+        for (const entry of usableModels.slice(0, 2)) {
           try { rawReply = await runAgent(entry); selected = entry; agentMode = "single"; agentsUsed = 1; break; }
           catch (error) {
             if (req.signal.aborted || (error instanceof DOMException && error.name === "AbortError")) return json({ error: "تم إلغاء الطلب." }, 499, origin);
