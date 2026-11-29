@@ -1083,7 +1083,11 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
     state.messagesByPersona[state.persona] = state.messages.slice();
     return exactReply;
   }
-  const asksWeb = /ابحث|ابحثي|بحث\s+عن|اعملي?\s+بحث|دور\s+(?:لي\s+)?على|دوري\s+(?:لي\s+)?على|شوفي\s+(?:لي\s+)?على\s+(?:النت|الإنترنت|الانترنت)|على\s+(?:النت|الإنترنت|الانترنت)|من\s+(?:النت|الإنترنت|الانترنت)|جوجل|هات\s+لي\s+مصادر|مصادر\s+عن|آخر\s+الأخبار|اخر\s+الاخبار|سعر|أسعار|اسعار|بكام|قارن|مقارنة|قارنلي|قارن\s+لي|أفضل\s+سعر|متاح\s+للشراء|شراء\s+اونلاين/i.test(liveQuery);
+  const webIntentPattern = /ابحث|ابحثي|بحث\s+عن|اعملي?\s+بحث|دور(?:ي)?\s+(?:لي\s+)?على|شوفي|شوف\s+(?:لي\s+)?|على\s+(?:النت|الإنترنت|الانترنت)|من\s+(?:النت|الإنترنت|الانترنت)|جوجل|هات\s+لي\s+مصادر|مصادر\s+عن|آخر\s+(?:الأخبار|الاخبار|التطورات)|اخر\s+(?:الأخبار|الاخبار|التطورات)|التطورات\s+(?:في|عن)|الأخبار\s+(?:عن|في)|اخبار\s+(?:عن|شركة|شركات)|سعر|أسعار|اسعار|بكام|قارن|مقارنة|قارنلي|قارن\s+لي|أفضل\s+سعر|متاح\s+للشراء|شراء\s+اونلاين/i;
+  const priorUserTurns = requestMessages.filter((message) => message?.role === "user").slice(-5, -1).map((message) => String(message.content || ""));
+  const priorWebContext = priorUserTurns.some((message) => webIntentPattern.test(message) || /آخر\s+سبعة\s+أيام|آخر\s+7\s+أيام|اخر\s+اسبوع|آخر\s+أسبوع/i.test(message));
+  const companyFollowUp = /\bopen\s*ai\b|openai|أوبن\s*إيه\s*آي|جوجل|google|anthropic|انثروبيك|meta|ميتا|microsoft|مايكروسوفت|nvidia|نفيديا|شركة|شركات/i.test(liveQuery);
+  const asksWeb = webIntentPattern.test(liveQuery) || (priorWebContext && companyFollowUp);
   if (asksPrayer || asksWeb) {
     try {
       let liveData;
@@ -1118,7 +1122,11 @@ async function requestAIReply(text, signal, voiceAlternatives = []) {
           return exactPrayerReply;
         }
       } else {
-        const query = liveQuery.replace(/^(?:يا\s*)?سولينا[،,:\s]*/i, "").replace(/^(?:من فضلك\s*)?(?:اعملي?|ابحثي?|دوري?|شوفي)\s*(?:لي\s*)?(?:بحث\s+عن|بحث|على\s*)?(?:النت|الإنترنت|الانترنت)?\s*/i, "").replace(/^بحث\s+عن\s+/i, "").trim().slice(0, 220) || liveQuery.slice(0, 220);
+        const company = liveQuery.match(/\bopen\s*ai\b|openai|أوبن\s*إيه\s*آي|google|جوجل|anthropic|انثروبيك|meta|ميتا|microsoft|مايكروسوفت|nvidia|نفيديا/i)?.[0] || "";
+        const stripped = liveQuery.replace(/^(?:يا\s*)?سولينا[،,: \s]*/i, "").replace(/^(?:من فضلك\s*)?(?:اعملي?|ابحثي?|ابحث|دوري?|دور|شوفي|شوف)\s*(?:لي\s*)?(?:انت\s*)?/i, "").replace(/^(?:بحث\s+عن|على\s+(?:النت|الويب|الإنترنت|الانترنت))\s*/i, "").replace(/\b(?:انت|على النت|على الويب|على الإنترنت|على الانترنت|شوفي الدنيا ماشية ازاي)\b/gi, " ").replace(/\s+/g, " ").trim();
+        let query = stripped.slice(0, 220) || liveQuery.slice(0, 220);
+        if (priorWebContext && companyFollowUp && company) query = "آخر أخبار وتطورات الذكاء الاصطناعي وشركة " + company + " خلال آخر 7 أيام";
+        else if (/آخر\s+سبعة\s+أيام|آخر\s+7\s+أيام|اخر\s+اسبوع|آخر\s+أسبوع/i.test(liveQuery)) query += " when:7d";
         liveData = await invokeNova("live_info", { kind: "search", query }, { signal });
       }
       let prayerRemaining = "";
