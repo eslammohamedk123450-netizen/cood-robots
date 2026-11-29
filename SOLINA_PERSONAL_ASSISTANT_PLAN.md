@@ -156,12 +156,14 @@ Acceptance: implementation and CI checks pass; the final live owner-account work
 ### Phase 3 — Alexa-like personal actions
 - [x] Audit existing alarm/reminder/task parser and Android AlarmManager bridge.
 - [x] Add phrase-triggered reminders stored as owner-scoped task metadata, with explicit completion confirmation in the active conversation.
+- [x] Add Android TTS prompts for due alarms/reminders, pause ringtone during prompts, resume listening after speech, repeat prompts while unanswered, and acknowledge voice-confirmed completion.
+- [x] Keep notification task IDs attached to the foreground audio service and its notification intent.
 - [ ] Verify conditional reminder persistence, trigger matching, completion, and cancellation on the owner device; background listening while the app is closed is not supported by this phrase-trigger path.
 - Improve multi-turn clarification for missing date, time period (morning/evening), and reminder title.
 - Keep account save and native scheduling confirmation separate.
 - Add natural listing, completion, snooze/cancel flows where supported.
 - Do not report success until cloud persistence and native scheduling confirms success.
-Acceptance: clock-based commands such as "فكريني بكرة الساعة 8 الصبح أراجع..." create the exact account record and Android notification; ambiguous "الساعة 8" asks whether morning or evening. Phrase-triggered reminders are stored and activated only while SOLINA is open and receiving the trigger message; the live device workflow remains unverified.
+Acceptance: clock-based commands such as "فكريني بكرة الساعة 8 الصبح أراجع..." create the exact account record and Android notification; ambiguous "الساعة 8" asks whether morning or evening. Phrase-triggered reminders are stored and activated only while SOLINA is open and receiving the trigger message; the live device workflow remains unverified. Spoken alarm prompts currently use Android system Arabic TTS (not cloud provider voice) and require APK/device verification.
 
 ### Phase 4 — Reliable web research and summaries
 - Reuse and improve the existing live search integration.
