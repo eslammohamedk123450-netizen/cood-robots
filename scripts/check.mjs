@@ -136,9 +136,9 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-stability-v10/, "The web bundle must use a fresh cache key after the stability release");
+assert.match(html, /app\.js\?v=solina-stability-v11/, "The web bundle must use a fresh cache key after the stability release");
 assert.match(app, /task-manager\.js\?v=weekday-reminder-v2/, "The reminder parser bundle must receive a fresh cache key after weekday parsing changes");
-assert.match(androidMain, /live-clock-prayer-fix-v14/, "Android WebView must request the latest web bundle");
+assert.match(androidMain, /live-clock-prayer-fix-v15/, "Android WebView must request the latest web bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
 assert.match(html, /Content-Security-Policy/, "CSP meta policy must be present");
@@ -944,3 +944,8 @@ assert.ok(edge.includes("utm_.+") && edge.includes("fbclid") && edge.includes("g
 assert.match(app, /alternatives: candidates\.slice\(0, 3\)/, "Speech alternatives must remain grouped by recognition segment");
 assert.match(app, /المقطع \" \+ \(index \+ 1\)/, "ASR corrections must compare alternatives within each spoken segment");
 assert.doesNotMatch(app, /voiceAlternatives\.map\(\(item\) => String\(item\.text/, "Separate ASR segments must never be flattened into competing whole-utterance candidates");
+
+assert.match(app, /بحث\\s\+عن|اعملي\?\\s\+بحث|قارنلي/, "Natural Arabic research and product comparison phrasing must trigger live web search");
+assert.match(edge, /NOVA_SEARCH_PRIMARY_UNAVAILABLE/, "A blocked primary search endpoint must fall through to the independent lightweight search endpoint");
+assert.match(edge, /results\.length < 4/, "The lightweight search fallback must supplement sparse primary search results");
+assert.match(edge, /DuckDuckGo \(HTML \+ Lite fallback\)/, "Search responses must identify the active search source and fallback path");
