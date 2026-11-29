@@ -134,7 +134,7 @@ assert.match(app, /SOLINA archived audio playback failed; fallback to text TTS/,
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
-assert.match(html, /app\.js\?v=solina-android-tts-bridge-v39/, "The app bundle cache key must refresh after conversation archive changes");
+assert.match(html, /app\.js\?v=solina-android-voice-shortcut-v40/, "The app bundle cache key must refresh after Android voice shortcut changes");
 
 const css = read("../style.css") + read("../solina-voice.css");
 const workflow = read("../.github/workflows/pages.yml");
@@ -160,9 +160,15 @@ const alarmActivity = activity;
 assert.ok(taskReceiver.includes("ACTION_COMPLETE.equals(intent.getAction())") && taskReceiver.includes("AlarmScheduler.cancel(context, id)") && taskReceiver.includes("TaskStore.remove(context, id)"), "Completing a reminder from its Android notification must cancel all scheduled stages before deleting its local task");
 assert.ok(scheduler.includes('"followup"') && scheduler.includes('AlarmManager.getSystemService') === false && scheduler.includes("manager.cancel(pending)"), "Native cancellation must clear due alarms and pending follow-up stages");
 assert.ok(receiver.includes("ACTION_SNOOZE.equals(intent.getAction())") && receiver.includes("scheduleFollowUp(context, id, next)"), "Snoozing a native reminder must schedule a new device-side follow-up");
-assert.ok(receiver.includes("A reminder is a normal Android notification") && !receiver.includes("startReminderAlarm(context, task, id)"), "Due reminders must not start the alarm playback service or force an alarm screen");
-assert.ok(receiver.includes("Notification.CATEGORY_REMINDER") && !receiver.includes("setFullScreenIntent(due"), "Native reminders must use ordinary reminder notifications rather than full-screen alarm notifications");
-assert.ok(scheduler.includes("Reminder triggers wake the device only to post a notification") && scheduler.includes("setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)"), "Reminder scheduling must wake only to post notifications; explicit alarms retain their separate setAlarmClock path");
+assert.ok(receiver.includes("due ? AlarmActivity.class : MainActivity.class") && receiver.includes("setFullScreenIntent(openPending, true)"), "Due reminders must open the interactive full-screen SOLINA voice experience");
+assert.ok(receiver.includes("Notification.CATEGORY_ALARM") && receiver.includes("solina_reminders_voice_v2"), "Due reminders must use the high-priority audible reminder channel");
+assert.ok(receiver.includes("Notification.CATEGORY_REMINDER") && receiver.includes("setFullScreenIntent(openPending, true)"), "Early reminder notices stay normal reminders while due notices can open the voice activity");
+assert.ok(scheduler.includes("setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)"), "Reminder triggers must remain exact while idle");
+assert.ok(alarmActivity.includes("handleReminderVoiceCommand") && alarmActivity.includes("isSnoozePhrase") && alarmActivity.includes("snoozeReminderAndClose"), "Voice reminders must accept spoken completion and snooze commands");
+assert.ok(alarmActivity.includes("solina_alarm_snooze") && alarmActivity.includes("بعد عشر دقايق"), "A spoken snooze must be acknowledged by SOLINA and schedule a follow-up");
+assert.ok(androidMain.includes("pinVoiceShortcut") && androidMain.includes("requestPinShortcut") && androidMain.includes("solina-start-listening"), "Android must expose a pinned home-screen shortcut that starts listening");
+assert.ok(app.includes("solina-start-listening") && app.includes("startListening()"), "The web conversation must start listening when launched from the Android shortcut");
+assert.ok(html.includes("pinVoiceShortcutButton"), "The settings UI must let the owner request the external voice shortcut");
 
 assert.ok(scheduler.includes("setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pending)"), "Reminder stages must use exact wake-up scheduling while idle");
 assert.ok(androidMain.includes("canScheduleExactAlarms()"), "The Android bridge must fail closed when exact-alarm access is not granted");
@@ -174,10 +180,10 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-android-tts-bridge-v39/, "The web bundle must use the natural-chat cache key");
+assert.match(html, /app\.js\?v=solina-android-voice-shortcut-v40/, "The web bundle must use the Android voice shortcut cache key");
 assert.doesNotMatch(html, /solina-fast-social-v1/, "HTML must not keep the old social-fast-path bundle key");
-assert.match(app, /task-manager\.js\?v=conditional-reminder-v7/, "The reminder parser bundle must receive a fresh cache key after weekday parsing changes");
-assert.match(androidMain, /solina-android-tts-bridge-v39/, "Android WebView must request the natural-chat web bundle and avoid stale cached assets");
+assert.match(app, /task-manager\.js\?v=conditional-reminder-v8/, "The reminder parser bundle must receive a fresh cache key after voice shortcut changes");
+assert.match(androidMain, /solina-android-voice-shortcut-v40/, "Android WebView must request the latest voice shortcut bundle");
 assert.doesNotMatch(androidMain, /solina-fast-social-v1/, "Android WebView must not keep the old cached app bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
