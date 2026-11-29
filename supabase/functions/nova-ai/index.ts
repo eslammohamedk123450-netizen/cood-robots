@@ -5,6 +5,7 @@ import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, 
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
 import { requiresMultiAgentWork } from "./routing-policy.js";
+import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "./semantic-tool-planner.js";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -654,6 +655,7 @@ Deno.serve(async (req: Request) => {
       toggle_provider: 20,
       delete_provider: 5,
       chat: 20,
+      plan: 30,
       tts: 12,
       tts_gemini: 12,
       speech_get: 30,
@@ -684,6 +686,32 @@ Deno.serve(async (req: Request) => {
         status: 429,
         headers: { ...cors(origin), "Content-Type": "application/json", "Cache-Control": "no-store", "Retry-After": "60" },
       });
+    }
+
+    if (action === "plan") {
+      const planningMessages = normalizeMessages(body?.messages);
+      if (!planningMessages) return json({ error: "سجل المحادثة غير صالح أو تجاوز الحدود المسموحة" }, 400, origin);
+      const latestUserText = [...planningMessages].reverse().find((item) => item.role === "user")?.content ?? "";
+      if (!latestUserText.trim()) return json({ tools: [], planning_available: true, confidence: 1 }, 200, origin);
+      const recentDialogue = planningMessages.filter((item) => item.role === "user" || item.role === "assistant").slice(-8)
+        .map((item) => ({ role: item.role, content: String(item.content || "").slice(-1600) }));
+      const startedAt = performance.now();
+      try {
+        const proposal = await runMemoryInterpreter(admin, userId, SEMANTIC_TOOL_PLANNING_INSTRUCTION, {
+          recent_dialogue: recentDialogue, latest_user_turn: latestUserText,
+          available_tools: ["web_search", "prayer_times"],
+        }, req.signal, 1, interpreterContextCache);
+        const plan = validateSemanticToolPlan(proposal);
+        console.info("NOVA_SEMANTIC_TOOL_PLAN", JSON.stringify({
+          available: Boolean(plan), confidence: plan?.confidence ?? 0,
+          tools: (plan?.tools || []).map((tool: any) => tool.name),
+          duration_ms: Math.round(performance.now() - startedAt),
+        }));
+        return json({ ...(plan || { tools: [], confidence: 0, needs_clarification: false }), planning_available: Boolean(plan) }, 200, origin);
+      } catch (error) {
+        console.warn("NOVA_SEMANTIC_TOOL_PLANNING_FAILED", String(error).slice(0, 180));
+        return json({ tools: [], planning_available: false, confidence: 0, needs_clarification: false }, 200, origin);
+      }
     }
 
     if (action === "history_list") {
