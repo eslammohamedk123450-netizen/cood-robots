@@ -138,7 +138,7 @@ Priority: highest.
 Acceptance: Solina answers casual conversation naturally, continues an indicated topic, and does not bring up work unless relevant. Shared response guidance and deterministic discussion guards are implemented; owner-device dialogue verification remains pending.
 
 ### Phase 2 — Exact personal memory
-Status: implementation is present in the current Edge Function; latest verified deployment is active version 147. Owner-account end-to-end voice verification remains pending.
+Status: implementation is present in the current Edge Function; live version 148 was confirmed on 2026-11-30. Owner-account end-to-end voice verification remains pending.
 - [x] Shared Arabic memory utilities normalize Arabic-Indic digits, common Arabic letter variants, diacritics, and colloquial command forms.
 - [x] Explicit save phrases ("خليكي فاكرة", "احفظي", "سجلي") save the exact supplied text without asking an AI model to interpret it.
 - [x] Spoken number sequences are categorized as reference memories while preserving their original wording exactly.
@@ -147,6 +147,7 @@ Status: implementation is present in the current Edge Function; latest verified 
 - [x] Missing or unmatched memories return an explicit no-match response; the model is not allowed to invent a saved value.
 - [x] Vague recall presents a short candidate list; targeted recall filters by keywords and Cairo-local date/hour/minute when supplied.
 - [x] Explicit correction commands update a single matching saved reference and preserve up to three previous values in correction history; ambiguous multiple matches ask for clarification and make no change.
+- [x] Partial-fact deletion validates finite semantic confidence (at least 0.55), bounds/deduplicates indexes, and fails closed to clarification when confidence or indexes are invalid. Regression checks passed in run 1816; this repository guard is not yet deployed to the live Edge Function.
 - [x] Ordinary greetings and short turns skip the saved-notes query; keyword-matched notes are fetched only when at least two meaningful terms exist and in parallel with other context reads.
 - [x] Notebook refreshes immediately after save/correction results.
 - [x] Regression tests cover Arabic save phrases, spoken numbers, numeric normalization, recall, false-positive avoidance, duplicate protection, no-match behavior, exact time filtering, and safe corrections.
@@ -250,11 +251,11 @@ Not yet complete or not yet verified:
 
 
 ## Confirmed conversation bugfix — 2026-11-29
-A pure greeting is returned by `getInstantSocialReply` asynchronously. The client must await that promise before truthiness checks, transcript rendering, history persistence, and speech. The previous unawaited call could render `[object Promise]`, then pass the promise into history persistence and trigger `content?.trim is not a function`. A regression assertion now protects this call-site pattern. CI/device verification remains pending.
+A pure greeting is returned by `getInstantSocialReply` asynchronously. The client must await that promise before truthiness checks, transcript rendering, history persistence, and speech. The previous unawaited call could render `[object Promise]`, then pass the promise into history persistence and trigger `content?.trim is not a function`. A regression assertion now protects this call-site pattern. CI was verified in Pages run 1816 and Android run 858; owner-device verification remains pending.
 
 
 ## Natural conversational response behavior — 2026-11-29
 - Removed the client and server canned greeting fast-path so greetings and casual phrases follow the normal semantic conversation pipeline and can respond dynamically, with conversational context and model-generated wording.
 - Updated the web app script cache key so deployed browsers do not reuse the old client bundle.
 - Added regression checks asserting that neither client nor server bypasses the conversation route and that the new cache key is present.
-- The source edits are committed on main; actual workflow results and server-function deployment remain unverified.
+- The source edits are committed on main; Pages run 1816 and Android run 858 passed. Live `nova-ai` version 148 was checked, but the latest repository changes were not deployed to Supabase.

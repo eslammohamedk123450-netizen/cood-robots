@@ -111,7 +111,7 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Remove canned greeting shortcuts on client and server; greetings and casual conversation now use the normal AI chat route.
 - [x] Bump web app script cache key to force refresh of previously cached app.js.
 - [x] Add regressions for natural routing and cache-key refresh.
-- [ ] Verify CI, Pages deployment, and Supabase Edge Function deployment; then test spoken greetings/casual turns on-device.
+- [x] GitHub Actions run 1816 verified repository syntax/regression checks and Pages build/deploy/published bundle. Live Edge Function version 148 was checked; deployment of newer repository changes and spoken device tests remain pending.
 
 
 ## Conversation-quality and conditional-reminder batch
@@ -121,7 +121,7 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add phrase-triggered reminder parsing and persistence in existing owner-scoped personal-item metadata, without a new table or paid service.
 - [x] Trigger a saved phrase reminder in a later conversation turn and ask for explicit completion confirmation.
 - [x] Add regression fixtures for the original reminder-discussion misclassification and the conditional-reminder phrase.
-- [ ] Run the full repository test workflow and confirm the Pages deployment; the visible combined status currently reports a failed Railway integration check, not a confirmed GitHub Pages test result.
+- [x] GitHub Actions run 1816 passed repository checks and Pages build/deploy/verify. The separate Railway status context still reports failure and is not part of the Pages workflow.
 - [ ] Build the Android APK and verify the spoken alarm lifecycle on a real device, including Arabic TTS availability, speech recognition handoff, repeated prompts, stop/acknowledgement, and ringtone fallback. This uses the Android system voice, not the selected cloud TTS provider.
 - [ ] Verify the phrase-triggered reminder on the owner's Android device, including trigger matching, completion after saying "لسه", unrelated conversation between trigger and completion, and cancellation. It requires SOLINA to be open and receiving speech/text; it is not an always-on background listener.
 
@@ -134,7 +134,7 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add a deterministic, exact-word/number memory recall fallback when semantic ranking fails or returns no valid candidate IDs; it returns no result rather than guessing when nothing matches.
 - [x] Add regression fixtures for distinctive-word recall, Arabic spoken-digit recall, no-match behavior, and vague recall without identifying terms.
 - [x] Deploy the updated `nova-ai` Edge Function; verified active version 148 includes the memory fallback.
-- [ ] Run the full repository `npm test` and confirm the GitHub Pages workflow result; no successful test result has been verified yet.
+- [x] GitHub Actions Pages run 1816 and Android run 858 both execute the repository regression/syntax checks successfully; Pages run 1816 also verified deployment. This is workflow verification, not a separate local `npm test` run.
 - [ ] Build and install the updated Android APK; verify reminder notification behavior with the app closed, notification permission denied/granted, exact-alarm permission, snooze, completion, cancellation, reboot, and time-zone changes.
 - [ ] Verify memory save/recall/correction/deletion with the owner's real session and existing saved data; automated regression assertions have been added but not yet executed in this environment.
 
@@ -144,3 +144,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add Arabic spoken completion and snooze commands; snoozing preserves the reminder and schedules a 10-minute follow-up.
 - [x] Keep early reminder notices as ordinary notifications; only due/follow-up reminders use the voice alarm experience.
 - [ ] Build and install the new APK, approve the pinned shortcut, and verify speech recognition/TTS/full-screen behavior on a real Android device.
+
+
+## Partial memory deletion fail-closed confidence — 2026-11-30
+- [x] Added a shared validator for partial fact deletion: semantic confidence must be finite and at least 0.55; selected indexes are integer-checked, deduplicated, and bounded by graph size. Invalid or missing confidence returns no selection and requires clarification.
+- [x] Added regression cases for valid/deduplicated indexes, threshold behavior, low/missing/malformed confidence, and empty graphs.
+- [x] GitHub Actions Pages run 1816 and Android run 858 verified the repository checks; Pages build/deploy/published-bundle verification also passed.
+- [ ] The new confidence guard is not deployed to the live Edge Function. Real owner-account partial-deletion verification remains pending.
