@@ -2,7 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { validateConversationIntent } from "./conversation-intent.js";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, normalizeMemoryText, parseLabeledMemoryFacts, rankMemoryRecallCandidates } from "./memory-utils.js";
 
-import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "./memory-graph.js";
+import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds, validateMemoryFactDeleteIndexes } from "./memory-graph.js";
 import { classifyMemoryPeriodRequest, getCairoWeekDateKeys } from "./memory-utils.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "./semantic-tool-planner.js";
 
@@ -1756,9 +1756,8 @@ Deno.serve(async (req: Request) => {
                   facts: graphFacts.map((fact: any, index: number) => ({ index, subject: fact.subject, predicate: fact.predicate, value: fact.value, evidence: fact.evidence, context: fact.context })),
                 }, req.signal, 2, interpreterContextCache);
               } catch (error) { console.warn("NOVA_MEMORY_FACT_DELETE_RESOLUTION_FAILED", String(error).slice(0, 180)); }
-              const indexes = [...new Set((Array.isArray(factResolution?.selected_fact_indexes) ? factResolution.selected_fact_indexes : [])
-                .filter((index: any) => Number.isInteger(index) && index >= 0 && index < graphFacts.length))];
-              if (!indexes.length || Number(factResolution?.confidence) < 0.55) {
+              const indexes = validateMemoryFactDeleteIndexes(factResolution, graphFacts.length);
+              if (!indexes.length) {
                 return json({ reply: "عايزة أتأكد من الجزء المقصود بالضبط. تقصدي كل معلومات مشروع الأمل، ولا موعد التسليم فقط؟", deletion_needs_clarification: true }, 200, origin);
               }
               const selectedFacts = indexes.map((index: number) => graphFacts[index]);

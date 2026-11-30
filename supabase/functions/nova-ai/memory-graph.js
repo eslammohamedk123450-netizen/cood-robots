@@ -57,6 +57,21 @@ function uniqueRows(rows, keyOf, limit) {
 }
 
 /**
+ * Validate model-selected facts before staging a partial-memory deletion.
+ * Missing, malformed, or low confidence must fail closed to clarification.
+ */
+export function validateMemoryFactDeleteIndexes(proposed, factCount) {
+  const confidence = Number(proposed?.confidence);
+  if (!Array.isArray(proposed?.selected_fact_indexes) ||
+      !Number.isInteger(factCount) || factCount < 1 ||
+      !Number.isFinite(confidence) || confidence < 0.55) return [];
+  const indexes = proposed.selected_fact_indexes.filter((index) =>
+    Number.isInteger(index) && index >= 0 && index < factCount
+  );
+  return uniqueRows(indexes, (index) => String(index), Math.min(factCount, MAX_FACTS));
+}
+
+/**
  * A memory graph is a semantic index over the original note, not a replacement
  * for it. The model proposes facts; this boundary validates and bounds them.
  */

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, parseLabeledMemoryFacts, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys, rankMemoryRecallCandidates } from "../supabase/functions/nova-ai/memory-utils.js";
-import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds } from "../supabase/functions/nova-ai/memory-graph.js";
+import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds, validateMemoryFactDeleteIndexes } from "../supabase/functions/nova-ai/memory-graph.js";
 import { prepareConversationRequestMessages } from "../conversation-request.js";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "../conversation-quality.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
@@ -51,6 +51,7 @@ assert.match(serverSource, /pending_action: "delete_confirmation"/, "A selected 
 assert.match(serverSource, /if \(affirmative && pendingRows\?\.length === 1\)/, "Deletion executes only after explicit confirmation of one pending item");
 assert.match(serverSource, /if \(negative && pendingRows\?\.length\)/, "The user must be able to reject a pending deletion without changing the item");
 assert.match(serverSource, /delete_fact_confirmation/, "Partial fact deletion must preserve the other facts in the same saved note");
+assert.match(serverSource, /validateMemoryFactDeleteIndexes\(factResolution, graphFacts\.length\)/, "Partial deletion must fail closed on missing, malformed, or low semantic confidence");
 assert.match(serverSource, /Choose archive_item for deleting\/forgetting a saved note or task/, "The intent planner must understand natural deletion requests");
 assert.match(serverSource, /امسحي المعلومة دي[\s\S]*شيلي كلمة مانجو/, "The intent planner must understand natural Egyptian deletion phrasing");
 assert.match(serverSource, /امسحي\|احذف\|احذفي/, "The action interpreter must run for common spoken deletion variants");
@@ -80,6 +81,12 @@ const arabicDigitGraph = buildMemoryGraph("ميزانية المشروع ٥٠٠�
   facts: [{ subject: "المشروع", predicate: "الميزانية", value: "5000", evidence: "ميزانية المشروع ٥٠٠٠ جنيه" }],
 });
 assert.equal(arabicDigitGraph.facts.length, 1, "Memory graph evidence must normalize Arabic and Western digits consistently");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [1, 1, 0, 4, -1, "2"], confidence: 0.9 }, 3), [1, 0], "Partial deletion must deduplicate and validate indexes while preserving model selection order");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: 0.55 }, 3), [0], "Partial deletion accepts confidence at the explicit threshold");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: 0.54 }, 3), [], "Low-confidence partial deletion must ask for clarification");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0] }, 3), [], "Missing confidence must never stage a partial deletion");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: "not-a-number" }, 3), [], "Malformed confidence must never stage a partial deletion");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: 0.9 }, 0), [], "Partial deletion cannot select facts from an empty graph");
 
 assert.equal(resolveMemoryFactIndex(graphFixture.facts, { fact_index: 0, fact_subject: "المشروع ألف", fact_predicate: "الميزانية", old_value: "5000" }), 0, "A fact correction must match its subject, property and previous value");
 assert.equal(resolveMemoryFactIndex(graphFixture.facts, { fact_index: 0, fact_subject: "المشروع ألف", fact_predicate: "موعد التسليم", old_value: "5000" }), -1, "A mismatched previous value must block a correction");
