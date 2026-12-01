@@ -26,8 +26,17 @@ export function prepareConversationRequestMessages(input) {
   if (recentDialogue[recentDialogue.length - 1]?.role !== "user") return null;
 
   let total = systemContent.length + recentDialogue.reduce((sum, item) => sum + item.content.length, 0);
+  let trimmedForBudget = false;
   while (total > 220000 && recentDialogue.length > 1) {
     total -= recentDialogue.shift().content.length;
+    trimmedForBudget = true;
+  }
+  // A size trim may drop a user's turn but leave its assistant reply at the front.
+  // Remove that orphaned reply so the retained context starts with a user turn.
+  if (trimmedForBudget) {
+    while (recentDialogue.length > 1 && recentDialogue[0].role === "assistant") {
+      total -= recentDialogue.shift().content.length;
+    }
   }
   if (total > 220000) return null;
 
