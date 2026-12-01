@@ -92,7 +92,7 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Record the current product boundary: lightweight Alexa-like personal assistant; coding-agent behavior is deferred.
 - [x] Audit existing conversation archive, owner memory, personal items, reminder/alarm parser, Android scheduling bridge, live search, model routing, and CI.
 - [x] Phase 1 initial pass: compact the client prompt and avoid unnecessary archive-search round trips for ordinary date mentions and saved-note recall.
-- [x] Phase 1 automated coverage: topic changes, follow-ups, past-conversation recall vs saved-memory recall, and current-topic priority are covered by regression checks.\n- [ ] Phase 1 remaining: live conversation and speech-transcript tests on the owner's device.
+- [x] Phase 1 automated coverage: topic changes, follow-ups, past-conversation recall vs saved-memory recall, current-topic priority, and oversized-context trim integrity are covered by regression checks.\n- [ ] Phase 1 remaining: live conversation and speech-transcript tests on the owner's device.
 - [x] Phase 2 implementation: exact Arabic memory capture/recall, spoken-number references, deduplication, no-guess fallback, date/time filtering, safe correction history, and selective retrieval. [Owner-device end-to-end confirmation remains pending.]
 - [x] Phase 3 code pass: named weekdays and next-week dates, Arabic title cleanup, AM/PM clarification, safe cancellation confirmation, account persistence checks, and native scheduling guards.\n- [ ] Phase 3 remaining: owner-device tests for notifications, exact alarms, permission recovery, reboot/time-zone restore, snooze, completion and cancellation.
 - [x] Phase 4 baseline: server-side live search, source URLs/snippets, prayer-time lookup, and request routing are present and regression-checked.\n- [ ] Phase 4 remaining: live source-quality checks and research-summary verification across current topics.
@@ -151,3 +151,9 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Added regression cases for valid/deduplicated indexes, threshold behavior, low/missing/malformed confidence, and empty graphs.
 - [x] GitHub Actions Pages run 1816 and Android run 858 verified the repository checks; Pages build/deploy/published-bundle verification also passed.
 - [ ] The new confidence guard is not deployed to the live Edge Function. Real owner-account partial-deletion verification remains pending.
+
+
+## Context-window trim integrity — 2026-12-01
+- [x] Budget-based conversation trimming now removes a leading assistant reply if its user turn was trimmed, preserving a user-first retained window.
+- [x] Added regression fixture with an oversized dialogue and assertions that the leading role is `user` and the latest user turn survives.
+- [ ] Verify GitHub Actions after the main-branch push; this connector can read commit/status contexts but does not expose push workflow-run listing, and local repository `npm test` was not run.
