@@ -30,6 +30,19 @@ assert.equal(normalizedChatFixture.at(-1).role, "user", "The current user turn m
 assert.equal(prepareConversationRequestMessages([{ role: "system", content: "base" }, { role: "user", content: "question" }, { role: "assistant", content: "not final user" }]), null, "Invalid message ordering must be rejected before sending");
 assert.equal(prepareConversationRequestMessages([{ role: "user", content: "missing system" }]), null, "A request without a system prompt must be rejected");
 
+const oversizedDialogue = [
+  { role: "system", content: "s".repeat(5000) },
+  ...Array.from({ length: 12 }, (_, index) => [
+    { role: "user", content: `turn-${index} ${"u".repeat(12000)}` },
+    { role: "assistant", content: `reply-${index} ${"a".repeat(12000)}` },
+  ]).flat(),
+  { role: "user", content: "latest user turn" },
+];
+const boundedContextFixture = prepareConversationRequestMessages(oversizedDialogue);
+assert.ok(boundedContextFixture, "An oversized transcript must still produce a bounded valid request when the latest turn fits");
+assert.equal(boundedContextFixture[1].role, "user", "Budget trimming must not leave an orphaned assistant reply at the start of context");
+assert.equal(boundedContextFixture.at(-1).content, "latest user turn", "Context trimming must preserve the current user request");
+
 assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.98, memory_content: "15/5 15 6 15 1", conversation_relation: "new_topic" }, "طيب احفظي الرقم ده عندك 15/5 15 6 15 1")?.memory_content, "15/5 15 6 15 1", "AI memory saves must preserve an exact source-grounded value");
 assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.99, memory_content: "98765", conversation_relation: "new_topic" }, "احفظي الرقم 12345"), null, "The AI must not save values that are not present in the user's words");
 assert.equal(parseExplicitMemorySave("احفظي عندك احمد مرتبط بالرقم 1 2 8 4 3 محمد مرتبط بالرقم 51 9 2 7"), "احمد مرتبط بالرقم 1 2 8 4 3 محمد مرتبط بالرقم 51 9 2 7", "Explicit multi-fact saves must be extracted deterministically when the intent model fails or misclassifies");
