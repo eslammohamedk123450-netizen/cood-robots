@@ -1,6 +1,6 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
 import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v8";
-import { prepareConversationRequestMessages } from "./conversation-request.js?v=system-merge-v1";
+import { prepareConversationRequestMessages, shouldSearchConversationArchive, shouldPlanToolRequest } from "./conversation-request.js?v=conversation-context-v2";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "./conversation-quality.js?v=conversation-quality-v1";
 
 import { isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown } from "./speech-quota.js?v=quota-fallback-v1";
@@ -1336,7 +1336,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
 
   // Search the durable transcript only when the user refers to earlier conversations,
   // dates, or a topic they want to resume. Keep ordinary turns fast and cheap.
-  const asksPastConversation = /(?:كنا\s+بنتكلم|المرة\s+اللي\s+فاتت|الموضوع\s+اللي\s+فات|آخر\s+(?:محادثة|حاجة|رد)|اخر\s+(?:محادثة|حاجة|رد)|وقفنا\s+(?:فين|عند)|نكمل|كملي|كمل\s+من|نرجع\s+لموضوع|فاكر(?:ة)?\s+(?:كنا|احنا|الموضوع|المرة|وقفنا)|تفتكر(?:ي)?\s+(?:كنا|احنا|الموضوع|المرة|وقفنا)|سألتك\s+(?:قبل|المرة)|قلتلك\s+(?:قبل|المرة)|كنت\s+(?:بسألك|سألتك|بتكلم|بقولك).{0,120}(?:قبل|الاسم|الحاجة)|(?:سألتك|سألتيني|قلتلك|قولتلك).{0,100}(?:قبل|الاسم|الحاجة)|قبل\s+ما\s+(?:أقولك|اقولك|أقول\s+لك|اقول\s+لك).{0,100}(?:الاسم|الحاجة|الكلمة)|(?:قولي|قولى|عيدي|اعيدي|كرري|كرر).{0,70}(?:الرد|الكلام).{0,50}(?:تاني|ثاني|مرة\s+تانية|مرة\s+ثانية)|(?:الرد|الكلام).{0,60}(?:اللي\s+فات|السابق|اللي\s+قلتيه|اللي\s+رديتيه))/iu.test(text);
+  const asksPastConversation = shouldSearchConversationArchive(text);
   if (asksPastConversation) {
     const archiveMatches = await searchConversationMemory(text, signal);
     if (archiveMatches.length) {
@@ -1365,7 +1365,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   }
   // Routine dialogue skips the separate tool-planning model round trip.
   // Conservative: explicit live-info, device, memory, reminder, and action phrases still use semantic planning.
-  const needsToolPlanning = /(?:ابحث|بحث|على النت|على الإنترنت|آخر الأخبار|اخر الاخبار|أخبار|اخبار|خبر|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|النهارده|النهاردة|الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|فاكر[ىي]|افتكر|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير|كملي|كمل من|المرة اللي فاتت|قبل كده|كنا بنتكلم)/iu.test(text) || asksCurrentBusinessMetrics;
+  const needsToolPlanning = shouldPlanToolRequest(text, asksCurrentBusinessMetrics);
   const planningMessages = prepareConversationRequestMessages(requestMessages);
   if (!planningMessages) throw new Error("تعذر تجهيز سياق التخطيط. راجع آخر رسالة وحاول مرة تانية.");
   let semanticPlan = { tools: [], planning_available: true };

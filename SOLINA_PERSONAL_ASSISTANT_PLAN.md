@@ -127,16 +127,16 @@ Acceptance: the roadmap and actual current capabilities are documented; no dupli
 ### Phase 1 — Conversation quality and context discipline
 Priority: highest.
 - [x] Shorten the client system prompt and remove duplicated owner-profile injection; backend remains the source for saved profile memory.
-- [x] Restrict archive search to clear historical-continuity phrases; ordinary date mentions and vague saved-note recall no longer trigger a separate archive request.
+- [x] Restrict archive search to explicit historical-continuity phrases; ordinary date mentions, vague saved-note recall, short follow-ups, and requests to repeat the current reply stay on recent context.
 - [x] Add shared conversation-quality guidance for factual grounding, source honesty, personal-memory truthfulness, and discussion-versus-action intent.
 - [x] Keep conceptual feature discussions from being interpreted as immediate reminder scheduling commands.
-- [x] When character-budget trimming drops an unmatched leading assistant reply, discard that orphaned reply so retained context starts at a user turn; regression fixture covers the oversized case.
+- [x] When the 23-message cap or character-budget trim drops the matching user turn, discard the orphaned leading assistant reply so retained context starts at a user turn; regression fixtures cover both boundaries.
 - [ ] Improve intent classification for ordinary conversation vs follow-up vs historical recall using real owner-account dialogue tests.
 - Keep short-term turn context coherent across text and voice.
 - Ensure a topic change does not pull in unrelated projects or personal memories.
 - Improve speech transcript correction using available alternatives without changing valid words or names.
 - Add regression tests for greetings, topic switches, pronouns, "فاكرة الرقم؟", and "كملي من آخر مرة".
-Acceptance: Solina answers casual conversation naturally, continues an indicated topic, and does not bring up work unless relevant. Shared response guidance, deterministic discussion guards, and user-first budget trimming are implemented; owner-device dialogue verification remains pending.
+Acceptance: Solina answers casual conversation naturally, continues an indicated topic, and does not bring up work unless relevant. Shared response guidance, deterministic discussion guards, explicit-history archive gating, and user-first message-count/budget trimming are implemented; owner-device dialogue verification remains pending.
 
 ### Phase 2 — Exact personal memory
 Status: implementation is present in the current Edge Function; live version 148 was confirmed on 2026-11-30. Owner-account end-to-end voice verification remains pending.

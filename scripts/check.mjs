@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, parseLabeledMemoryFacts, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys, rankMemoryRecallCandidates } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds, validateMemoryFactDeleteIndexes } from "../supabase/functions/nova-ai/memory-graph.js";
-import { prepareConversationRequestMessages } from "../conversation-request.js";
+import { prepareConversationRequestMessages, shouldSearchConversationArchive, shouldPlanToolRequest } from "../conversation-request.js";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "../conversation-quality.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
@@ -42,6 +42,46 @@ const boundedContextFixture = prepareConversationRequestMessages(oversizedDialog
 assert.ok(boundedContextFixture, "An oversized transcript must still produce a bounded valid request when the latest turn fits");
 assert.equal(boundedContextFixture[1].role, "user", "Budget trimming must not leave an orphaned assistant reply at the start of context");
 assert.equal(boundedContextFixture.at(-1).content, "latest user turn", "Context trimming must preserve the current user request");
+
+const countCappedDialogue = [
+  { role: "system", content: "system" },
+  { role: "user", content: "oldest user turn" },
+  ...Array.from({ length: 11 }, (_, index) => [
+    { role: "assistant", content: "orphan-boundary-" + index },
+    { role: "user", content: "count-turn-" + index },
+  ]).flat(),
+  { role: "user", content: "latest count-capped user turn" },
+];
+const countBoundedContextFixture = prepareConversationRequestMessages(countCappedDialogue);
+assert.ok(countBoundedContextFixture, "A message-count-capped transcript must still produce a valid request");
+assert.equal(countBoundedContextFixture[1].role, "user", "The 23-message cap must not leave an orphaned assistant reply at the start of context");
+assert.equal(countBoundedContextFixture.at(-1).content, "latest count-capped user turn", "Message-count trimming must preserve the current user request");
+
+assert.equal(shouldSearchConversationArchive("كملي"), false, "A short continuation must use recent turns without searching the durable archive");
+assert.equal(shouldSearchConversationArchive("نكمل من هنا"), false, "A continuation within the current topic must not search old conversations");
+assert.equal(shouldSearchConversationArchive("قولي الرد تاني"), false, "Repeating the current answer must use recent context rather than archive search");
+assert.equal(shouldSearchConversationArchive("آخر رد"), false, "A generic last-reply reference must not trigger an archive query");
+assert.equal(shouldSearchConversationArchive("فاكرة الرقم؟"), false, "Saved-number recall must not be routed to conversation-history search");
+assert.equal(shouldSearchConversationArchive("كملي من آخر مرة"), true, "An explicit previous-session continuation must search the durable transcript");
+assert.equal(shouldSearchConversationArchive("فاكرة كنا بنتكلم عن اللاب توب؟"), true, "Explicit references to an earlier topic must search the durable transcript");
+assert.equal(shouldSearchConversationArchive("وقفنا فين؟"), true, "A request to locate the previous stopping point must search conversation history");
+assert.equal(shouldSearchConversationArchive("نرجع لموضوع اللاب توب"), true, "An explicit request to return to an older topic must search conversation history");
+assert.equal(shouldSearchConversationArchive("سألتك قبل كده عن الاسم"), true, "Explicit references to an earlier question must search conversation history");
+assert.equal(shouldSearchConversationArchive("كنت بسألك قبل كده عن الاسم"), true, "Earlier-question phrasing must survive Arabic normalization");
+assert.equal(shouldSearchConversationArchive("قبل ما أقولك الاسم"), true, "Earlier-name references must survive Arabic normalization");
+assert.equal(shouldSearchConversationArchive("خلينا نغير الموضوع ونحكي نكتة"), false, "A topic switch must not retrieve unrelated historical context");
+
+assert.equal(shouldPlanToolRequest("كملي"), false, "A short conversational continuation must not pay for semantic tool planning");
+assert.equal(shouldPlanToolRequest("نكمل من آخر مرة"), false, "Historical transcript lookup alone must not trigger a tool-planning model call");
+assert.equal(shouldPlanToolRequest("فاكرة كنا بنتكلم عن اللاب توب؟"), false, "Past-conversation recall must not trigger the saved-memory/tool planner");
+assert.equal(shouldPlanToolRequest("تفتكري إحنا كنا بنتكلم عن اللاب توب؟"), false, "Colloquial historical recall must not trigger semantic tool planning");
+assert.equal(shouldPlanToolRequest("فاكرة الرقم؟"), true, "Saved-memory recall must still trigger semantic planning");
+assert.equal(shouldPlanToolRequest("افتكري الرقم؟"), true, "Saved-memory recall with the remember verb must still trigger semantic planning");
+assert.equal(shouldPlanToolRequest("فكريني بكرة الساعة 8"), true, "Reminder requests must still trigger semantic planning");
+assert.equal(shouldPlanToolRequest("ابحثي عن آخر الأخبار"), true, "Explicit web research must still trigger semantic planning");
+assert.equal(shouldPlanToolRequest("خلينا نغير الموضوع ونحكي نكتة"), false, "A topic switch must not trigger memory-correction planning");
+assert.equal(shouldPlanToolRequest("غيري رقم الحساب وخليه 123"), true, "An explicit saved-value correction must still trigger semantic planning");
+assert.equal(shouldPlanToolRequest("سؤال عادي", true), true, "Current business metrics must retain their source-backed research route");
 
 assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.98, memory_content: "15/5 15 6 15 1", conversation_relation: "new_topic" }, "طيب احفظي الرقم ده عندك 15/5 15 6 15 1")?.memory_content, "15/5 15 6 15 1", "AI memory saves must preserve an exact source-grounded value");
 assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.99, memory_content: "98765", conversation_relation: "new_topic" }, "احفظي الرقم 12345"), null, "The AI must not save values that are not present in the user's words");
@@ -154,7 +194,7 @@ assert.match(app, /SOLINA archived audio playback failed; fallback to text TTS/,
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
-assert.match(html, /app\.js\?v=solina-android-voice-shortcut-v40/, "The app bundle cache key must refresh after Android voice shortcut changes");
+assert.match(html, /app\.js\?v=solina-conversation-context-v41/, "The app bundle cache key must refresh after Android voice shortcut changes");
 
 const css = read("../style.css") + read("../solina-voice.css");
 const workflow = read("../.github/workflows/pages.yml");
@@ -201,10 +241,10 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-android-voice-shortcut-v40/, "The web bundle must use the Android voice shortcut cache key");
+assert.match(html, /app\.js\?v=solina-conversation-context-v41/, "The web bundle must use the Android voice shortcut cache key");
 assert.doesNotMatch(html, /solina-fast-social-v1/, "HTML must not keep the old social-fast-path bundle key");
 assert.match(app, /task-manager\.js\?v=conditional-reminder-v8/, "The reminder parser bundle must receive a fresh cache key after voice shortcut changes");
-assert.match(androidMain, /solina-android-voice-shortcut-v40/, "Android WebView must request the latest voice shortcut bundle");
+assert.match(androidMain, /solina-conversation-context-v41/, "Android WebView must request the latest voice shortcut bundle");
 assert.doesNotMatch(androidMain, /solina-fast-social-v1/, "Android WebView must not keep the old cached app bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
@@ -456,9 +496,8 @@ assert.match(edge, /relativeDay !== null \|\| explicitDate/, "History recall mus
 assert.match(edge, /timeZone: "Africa\/Cairo"/, "History timestamps must be interpreted in Cairo local time");
 assert.match(app, /const asksPastConversation =/, "Chat requests must detect references to previous conversations");
 assert.match(app, /searchConversationMemory\(text, signal\)/, "Relevant prior transcript excerpts must be added to the model context");
-assert.match(app, /وقفنا\\s\+\(\?:فين\|عند\)/, "Archive search must recognize explicit requests to recall where a topic stopped");
-assert.doesNotMatch(app.match(/const asksPastConversation = (.*?);/)?.[1] || "", /النهارده|النهاردة|امبارح|مبارح|أمس/, "Ordinary date mentions must not trigger an unnecessary archive search");
-assert.doesNotMatch(app.match(/const asksPastConversation = (.*?);/)?.[1] || "", /فاكر\(\?:ة\)\?\|/, "Vague saved-note recall must be handled by the memory lookup without an extra archive request");
+assert.ok(app.includes("shouldSearchConversationArchive(text)"), "Chat requests must use the explicit historical-reference gate");
+assert.ok(app.includes("shouldPlanToolRequest(text, asksCurrentBusinessMetrics)"), "Tool planning must be limited to actual capability requests and source-backed business research");
 
 
 console.log("NOVA repository checks passed.");
@@ -1164,7 +1203,7 @@ assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع �
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
-assert.match(html, /app\.js\?v=solina-android-voice-shortcut-v40/, "Web client cache key refreshes for voice-first composer behavior");
+assert.match(html, /app\.js\?v=solina-conversation-context-v41/, "Web client cache key refreshes for voice-first composer behavior");
 assert.match(html, /<form class="text-entry solina-text-entry hidden" id="textForm" aria-hidden="true">/, "Web text composer must start hidden");
 assert.match(html, /id="drawerTextButton" type="button" aria-controls="textForm" aria-expanded="false"/, "The drawer must expose an accessible control for opening the text composer");
 assert.match(css, /\.solina-text-entry\.hidden\s*\{\s*display:none!important/, "The hidden composer must remain hidden despite its visible layout rules");
@@ -1181,12 +1220,12 @@ assert.match(app, /scrollIntoView\(\{ block: "nearest", behavior: "auto" \}\)/, 
 assert.match(androidMain, /SOFT_INPUT_ADJUST_RESIZE/, "Android WebView must resize above the soft keyboard");
 assert.match(html, /viewport-fit=cover, interactive-widget=resizes-content/, "Viewport metadata must support safe areas and keyboard resizing");
 assert.match(css, /\.settings-dialog\[open\]\s*\{\s*display:block/, "Settings dialog remains explicitly visible when opened");
-assert.match(androidMain, /solina-android-voice-shortcut-v40/, "Android cache key refreshes for latency optimization");
+assert.match(androidMain, /solina-conversation-context-v41/, "Android cache key refreshes for latency optimization");
 
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
 assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not shortcut greetings around the natural AI conversation pipeline");
-assert.match(html, /app\.js\?v=solina-android-voice-shortcut-v40/, "The app bundle cache key must change so devices load the fixed conversational flow");
+assert.match(html, /app\.js\?v=solina-conversation-context-v41/, "The app bundle cache key must change so devices load the fixed conversational flow");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must send greetings through the normal conversational AI route instead of canned shortcuts");
@@ -1213,5 +1252,5 @@ assert.ok(app.includes("const speechVendor = useGeminiTts ? null : selectedSpeec
 assert.ok(app.includes("state.speechProviders.includes(speechVendor)") && app.includes("state.speechProvider !== speechVendor"), "TTS must fail closed unless the selected provider is configured and active on the backend");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
-assert.match(html, /solina-android-voice-shortcut-v40/, "Invalidate stale web assets after the fix");
+assert.match(html, /solina-conversation-context-v41/, "Invalidate stale web assets after the fix");
 assert.ok(edge.includes("requestedProvider !== settings.region"), "Reject a mismatched TTS provider instead of silently using the previous provider");

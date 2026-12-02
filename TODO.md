@@ -1,4 +1,4 @@
-# NOVA V1 — Execution Checklist
+# SOLINA — Execution Checklist
 
 Legend: [x] implemented or deployed; [ ] not yet implemented or not yet verified in a live browser/device.
 
@@ -92,12 +92,16 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Record the current product boundary: lightweight Alexa-like personal assistant; coding-agent behavior is deferred.
 - [x] Audit existing conversation archive, owner memory, personal items, reminder/alarm parser, Android scheduling bridge, live search, model routing, and CI.
 - [x] Phase 1 initial pass: compact the client prompt and avoid unnecessary archive-search round trips for ordinary date mentions and saved-note recall.
-- [x] Phase 1 automated coverage: topic changes, follow-ups, past-conversation recall vs saved-memory recall, current-topic priority, and oversized-context trim integrity are covered by regression checks.\n- [ ] Phase 1 remaining: live conversation and speech-transcript tests on the owner's device.
+- [x] Phase 1 automated coverage: topic changes, follow-ups, past-conversation recall vs saved-memory recall, current-topic priority, explicit archive-search gating, and message-count/budget trim integrity are covered by regression checks.
+- [ ] Phase 1 remaining: live conversation and speech-transcript tests on the owner's device.
 - [x] Phase 2 implementation: exact Arabic memory capture/recall, spoken-number references, deduplication, no-guess fallback, date/time filtering, safe correction history, and selective retrieval. [Owner-device end-to-end confirmation remains pending.]
-- [x] Phase 3 code pass: named weekdays and next-week dates, Arabic title cleanup, AM/PM clarification, safe cancellation confirmation, account persistence checks, and native scheduling guards.\n- [ ] Phase 3 remaining: owner-device tests for notifications, exact alarms, permission recovery, reboot/time-zone restore, snooze, completion and cancellation.
-- [x] Phase 4 baseline: server-side live search, source URLs/snippets, prayer-time lookup, and request routing are present and regression-checked.\n- [ ] Phase 4 remaining: live source-quality checks and research-summary verification across current topics.
+- [x] Phase 3 code pass: named weekdays and next-week dates, Arabic title cleanup, AM/PM clarification, safe cancellation confirmation, account persistence checks, and native scheduling guards.
+- [ ] Phase 3 remaining: owner-device tests for notifications, exact alarms, permission recovery, reboot/time-zone restore, snooze, completion and cancellation.
+- [x] Phase 4 baseline: server-side live search, source URLs/snippets, prayer-time lookup, and request routing are present and regression-checked.
+- [ ] Phase 4 remaining: live source-quality checks and research-summary verification across current topics.
 - [ ] Phase 5: implement durable public GitHub workflow monitoring with deduplicated notifications; foreground-only first.
-- [x] Phase 6 baseline: provider-call timing is logged without recording prompts or credentials; single-model vs bounded multi-agent routing is enforced.\n- [ ] Phase 6 remaining: end-to-end first-response latency, token/request counts, bundle-size budget, and reliability dashboard.
+- [x] Phase 6 baseline: provider-call timing is logged without recording prompts or credentials; single-model vs bounded multi-agent routing is enforced.
+- [ ] Phase 6 remaining: end-to-end first-response latency, token/request counts, bundle-size budget, and reliability dashboard.
 - [ ] Future: desktop companion and physical desk device; not part of current release.
 
 
@@ -157,3 +161,11 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Budget-based conversation trimming now removes a leading assistant reply if its user turn was trimmed, preserving a user-first retained window.
 - [x] Added regression fixture with an oversized dialogue and assertions that the leading role is `user` and the latest user turn survives.
 - [ ] Verify GitHub Actions after the main-branch push; this connector can read commit/status contexts but does not expose push workflow-run listing, and local repository `npm test` was not run.
+
+
+## Conversation continuity and archive-cost guard — 2026-12-02
+- [x] Extracted explicit historical-reference detection; short follow-ups and requests to repeat the current reply stay on recent turns and do not query the durable archive.
+- [x] Separated capability-planning triggers from conversation continuation; explicit saved-memory recall and action/search requests still use the planner, while ordinary continuation and archive-only recall do not.
+- [x] Preserve a user-first dialogue window after both the 23-message cap and character-budget trimming; regression fixtures cover both boundaries.
+- [x] Refresh web and Android WebView cache keys for the updated context routing.
+- [ ] Verify Pages and Android workflows for this commit; owner-device dialogue and speech tests remain pending.

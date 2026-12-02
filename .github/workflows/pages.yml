@@ -100,6 +100,8 @@ jobs:
           fetch_and_check "${PAGES_URL%/}/app.js?${VERIFY_QUERY}" 'المتصفح لم يبدأ نطق النص العربي' /tmp/solina-app-tts.js
           fetch_and_check "${PAGES_URL%/}/index.html?${VERIFY_QUERY}" 'اختبار نطق جملة عربية من الجهاز' /tmp/solina-index-tts.html
           fetch_and_check "${PAGES_URL%/}/conversation-request.js?${VERIFY_QUERY}" 'prepareConversationRequestMessages' /tmp/solina-conversation-request.js
+          fetch_and_check "${PAGES_URL%/}/conversation-request.js?${VERIFY_QUERY}" 'shouldSearchConversationArchive' /tmp/solina-conversation-history.js
+          fetch_and_check "${PAGES_URL%/}/conversation-request.js?${VERIFY_QUERY}" 'shouldPlanToolRequest' /tmp/solina-tool-planner.js
           fetch_and_check "${PAGES_URL%/}/speech-quota.js?${VERIFY_QUERY}" 'isSpeechQuotaCoolingDown' /tmp/solina-speech-quota.js
           fetch_and_check "${PAGES_URL%/}/task-manager.js?${VERIFY_QUERY}" 'parseTaskCommand' /tmp/solina-task-manager.js
           fetch_and_check "${PAGES_URL%/}/conversation-quality.js?${VERIFY_QUERY}" 'SOLINA_CONVERSATION_QUALITY_GUIDANCE' /tmp/solina-conversation-quality.js

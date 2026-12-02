@@ -1,3 +1,39 @@
+const PAST_CONVERSATION_REFERENCE_PATTERNS = [
+  /(?:كنا\s+(?:بنتكلم|اتكلمنا|نتكلم)|(?:الموضوع|الحوار)\s+(?:اللي\s+)?كنا\s+بنتكلم)/u,
+  /(?:المرة\s+(?:اللي\s+)?(?:فاتت|السابقة)|(?:آخر|اخر)\s+مرة)/u,
+  /(?:الموضوع|الحوار)\s+(?:اللي\s+)?(?:فات|السابق)/u,
+  /(?:(?:آخر|اخر)\s+محادثة|المحادثة\s+(?:اللي\s+)?(?:فاتت|السابقة))/u,
+  /(?:وقفنا\s+(?:فين|عند)|من\s+حيث\s+وقفنا)/u,
+  /(?:نرجع|ارجع|ارجعي|رجعني|رجعيني)\s+(?:للموضوع|لموضوع|للمحادثة|لمحادثة)/u,
+  /(?:فاكر(?:ة|ه|اه)?|تفتكر(?:ي|ه)?)\s+(?:احنا\s+)?كنا\s+(?:بنتكلم|اتكلمنا|نتكلم)/u,
+  /(?:سالتك|سالتيني|قلتلك|قولتلك)\s+(?:قبل|المرة)/u,
+  /كنت\s+(?:بسالك|سالتك|بتكلم|بقولك).{0,120}(?:قبل|الاسم|الحاجة)/u,
+  /(?:سالتك|سالتيني|قلتلك|قولتلك).{0,100}(?:قبل|الاسم|الحاجة)/u,
+  /قبل\s+ما\s+(?:اقولك|اقول\s+لك).{0,100}(?:الاسم|الحاجة|الكلمة)/u,
+];
+
+export function shouldSearchConversationArchive(value) {
+  const text = String(value ?? "")
+    .normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[ـ]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/\s+/g, " ")
+    .trim();
+  return Boolean(text) && PAST_CONVERSATION_REFERENCE_PATTERNS.some((pattern) => pattern.test(text));
+}
+
+export function shouldPlanToolRequest(value, hasCurrentBusinessMetrics = false) {
+  if (hasCurrentBusinessMetrics) return true;
+  const text = String(value ?? "");
+  if (!text.trim()) return false;
+
+  const asksSavedMemory = /(?:فاكر(?:ة|ه|اه)?|تفتكر(?:ي|ه)?|افتكر(?:ي)?)(?![\p{L}\p{N}_])(?!\s+(?:كنا|احنا|إحنا|الموضوع|المرة|آخر|اخر|وقفنا|اللي\s+كنا|(?:ايه|إيه)\s+كنا))/iu.test(text);
+  const asksExplicitTool = /(?:ابحث|بحث|على النت|على الإنترنت|آخر الأخبار|اخر الاخبار|أخبار|اخبار|خبر|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|النهارده|النهاردة|الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير(?:ي)?\s+(?:الرقم|رقم|الميزانية|ميزانية|المعلومة|المعلومات|القيمة|القيمه|اسم|الاسم|العنوان|كلمة|الكلمة|الملاحظة|الملاحظات|المشروع))/iu.test(text);
+  return asksSavedMemory || asksExplicitTool;
+}
+
 /**
  * Convert the UI's rich prompt stack into the strict chat API contract:
  * exactly one leading system message, at most 23 dialogue messages, and a user
@@ -26,17 +62,13 @@ export function prepareConversationRequestMessages(input) {
   if (recentDialogue[recentDialogue.length - 1]?.role !== "user") return null;
 
   let total = systemContent.length + recentDialogue.reduce((sum, item) => sum + item.content.length, 0);
-  let trimmedForBudget = false;
   while (total > 220000 && recentDialogue.length > 1) {
     total -= recentDialogue.shift().content.length;
-    trimmedForBudget = true;
   }
-  // A size trim may drop a user's turn but leave its assistant reply at the front.
-  // Remove that orphaned reply so the retained context starts with a user turn.
-  if (trimmedForBudget) {
-    while (recentDialogue.length > 1 && recentDialogue[0].role === "assistant") {
-      total -= recentDialogue.shift().content.length;
-    }
+  // The message-count cap or character-budget trim can drop a user's turn
+  // while leaving its assistant reply at the front. Always keep the window user-first.
+  while (recentDialogue.length > 1 && recentDialogue[0].role === "assistant") {
+    total -= recentDialogue.shift().content.length;
   }
   if (total > 220000) return null;
 
