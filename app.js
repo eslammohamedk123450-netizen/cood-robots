@@ -1,6 +1,6 @@
 // Android APK build refresh: settings pages + staged native reminder bridge.
 import { parseTaskCommand, formatTaskDate, normalizeTaskText } from "./task-manager.js?v=conditional-reminder-v8";
-import { prepareConversationRequestMessages, shouldSearchConversationArchive, shouldPlanToolRequest } from "./conversation-request.js?v=conversation-context-v2";
+import { prepareConversationRequestMessages, shouldSearchConversationArchive, shouldPlanToolRequest, shouldSearchCurrentInformation } from "./conversation-request.js?v=conversation-context-v3";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "./conversation-quality.js?v=conversation-quality-v1";
 
 import { isSpeechQuotaCoolingDown, markSpeechQuotaExceeded, clearSpeechQuotaCooldown } from "./speech-quota.js?v=quota-fallback-v1";
@@ -1365,6 +1365,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   }
   // Routine dialogue skips the separate tool-planning model round trip.
   // Conservative: explicit live-info, device, memory, reminder, and action phrases still use semantic planning.
+  const asksCurrentBusinessMetrics = /(?:كم|كام|قد\s+ايه|سنويا|سنوي).{0,90}(?:شركة|شركات|صناعة|نموذج|ذكاء|استثمار|إنفاق|انفاق|تكلفة|أرباح|ارباح|إيرادات|ايرادات|تمويل|ربح|بتربح|بتكسب|قيمة|تقييم)|(?:شركة|شركات|صناعة|نموذج|أرباح|ارباح|إيرادات|ايرادات|إنفاق|انفاق|تكلفة|تمويل|ربح|بتربح|بتكسب|قيمة|تقييم).{0,90}(?:تصرف|بتصرف|تكسب|تربح|كم|كام|قد\s+ايه|سنويا|سنوي)/iu.test(text);
   const needsToolPlanning = shouldPlanToolRequest(text, asksCurrentBusinessMetrics);
   const planningMessages = prepareConversationRequestMessages(requestMessages);
   if (!planningMessages) throw new Error("تعذر تجهيز سياق التخطيط. راجع آخر رسالة وحاول مرة تانية.");
@@ -1381,8 +1382,7 @@ async function requestAIReply(text, signal, voiceAlternatives = [], onProgress =
   const plannedTools = Array.isArray(semanticPlan?.tools) ? semanticPlan.tools : [];
   const prayerTool = plannedTools.find((tool) => tool?.name === "prayer_times");
   const plannedSearchTool = plannedTools.find((tool) => tool?.name === "web_search");
-  const asksCurrentBusinessMetrics = /(?:كم|كام|قد\s+ايه|سنويا|سنوي).{0,90}(?:شركة|شركات|صناعة|نموذج|ذكاء|استثمار|إنفاق|انفاق|تكلفة|أرباح|ارباح|إيرادات|ايرادات|تمويل|ربح|بتربح|بتكسب|قيمة|تقييم)|(?:شركة|شركات|صناعة|نموذج|أرباح|ارباح|إيرادات|ايرادات|إنفاق|انفاق|تكلفة|تمويل|ربح|بتربح|بتكسب|قيمة|تقييم).{0,90}(?:تصرف|بتصرف|تكسب|تربح|كم|كام|قد\s+ايه|سنويا|سنوي)/iu.test(text);
-  const looksLikeCurrentResearch = /(?:ابحث|على النت|على الإنترنت|الإنترنت|آخر الأخبار|اخر الاخبار|أحدث الأخبار|احدث الاخبار|أخبار|اخبار|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|اليوم|هذا الأسبوع|هذا الشهر)/iu.test(text) || asksCurrentBusinessMetrics;
+  const looksLikeCurrentResearch = shouldSearchCurrentInformation(text) || asksCurrentBusinessMetrics;
   const fallbackFreshness = /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:5|خمسه|خمسة|خمس)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_5_days"
     : /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:7|سبعه|سبعة|سبع)\s+(?:أيام|ايام|يوم)/iu.test(text) ? "last_7_days"
     : /(?:آخر|اخر|خلال)\s+(?:آخر\s+)?(?:30|ثلاثين)\s+(?:يوم|أيام|ايام)/iu.test(text) ? "last_30_days"
