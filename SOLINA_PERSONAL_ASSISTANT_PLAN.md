@@ -127,7 +127,7 @@ Acceptance: the roadmap and actual current capabilities are documented; no dupli
 ### Phase 1 — Conversation quality and context discipline
 Priority: highest.
 - [x] Shorten the client system prompt and remove duplicated owner-profile injection; backend remains the source for saved profile memory.
-- [x] Restrict archive search to explicit historical-continuity phrases; ordinary date mentions, vague saved-note recall, short follow-ups, and requests to repeat the current reply stay on recent context.
+- [x] Restrict archive search to explicit historical-continuity phrases; ordinary date mentions, vague saved-note recall, and short follow-ups stay on recent context; explicit repeat-answer requests still retrieve the durable transcript.
 - [x] Add shared conversation-quality guidance for factual grounding, source honesty, personal-memory truthfulness, and discussion-versus-action intent.
 - [x] Keep conceptual feature discussions from being interpreted as immediate reminder scheduling commands.
 - [x] When the 23-message cap or character-budget trim drops the matching user turn, discard the orphaned leading assistant reply so retained context starts at a user turn; regression fixtures cover both boundaries.

@@ -164,7 +164,7 @@ The approved product direction and complete phased plan are documented in [SOLIN
 
 
 ## Conversation continuity and archive-cost guard — 2026-12-02
-- [x] Extracted explicit historical-reference detection; short follow-ups and requests to repeat the current reply stay on recent turns and do not query the durable archive.
+- [x] Extracted explicit historical-reference detection; short follow-ups stay on recent turns; explicit requests to repeat an earlier answer continue to retrieve the durable transcript.
 - [x] Separated capability-planning triggers from conversation continuation; explicit saved-memory recall and action/search requests still use the planner, while ordinary continuation and archive-only recall do not.
 - [x] Preserve a user-first dialogue window after both the 23-message cap and character-budget trimming; regression fixtures cover both boundaries.
 - [x] Refresh web and Android WebView cache keys for the updated context routing.

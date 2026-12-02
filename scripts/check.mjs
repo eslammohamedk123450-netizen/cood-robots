@@ -59,8 +59,8 @@ assert.equal(countBoundedContextFixture.at(-1).content, "latest count-capped use
 
 assert.equal(shouldSearchConversationArchive("كملي"), false, "A short continuation must use recent turns without searching the durable archive");
 assert.equal(shouldSearchConversationArchive("نكمل من هنا"), false, "A continuation within the current topic must not search old conversations");
-assert.equal(shouldSearchConversationArchive("قولي الرد تاني"), false, "Repeating the current answer must use recent context rather than archive search");
-assert.equal(shouldSearchConversationArchive("آخر رد"), false, "A generic last-reply reference must not trigger an archive query");
+assert.equal(shouldSearchConversationArchive("قولي الرد تاني"), true, "An explicit request to repeat an earlier answer must retrieve the stored transcript");
+assert.equal(shouldSearchConversationArchive("آخر رد"), true, "An explicit last-reply reference must retrieve the stored transcript");
 assert.equal(shouldSearchConversationArchive("فاكرة الرقم؟"), false, "Saved-number recall must not be routed to conversation-history search");
 assert.equal(shouldSearchConversationArchive("كملي من آخر مرة"), true, "An explicit previous-session continuation must search the durable transcript");
 assert.equal(shouldSearchConversationArchive("فاكرة كنا بنتكلم عن اللاب توب؟"), true, "Explicit references to an earlier topic must search the durable transcript");
@@ -72,6 +72,7 @@ assert.equal(shouldSearchConversationArchive("قبل ما أقولك الاسم"
 assert.equal(shouldSearchConversationArchive("خلينا نغير الموضوع ونحكي نكتة"), false, "A topic switch must not retrieve unrelated historical context");
 
 assert.equal(shouldPlanToolRequest("كملي"), false, "A short conversational continuation must not pay for semantic tool planning");
+assert.equal(shouldPlanToolRequest("قولي الرد تاني"), false, "Repeating a stored answer must not invoke the semantic tool planner");
 assert.equal(shouldPlanToolRequest("نكمل من آخر مرة"), false, "Historical transcript lookup alone must not trigger a tool-planning model call");
 assert.equal(shouldPlanToolRequest("فاكرة كنا بنتكلم عن اللاب توب؟"), false, "Past-conversation recall must not trigger the saved-memory/tool planner");
 assert.equal(shouldPlanToolRequest("تفتكري إحنا كنا بنتكلم عن اللاب توب؟"), false, "Colloquial historical recall must not trigger semantic tool planning");
@@ -1124,8 +1125,8 @@ assert.match(edge, /reasoning_mode \(single or multi\)/, "The intent model must 
 
 assert.ok(app.includes("state.historyRestorePromise = loadConversationHistory(false)"), "A validated owner session must restore private context without displaying the transcript");
 assert.match(app, /loadConversationArchive\(\)/, "The permanent transcript must be opened from the memory notebook");
-assert.ok(["قولي","قولى","عيدي","اعيدي","كرري","كرر"].every(value => app.includes(value)), "Requests to repeat a previous answer must retrieve the original conversation context");
-assert.ok(app.includes("أقول\\s+لك") || app.includes("اقول\\s+لك"), "Egyptian Arabic spaced forms of 'before I tell you' must trigger archive recall");
+assert.ok(["قولي","عيدي","اعيدي","كرري","كرر"].every(value => conversationRequest.includes(value)), "Requests to repeat a previous answer must retrieve the original conversation context");
+assert.ok(conversationRequest.includes("اقول\\s+لك"), "Egyptian Arabic spaced forms of 'before I tell you' must trigger archive recall");
 assert.match(app, /أعيدي نص آخر رد فعلي لك من سجل الرسائل كما هو/, "The assistant must repeat its stored prior answer instead of denying it");
 assert.ok(!app.includes('$("speechEngine").value = "server"'), "Saving a provider credential must not reset the independent speech engine selection");
 assert.match(app, /minimumSpeechDuration/, "Implausibly short generated audio must fall back to device speech instead of playing a chirp");
