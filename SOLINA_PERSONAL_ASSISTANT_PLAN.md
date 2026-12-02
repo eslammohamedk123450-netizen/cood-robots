@@ -131,6 +131,7 @@ Priority: highest.
 - [x] Add shared conversation-quality guidance for factual grounding, source honesty, personal-memory truthfulness, and discussion-versus-action intent.
 - [x] Keep conceptual feature discussions from being interpreted as immediate reminder scheduling commands.
 - [x] When the 23-message cap or character-budget trim drops the matching user turn, discard the orphaned leading assistant reply so retained context starts at a user turn; regression fixtures cover both boundaries.
+- [x] Fix the chat-planning runtime order so current business-metric intent is computed before the planner gate reads it; add a regression assertion for declaration order.
 - [ ] Improve intent classification for ordinary conversation vs follow-up vs historical recall using real owner-account dialogue tests.
 - Keep short-term turn context coherent across text and voice.
 - Ensure a topic change does not pull in unrelated projects or personal memories.
@@ -171,6 +172,8 @@ Acceptance: clock-based commands such as "فكريني بكرة الساعة 8 �
 - Reuse and improve the existing live search integration.
 - Support explicit research, source-backed summaries, comparisons, and current facts.
 - Keep simple questions on one model and use parallel reasoning only when it adds value.
+- [x] Share one bounded current-information detector between semantic-planner gating and fallback search; casual phrases such as «أنا دلوقتي في البيت» and «أخبارك إيه؟» no longer force external research, while current price, weather, news, and what-is-happening questions remain eligible.
+- [ ] Verify the new runtime and research-gating regressions in GitHub Actions and confirm live search behavior in the owner's deployed session.
 Acceptance: search requests return useful source-backed summaries; ordinary chat does not trigger unnecessary search.
 
 ### Phase 5 — Repository/workflow monitoring
