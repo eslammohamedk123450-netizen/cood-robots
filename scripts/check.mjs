@@ -1196,8 +1196,8 @@ assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: t
 
 
 
-assert.match(app, /const needsToolPlanning = \//, "Routine chat must bypass semantic tool-planning round trips");
-assert.ok(app.includes("أخبار|اخبار|خبر|تطورات?|مستجدات?"), "Current news and developments in colloquial Arabic must trigger semantic research planning");
+assert.match(app, /const needsToolPlanning = shouldPlanToolRequest/, "Routine chat must bypass semantic tool-planning round trips through the tested capability gate");
+assert.ok(conversationRequest.includes("أخبار|اخبار|خبر|تطورات?|مستجدات?"), "Current news and developments in colloquial Arabic must trigger semantic research planning");
 assert.ok(app.includes("let semanticPlan = { tools: [], planning_available: true }"), "A turn that did not request planning must not be marked as a failed search");
 assert.ok(app.includes("needsToolPlanning && semanticPlan?.planning_available === false"), "A planner failure warning must only be injected when planning was actually attempted");
 assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع الحالي") && app.includes("لا تفرضي سؤال متابعة"), "Conversation style must avoid stale-topic callbacks and repetitive follow-up questions");
@@ -1240,7 +1240,8 @@ assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry
 // Permanent conversation and actual speech-provider routing regressions.
 assert.ok(app.includes("content: SOLINA_CONVERSATION_QUALITY_GUIDANCE"), "The shared conversation-quality policy must be injected into every model turn");
 assert.match(app, /const looksLikeCurrentResearch = \/\(\?:ابحث\|على النت[\s\S]*?\)\/iu\.test\(text\)/, "A general mention of AI or technology alone must not force a web search");
-assert.doesNotMatch(app.match(/const needsToolPlanning = ([^;]+);/)?.[1] || "", /الذكاء الاصطناعي|تقنيات\?/u, "Routine conceptual AI questions must not invoke the extra tool-planning model call");
+assert.equal(shouldPlanToolRequest("ما هو الذكاء الاصطناعي؟"), false, "Routine conceptual AI questions must not invoke the extra tool-planning model call");
+assert.equal(shouldPlanToolRequest("ما هي تقنيات الذكاء الاصطناعي؟"), false, "Routine technology explanations must not invoke the extra tool-planning model call");
 assert.match(app, /const asksCurrentBusinessMetrics = /, "Specific annual spending, revenue, profit, and investment questions must invoke source-backed research");
 assert.match(app, /: "any";\s+const fallbackSearchQuery/, "Fallback web search must not silently impose a seven-day filter when the user gave no date range");
 assert.ok(app.includes("historyRestorePromise = loadConversationHistory(false)"), "Restore the permanent transcript privately before accepting a new turn");
