@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { classifyMemoryKind, extractMemoryNumberSignature, extractMemoryTokens, parseLabeledMemoryFacts, isCorrectionHistoryRecall, isConversationHistoryRecall, isExplicitMemoryRecall, isMemoryCorrectionIntent, isMemoryTopicSwitch, normalizeMemoryText, parseExplicitMemoryCorrection, parseExplicitMemorySave, classifyMemoryPeriodRequest, getCairoWeekDateKeys, rankMemoryRecallCandidates } from "../supabase/functions/nova-ai/memory-utils.js";
 import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds, validateMemoryFactDeleteIndexes } from "../supabase/functions/nova-ai/memory-graph.js";
-import { prepareConversationRequestMessages, shouldSearchConversationArchive, shouldPlanToolRequest } from "../conversation-request.js";
+import { prepareConversationRequestMessages, shouldSearchConversationArchive, shouldPlanToolRequest, shouldSearchCurrentInformation } from "../conversation-request.js";
 import { SOLINA_CONVERSATION_QUALITY_GUIDANCE } from "../conversation-quality.js";
 import { SEMANTIC_TOOL_PLANNING_INSTRUCTION, validateSemanticToolPlan } from "../supabase/functions/nova-ai/semantic-tool-planner.js";
 import { validateConversationIntent } from "../supabase/functions/nova-ai/conversation-intent.js";
@@ -83,6 +83,17 @@ assert.equal(shouldPlanToolRequest("ابحثي عن آخر الأخبار"), tru
 assert.equal(shouldPlanToolRequest("خلينا نغير الموضوع ونحكي نكتة"), false, "A topic switch must not trigger memory-correction planning");
 assert.equal(shouldPlanToolRequest("غيري رقم الحساب وخليه 123"), true, "An explicit saved-value correction must still trigger semantic planning");
 assert.equal(shouldPlanToolRequest("سؤال عادي", true), true, "Current business metrics must retain their source-backed research route");
+assert.equal(shouldSearchCurrentInformation("أنا دلوقتي في البيت"), false, "A casual statement about now must not trigger live research");
+assert.equal(shouldSearchCurrentInformation("النهارده كان يوم طويل"), false, "A casual statement about today must not trigger live research");
+assert.equal(shouldSearchCurrentInformation("أخبارك إيه؟"), false, "A greeting about the assistant must not be mistaken for current news");
+assert.equal(shouldSearchCurrentInformation("إيه اللي بيحصل في السودان دلوقتي؟"), true, "A current-events question must trigger source-backed research");
+assert.equal(shouldSearchCurrentInformation("سعر الدولار النهارده"), true, "A current exchange-rate query must trigger source-backed research");
+assert.equal(shouldSearchCurrentInformation("الطقس بكرة"), true, "A weather forecast query must trigger source-backed research");
+assert.equal(shouldPlanToolRequest("أنا دلوقتي في البيت"), false, "Casual present-time wording must bypass the semantic tool planner");
+assert.equal(shouldPlanToolRequest("النهارده كان يوم طويل"), false, "Casual date wording must bypass the semantic tool planner");
+assert.equal(shouldPlanToolRequest("أخبارك إيه؟"), false, "Assistant small talk must not invoke web research planning");
+assert.equal(shouldPlanToolRequest("إيه اللي بيحصل في السودان دلوقتي؟"), true, "Current-events questions must invoke semantic planning");
+
 
 assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.98, memory_content: "15/5 15 6 15 1", conversation_relation: "new_topic" }, "طيب احفظي الرقم ده عندك 15/5 15 6 15 1")?.memory_content, "15/5 15 6 15 1", "AI memory saves must preserve an exact source-grounded value");
 assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.99, memory_content: "98765", conversation_relation: "new_topic" }, "احفظي الرقم 12345"), null, "The AI must not save values that are not present in the user's words");
@@ -195,7 +206,7 @@ assert.match(app, /SOLINA archived audio playback failed; fallback to text TTS/,
 assert.match(app, /storeArchivedSpeech\(spokenText, result\)/, "Generated cloud speech must be archived for replay on the same device");
 assert.match(html, /id="conversationArchiveList"/, "The memory notebook must contain the conversation archive");
 assert.match(html, /id="refreshConversationArchive"/, "The conversation archive must be refreshable from the notebook");
-assert.match(html, /app\.js\?v=solina-conversation-context-v41/, "The app bundle cache key must refresh after Android voice shortcut changes");
+assert.match(html, /app\.js\?v=solina-conversation-context-v42/, "The app bundle cache key must refresh after Android voice shortcut changes");
 
 const css = read("../style.css") + read("../solina-voice.css");
 const workflow = read("../.github/workflows/pages.yml");
@@ -214,6 +225,12 @@ const receiver = read("../android/app/src/main/java/com/solina/assistant/TaskRec
 const activity = read("../android/app/src/main/java/com/solina/assistant/AlarmActivity.java");
 const service = read("../android/app/src/main/java/com/solina/assistant/AlarmPlaybackService.java");
 const androidMain = read("../android/app/src/main/java/com/solina/assistant/MainActivity.java");
+const metricDeclarationIndex = app.indexOf("const asksCurrentBusinessMetrics =");
+const toolPlanningGateIndex = app.indexOf("const needsToolPlanning = shouldPlanToolRequest");
+assert.ok(metricDeclarationIndex >= 0 && metricDeclarationIndex < toolPlanningGateIndex, "Current business-metric intent must be computed before the tool-planning gate reads it");
+assert.match(app, /shouldSearchCurrentInformation\(text\)/, "The fallback search path must use the shared bounded current-information detector");
+assert.match(app, /conversation-context-v3/, "The shared conversation-request module cache key must refresh after its research-gating change");
+
 const taskStore = read("../android/app/src/main/java/com/solina/assistant/TaskStore.java");
 const taskReceiver = receiver;
 const alarmActivity = activity;
@@ -242,10 +259,10 @@ assert.deepEqual(duplicates, [], "HTML contains duplicate IDs");
 const refs = [...app.matchAll(/\$\(["']([^"']+)["']\)/g)].map((m) => m[1]);
 const missing = [...new Set(refs.filter((id) => !ids.includes(id)))];
 assert.deepEqual(missing, [], "app.js references missing HTML IDs");
-assert.match(html, /app\.js\?v=solina-conversation-context-v41/, "The web bundle must use the Android voice shortcut cache key");
+assert.match(html, /app\.js\?v=solina-conversation-context-v42/, "The web bundle must use the Android voice shortcut cache key");
 assert.doesNotMatch(html, /solina-fast-social-v1/, "HTML must not keep the old social-fast-path bundle key");
 assert.match(app, /task-manager\.js\?v=conditional-reminder-v8/, "The reminder parser bundle must receive a fresh cache key after voice shortcut changes");
-assert.match(androidMain, /solina-conversation-context-v41/, "Android WebView must request the latest voice shortcut bundle");
+assert.match(androidMain, /solina-conversation-context-v42/, "Android WebView must request the latest voice shortcut bundle");
 assert.doesNotMatch(androidMain, /solina-fast-social-v1/, "Android WebView must not keep the old cached app bundle");
 assert.match(androidMain, /setSpeechRate\(1\.05f\)/, "Native Android speech must use the tuned faster playback rate");
 
@@ -1204,7 +1221,7 @@ assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع �
 assert.match(app, /if \(needsToolPlanning\) \{[\s\S]{0,180}invokeNova\("plan"/, "Explicit tool-related messages still use semantic planning");
 assert.match(edge, /const needsIntentInterpretation = Boolean\(pendingRows\?\.length\)/, "Pending confirmations still trigger server intent interpretation");
 assert.match(edge, /if \(needsIntentInterpretation\) try \{/, "Routine server chat skips the intent classifier model");
-assert.match(html, /app\.js\?v=solina-conversation-context-v41/, "Web client cache key refreshes for voice-first composer behavior");
+assert.match(html, /app\.js\?v=solina-conversation-context-v42/, "Web client cache key refreshes for voice-first composer behavior");
 assert.match(html, /<form class="text-entry solina-text-entry hidden" id="textForm" aria-hidden="true">/, "Web text composer must start hidden");
 assert.match(html, /id="drawerTextButton" type="button" aria-controls="textForm" aria-expanded="false"/, "The drawer must expose an accessible control for opening the text composer");
 assert.match(css, /\.solina-text-entry\.hidden\s*\{\s*display:none!important/, "The hidden composer must remain hidden despite its visible layout rules");
@@ -1221,12 +1238,12 @@ assert.match(app, /scrollIntoView\(\{ block: "nearest", behavior: "auto" \}\)/, 
 assert.match(androidMain, /SOFT_INPUT_ADJUST_RESIZE/, "Android WebView must resize above the soft keyboard");
 assert.match(html, /viewport-fit=cover, interactive-widget=resizes-content/, "Viewport metadata must support safe areas and keyboard resizing");
 assert.match(css, /\.settings-dialog\[open\]\s*\{\s*display:block/, "Settings dialog remains explicitly visible when opened");
-assert.match(androidMain, /solina-conversation-context-v41/, "Android cache key refreshes for latency optimization");
+assert.match(androidMain, /solina-conversation-context-v42/, "Android cache key refreshes for latency optimization");
 
 // Greetings and ordinary talk must use the same natural AI conversation path, not canned replies.
 assert.doesNotMatch(app, /getInstantSocialReply\s*\(/, "The client must not shortcut conversational greetings into canned replies");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must not shortcut greetings around the natural AI conversation pipeline");
-assert.match(html, /app\.js\?v=solina-conversation-context-v41/, "The app bundle cache key must change so devices load the fixed conversational flow");
+assert.match(html, /app\.js\?v=solina-conversation-context-v42/, "The app bundle cache key must change so devices load the fixed conversational flow");
 assert.match(app, /let delayedProgressTimer = window\.setTimeout/, "Generic progress must be delayed until a turn is actually slow");
 assert.doesNotMatch(app, /const acknowledgement = "حاضر، خليني أراجع طلبك\."/ , "Ordinary conversation must not play a filler acknowledgement");
 assert.doesNotMatch(edge, /getInstantSocialReply\s*\(/, "The server must send greetings through the normal conversational AI route instead of canned shortcuts");
@@ -1254,5 +1271,5 @@ assert.ok(app.includes("const speechVendor = useGeminiTts ? null : selectedSpeec
 assert.ok(app.includes("state.speechProviders.includes(speechVendor)") && app.includes("state.speechProvider !== speechVendor"), "TTS must fail closed unless the selected provider is configured and active on the backend");
 assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech must use the media audio stream");
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
-assert.match(html, /solina-conversation-context-v41/, "Invalidate stale web assets after the fix");
+assert.match(html, /solina-conversation-context-v42/, "Invalidate stale web assets after the fix");
 assert.ok(edge.includes("requestedProvider !== settings.region"), "Reject a mismatched TTS provider instead of silently using the previous provider");
