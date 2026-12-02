@@ -26,14 +26,46 @@ export function shouldSearchConversationArchive(value) {
   return Boolean(text) && PAST_CONVERSATION_REFERENCE_PATTERNS.some((pattern) => pattern.test(text));
 }
 
+/**
+ * Detect requests that need fresh external facts without treating casual
+ * references to today/now as a research request.
+ */
+export function shouldSearchCurrentInformation(value) {
+  const text = String(value ?? "")
+    .normalize("NFKC")
+    .replace(/[\u064B-\u065F\u0670]/g, "")
+    .replace(/[ـ]/g, "")
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/[،,.!؟?؛…]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (!text) return false;
+
+  const explicitResearch = /(?<![\p{L}\p{N}_])(?:ابحثي?|بحث|دوري?)(?![\p{L}\p{N}_])|على النت|على الانترنت|الانترنت|اخر الاخبار|احدث الاخبار/u.test(text);
+  if (explicitResearch) return true;
+
+  const dynamicDataTopic = /(?:سعر|اسعار|طقس|درجة الحرارة|نتيجة|مباراة|بورصة|دولار|يورو|ذهب|سهم|اسهم)(?![\p{L}\p{N}_])/u.test(text);
+  const newsTopic = /(?:اخبار|اخر التطورات|احدث التطورات|اخر المستجدات|احدث المستجدات)(?![\p{L}\p{N}_])/u.test(text);
+  const roleQuestion = /(?:رئيس|وزير|محافظ)(?![\p{L}\p{N}_])/u.test(text)
+    && /(?:مين|من|ايه|ما|ماذا|هل)(?![\p{L}\p{N}_])/u.test(text);
+  const currentTimeCue = /(?:دلوقتي|حاليا|النهارده|اليوم|الان|بكره|غدا|هذا الاسبوع|الاسبوع ده|هذا الشهر|الشهر ده)(?![\p{L}\p{N}_])/u.test(text);
+  const questionCue = /(?:مين|من|ايه|ما|ماذا|فين|اين|امتى|متى|كام|كم|قد\s+ايه|ازاي|كيف|هل)(?![\p{L}\p{N}_])/u.test(text);
+  const asksWhatIsHappening = /(?:ايه|ماذا).{0,60}(?:اللي\s+)?(?:بيحصل|حصل|يحدث)|(?:بيحصل|حصل|يحدث).{0,60}(?:ايه|ماذا)/u.test(text);
+
+  return dynamicDataTopic || newsTopic || roleQuestion
+    || (currentTimeCue && (questionCue || /(?:طقس|جو|حرارة)(?![\p{L}\p{N}_])/u.test(text)))
+    || asksWhatIsHappening;
+}
+
 export function shouldPlanToolRequest(value, hasCurrentBusinessMetrics = false) {
   if (hasCurrentBusinessMetrics) return true;
   const text = String(value ?? "");
   if (!text.trim()) return false;
 
   const asksSavedMemory = /(?:فاكر(?:ة|ه|اه)?|تفتكر(?:ي|ه)?|افتكر(?:ي)?)(?![\p{L}\p{N}_])(?!\s+(?:كنا|احنا|إحنا|الموضوع|المرة|آخر|اخر|وقفنا|اللي\s+كنا|(?:ايه|إيه)\s+كنا))/iu.test(text);
-  const asksExplicitTool = /(?:ابحث|بحث|على النت|على الإنترنت|آخر الأخبار|اخر الاخبار|أخبار|اخبار|خبر|تطورات?|مستجدات?|بيحصل|دلوقتي|حاليًا|حاليا|النهارده|النهاردة|الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير(?:ي)?\s+(?:الرقم|رقم|الميزانية|ميزانية|المعلومة|المعلومات|القيمة|القيمه|اسم|الاسم|العنوان|كلمة|الكلمة|الملاحظة|الملاحظات|المشروع))/iu.test(text);
-  return asksSavedMemory || asksExplicitTool;
+  const asksExplicitTool = /(?:الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير(?:ي)?\s+(?:الرقم|رقم|الميزانية|ميزانية|المعلومة|المعلومات|القيمة|القيمه|اسم|الاسم|العنوان|كلمة|الكلمة|الملاحظة|الملاحظات|المشروع))/iu.test(text);
+  return asksSavedMemory || asksExplicitTool || shouldSearchCurrentInformation(text);
 }
 
 /**
