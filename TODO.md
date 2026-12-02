@@ -168,4 +168,6 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Separated capability-planning triggers from conversation continuation; explicit saved-memory recall and action/search requests still use the planner, while ordinary continuation and archive-only recall do not.
 - [x] Preserve a user-first dialogue window after both the 23-message cap and character-budget trimming; regression fixtures cover both boundaries.
 - [x] Refresh web and Android WebView cache keys for the updated context routing.
-- [ ] Verify Pages and Android workflows for this commit; owner-device dialogue and speech tests remain pending.
+- [x] CI verified on code commit `bae7114e1391f9ae12598481990e3fc1e4111569`: [Pages run 46858105606](https://github.com/eslammohamedk123450-netizen/cood-robots/actions/runs/46858105606) passed check/build/deploy/verify; [Android run 46858105661](https://github.com/eslammohamedk123450-netizen/cood-robots/actions/runs/46858105661) passed regression checks, debug APK build, and artifact upload (`solina-android-debug-apk`).
+- [ ] Owner-device dialogue and speech tests remain pending.
+- [ ] Investigate the separate Railway status check `meticulous-healing - cood-robots`, which is currently failing; this is not a GitHub Pages or Android Actions failure.
