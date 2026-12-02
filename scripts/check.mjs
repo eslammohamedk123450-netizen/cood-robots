@@ -1146,7 +1146,7 @@ assert.ok(app.includes('localStorage.setItem("nova.speech.provider", provider);'
 assert.ok(app.includes('const preferencePending = selectedProvider !== state.speechProvider;'), "The UI must distinguish a saved provider preference from the actually active backend provider");
 
 
-assert.ok(app.includes("كنت\\s+(?:بسألك|سألتك|بتكلم|بقولك)"), "Natural Egyptian references to what was discussed before a name must trigger archive context retrieval");
+assert.ok(conversationRequest.includes("كنت\\s+(?:بسالك|سالتك|بتكلم|بقولك)"), "Natural Egyptian references to what was discussed before a name must trigger archive context retrieval");
 
 // Conversation context is interpreted semantically by the active AI model, not a client keyword classifier.
 assert.match(app, /استنتجي من كامل الحوار هل الرسالة متابعة أم موضوع مستقل أم انتقال لموضوع جديد/, "The AI prompt must infer conversation relation from full context");
