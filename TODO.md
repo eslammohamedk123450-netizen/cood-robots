@@ -171,3 +171,12 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] CI verified on code commit `bae7114e1391f9ae12598481990e3fc1e4111569`: [Pages run 46858105606](https://github.com/eslammohamedk123450-netizen/cood-robots/actions/runs/46858105606) passed check/build/deploy/verify; [Android run 46858105661](https://github.com/eslammohamedk123450-netizen/cood-robots/actions/runs/46858105661) passed regression checks, debug APK build, and artifact upload (`solina-android-debug-apk`).
 - [ ] Owner-device dialogue and speech tests remain pending.
 - [ ] Investigate the separate Railway status check `meticulous-healing - cood-robots`, which is currently failing; this is not a GitHub Pages or Android Actions failure.
+
+
+## Conversation planner runtime and research-gating correction — 2026-12-02
+- [x] Move current business-metric detection before the semantic-planner gate; the previous order read a `const` before initialization and could abort a normal chat turn.
+- [x] Add one shared current-information detector for planner gating and fallback search. Casual mentions of `دلوقتي`, `النهارده`, and `أخبارك` no longer trigger research by themselves; current prices, weather, news, and explicit what-is-happening questions remain searchable.
+- [x] Add regression cases for casual statements, assistant small talk, current-events questions, exchange rates, and weather forecasts.
+- [x] Add a static regression assertion for declaration order and refresh the web/Android cache keys.
+- [ ] Verify the resulting code commit in GitHub Actions; no local repository `npm test` has been run in this environment.
+- [ ] Verify ordinary chat and live research in the owner's deployed session; do not infer successful Supabase deployment from GitHub Pages/Android builds.
