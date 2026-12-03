@@ -180,3 +180,9 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add a static regression assertion for declaration order and refresh the web/Android cache keys.
 - [ ] Verify the resulting code commit in GitHub Actions; no local repository `npm test` has been run in this environment.
 - [ ] Verify ordinary chat and live research in the owner's deployed session; do not infer successful Supabase deployment from GitHub Pages/Android builds.
+
+
+## CI assertion repair — 2026-12-03
+- [x] Identify Pages run 46861585650 failure from the downloaded job log: `scripts/check.mjs:1217` expected an obsolete literal vocabulary string; the failure was in a source-text assertion, not a runtime stack trace.
+- [x] Align the regression assertion with the existing `newsTopic` implementation; no production search behavior changed in this repair.
+- [ ] Verify fresh Pages check/build/deploy/verify and Android regression/APK runs for the repair commit; do not mark either successful until workflow results are inspected.
