@@ -186,3 +186,6 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Identify Pages run 46861585650 failure from the downloaded job log: `scripts/check.mjs:1217` expected an obsolete literal vocabulary string; the failure was in a source-text assertion, not a runtime stack trace.
 - [x] Align the regression assertion with the existing `newsTopic` implementation; no production search behavior changed in this repair.
 - [ ] Verify fresh Pages check/build/deploy/verify and Android regression/APK runs for the repair commit; do not mark either successful until workflow results are inspected.
+
+- [x] Second CI failure traced to a stale assertion expecting the removed inline research regex; updated it to enforce use of the shared detector.
+- [ ] Recheck fresh Pages and Android runs after the latest test commit.
