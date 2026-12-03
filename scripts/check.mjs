@@ -1256,7 +1256,7 @@ assert.match(edge, /outcome: "failure"/, "Provider timeout and failure telemetry
 
 // Permanent conversation and actual speech-provider routing regressions.
 assert.ok(app.includes("content: SOLINA_CONVERSATION_QUALITY_GUIDANCE"), "The shared conversation-quality policy must be injected into every model turn");
-assert.match(app, /const looksLikeCurrentResearch = \/\(\?:ابحث\|على النت[\s\S]*?\)\/iu\.test\(text\)/, "A general mention of AI or technology alone must not force a web search");
+assert.ok(app.includes("shouldSearchCurrentInformation(text) || asksCurrentBusinessMetrics"), "Fallback search must use the shared current-information detector instead of a duplicate phrase regex");
 assert.equal(shouldPlanToolRequest("ما هو الذكاء الاصطناعي؟"), false, "Routine conceptual AI questions must not invoke the extra tool-planning model call");
 assert.equal(shouldPlanToolRequest("ما هي تقنيات الذكاء الاصطناعي؟"), false, "Routine technology explanations must not invoke the extra tool-planning model call");
 assert.match(app, /const asksCurrentBusinessMetrics = /, "Specific annual spending, revenue, profit, and investment questions must invoke source-backed research");
