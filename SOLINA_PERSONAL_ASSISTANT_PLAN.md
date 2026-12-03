@@ -269,3 +269,5 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - The 2026-12-02 Pages push run 46861585650 failed in `scripts/check.mjs` at the source-text assertion for current-news vocabulary; the production research detector itself passed syntax checks and its earlier behavior fixtures.
 - Corrected the assertion to match the actual shared `newsTopic` expression rather than requiring an obsolete literal vocabulary string. This is a test-alignment correction, not a claim that new live-search behavior was added.
 - Re-run Pages and Android regression workflows after this commit; live owner-session research verification remains pending.
+
+- Follow-up: the first rerun exposed a second stale assertion expecting the removed inline `looksLikeCurrentResearch` regex. The app now delegates to `shouldSearchCurrentInformation`; the regression now asserts this shared detector is used, preventing duplicate keyword logic.
