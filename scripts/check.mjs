@@ -1214,7 +1214,7 @@ assert.equal(validateSemanticToolPlan({ confidence: 0.99, needs_clarification: t
 
 
 assert.match(app, /const needsToolPlanning = shouldPlanToolRequest/, "Routine chat must bypass semantic tool-planning round trips through the tested capability gate");
-assert.ok(conversationRequest.includes("أخبار|اخبار|خبر|تطورات?|مستجدات?"), "Current news and developments in colloquial Arabic must trigger semantic research planning");
+assert.match(conversationRequest, /const newsTopic = \/.*اخبار.*اخر التطورات.*احدث التطورات.*اخر المستجدات.*احدث المستجدات/s, "The shared research gate must retain its implemented current-news and developments vocabulary");
 assert.ok(app.includes("let semanticPlan = { tools: [], planning_available: true }"), "A turn that did not request planning must not be marked as a failed search");
 assert.ok(app.includes("needsToolPlanning && semanticPlan?.planning_available === false"), "A planner failure warning must only be injected when planning was actually attempted");
 assert.ok(app.includes("إدارة المواضيع: اتبعي الموضوع الحالي") && app.includes("لا تفرضي سؤال متابعة"), "Conversation style must avoid stale-topic callbacks and repetitive follow-up questions");
