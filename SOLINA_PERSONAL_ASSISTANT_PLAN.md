@@ -263,3 +263,9 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - Updated the web app script cache key so deployed browsers do not reuse the old client bundle.
 - Added regression checks asserting that neither client nor server bypasses the conversation route and that the new cache key is present.
 - The source edits are committed on main; Pages run 1816 and Android run 858 passed. Live `nova-ai` version 148 was checked, but the latest repository changes were not deployed to Supabase.
+
+
+## CI regression assertion correction — 2026-12-03
+- The 2026-12-02 Pages push run 46861585650 failed in `scripts/check.mjs` at the source-text assertion for current-news vocabulary; the production research detector itself passed syntax checks and its earlier behavior fixtures.
+- Corrected the assertion to match the actual shared `newsTopic` expression rather than requiring an obsolete literal vocabulary string. This is a test-alignment correction, not a claim that new live-search behavior was added.
+- Re-run Pages and Android regression workflows after this commit; live owner-session research verification remains pending.
