@@ -173,7 +173,7 @@ Acceptance: clock-based commands such as "فكريني بكرة الساعة 8 �
 - Support explicit research, source-backed summaries, comparisons, and current facts.
 - Keep simple questions on one model and use parallel reasoning only when it adds value.
 - [x] Share one bounded current-information detector between semantic-planner gating and fallback search; casual phrases such as «أنا دلوقتي في البيت» and «أخبارك إيه؟» no longer force external research, while current price, weather, news, and what-is-happening questions remain eligible.
-- [ ] Verify the new runtime and research-gating regressions in GitHub Actions and confirm live search behavior in the owner's deployed session.
+- [x] Verify repository regression checks and Pages build/deploy/verify in GitHub Actions run 47076312380 (2026-12-03); Android run 47076301205 also passed its build job and uploaded `solina-android-debug-apk`. Live search behavior in the owner's deployed session remains pending.
 Acceptance: search requests return useful source-backed summaries; ordinary chat does not trigger unnecessary search.
 
 ### Phase 5 — Repository/workflow monitoring
