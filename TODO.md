@@ -189,3 +189,11 @@ The approved product direction and complete phased plan are documented in [SOLIN
 
 - [x] Second CI failure traced to a stale assertion expecting the removed inline research regex; updated it to enforce use of the shared detector.
 - [ ] Recheck fresh Pages and Android runs after the latest test commit.
+
+
+## Verified CI follow-up — 2026-12-04
+- [x] Confirm Pages run 47076312380 completed successfully: check, build, deploy, and verify jobs all passed for commit `0a48ad2d3a0cfdeee14960e85618435a16e0995b`.
+- [x] Confirm Android run 47076301205 completed successfully: Gradle build job passed and non-expired `solina-android-debug-apk` artifact was uploaded (246,721 bytes).
+- [x] The earlier failing Pages run 46861585650 remains historical; its two stale source assertions were corrected, and the subsequent Pages run is green.
+- [ ] Install and exercise the APK on the owner's Android device; CI artifact creation does not prove runtime notification, reboot, permission, or voice behavior.
+- [ ] Verify live search in the deployed owner session and deploy/verify the partial-memory-deletion guard on the Edge Function before claiming live protection.
