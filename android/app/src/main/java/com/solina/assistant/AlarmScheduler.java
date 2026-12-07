@@ -19,9 +19,14 @@ public final class AlarmScheduler {
         return 31 * id.hashCode() + stage.hashCode();
     }
 
+    private static boolean canScheduleExactAlarms(Context context, AlarmManager manager) {
+        return Build.VERSION.SDK_INT < 31 || (manager != null && manager.canScheduleExactAlarms());
+    }
+
     private static void scheduleStage(Context context, String id, String stage, long at) {
         if (at <= 0) return;
         AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+        if (!canScheduleExactAlarms(context, manager)) return;
         Intent receiver = new Intent(context, TaskReceiver.class)
                 .setAction(TaskReceiver.ACTION_FIRE)
                 .putExtra("task_id", id)
@@ -42,6 +47,7 @@ public final class AlarmScheduler {
         long at = task.optLong("at");
         if ("alarm".equals(task.optString("type"))) {
             AlarmManager manager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
+            if (!canScheduleExactAlarms(context, manager)) return;
             Intent receiver = new Intent(context, TaskReceiver.class).setAction(TaskReceiver.ACTION_FIRE)
                     .putExtra("task_id", id).putExtra("stage", "alarm");
             PendingIntent pending = PendingIntent.getBroadcast(context, requestCode(id, "alarm"), receiver,

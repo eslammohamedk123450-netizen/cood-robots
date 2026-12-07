@@ -225,6 +225,9 @@ const receiver = read("../android/app/src/main/java/com/solina/assistant/TaskRec
 const activity = read("../android/app/src/main/java/com/solina/assistant/AlarmActivity.java");
 const service = read("../android/app/src/main/java/com/solina/assistant/AlarmPlaybackService.java");
 const androidMain = read("../android/app/src/main/java/com/solina/assistant/MainActivity.java");
+const alarmScheduler = read("../android/app/src/main/java/com/solina/assistant/AlarmScheduler.java");
+const bootReceiver = read("../android/app/src/main/java/com/solina/assistant/BootReceiver.java");
+const androidManifest = read("../android/app/src/main/AndroidManifest.xml");
 const metricDeclarationIndex = app.indexOf("const asksCurrentBusinessMetrics =");
 const toolPlanningGateIndex = app.indexOf("const needsToolPlanning = shouldPlanToolRequest");
 assert.ok(metricDeclarationIndex >= 0 && metricDeclarationIndex < toolPlanningGateIndex, "Current business-metric intent must be computed before the tool-planning gate reads it");
@@ -1273,3 +1276,11 @@ assert.ok(androidMain.includes("AudioAttributes.USAGE_MEDIA"), "Native speech mu
 assert.ok(androidMain.includes("ttsInitializationFailed"), "Native TTS initialization failures must be reported immediately");
 assert.match(html, /solina-conversation-context-v42/, "Invalidate stale web assets after the fix");
 assert.ok(edge.includes("requestedProvider !== settings.region"), "Reject a mismatched TTS provider instead of silently using the previous provider");
+
+// Exact-alarm permission recovery: never call exact scheduling APIs while access is revoked,
+// and rebuild the existing schedule when Android reports that access was granted again.
+assert.match(alarmScheduler, /Build\.VERSION\.SDK_INT < 31 \|\| \(manager != null && manager\.canScheduleExactAlarms\(\)\)/, "Exact alarm scheduling must be guarded on Android 12+ when special access is revoked");
+assert.match(alarmScheduler, /if \(!canScheduleExactAlarms\(context, manager\)\) return;/, "Reminder stages and wake-up alarms must fail closed without exact-alarm access");
+assert.match(androidManifest, /android\.app\.action\.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED/, "Register the system event emitted when exact-alarm access is granted again");
+assert.match(androidManifest, /<receiver android:name="\.BootReceiver"[^>]*>[\s\S]*SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED/, "Reuse the existing schedule-restoration receiver instead of adding a duplicate receiver");
+assert.match(bootReceiver, /AlarmScheduler\.rescheduleAll\(context\)/, "Permission recovery must rebuild schedules through the existing restoration path");

@@ -197,3 +197,11 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] The earlier failing Pages run 46861585650 remains historical; its two stale source assertions were corrected, and the subsequent Pages run is green.
 - [ ] Install and exercise the APK on the owner's Android device; CI artifact creation does not prove runtime notification, reboot, permission, or voice behavior.
 - [ ] Verify live search in the deployed owner session and deploy/verify the partial-memory-deletion guard on the Edge Function before claiming live protection.
+
+
+## Exact-alarm permission recovery — 2026-12-07
+- [x] Guard all existing exact reminder/alarm scheduling entry points on Android 12+ with `canScheduleExactAlarms()`; revoked access no longer reaches exact scheduling calls.
+- [x] Register `android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` on the existing BootReceiver so Android can trigger the existing full reschedule path after permission is granted again.
+- [x] Add source-level regression checks for the permission guard, manifest registration, and receiver reuse.
+- [ ] Verify Pages repository checks and Android Gradle/APK workflow for this commit.
+- [ ] Verify actual permission revoke/regrant, reboot, time-zone changes, and duplicate-free notification recovery on a physical Android device.

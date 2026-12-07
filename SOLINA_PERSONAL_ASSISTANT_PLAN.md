@@ -271,3 +271,11 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - Re-run Pages and Android regression workflows after this commit; live owner-session research verification remains pending.
 
 - Follow-up: the first rerun exposed a second stale assertion expecting the removed inline `looksLikeCurrentResearch` regex. The app now delegates to `shouldSearchCurrentInformation`; the regression now asserts this shared detector is used, preventing duplicate keyword logic.
+
+
+### Exact-alarm permission recovery — 2026-12-07
+- [x] Guard reminder-stage and wake-up alarm scheduling with Android 12+ `canScheduleExactAlarms()`; when special access is revoked, scheduling now safely returns instead of invoking an exact API and relying on a caught `SecurityException`.
+- [x] Register Android's exact-alarm permission-state-changed broadcast on the existing `BootReceiver`, reusing `AlarmScheduler.rescheduleAll()` rather than introducing another receiver or scheduler.
+- [x] Add repository regression assertions for the API-level guard, manifest event registration, and reuse of the existing restoration path.
+- [ ] Verify GitHub Actions after the main push and build the updated APK.
+- [ ] Verify grant/revoke/regrant, reboot, time-zone change, and duplicate-notification behavior on supported Android devices. Repository source checks do not replace device verification.
