@@ -205,3 +205,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add source-level regression checks for the permission guard, manifest registration, and receiver reuse.
 - [ ] Verify Pages repository checks and Android Gradle/APK workflow for this commit.
 - [ ] Verify actual permission revoke/regrant, reboot, time-zone changes, and duplicate-free notification recovery on a physical Android device.
+
+
+## Exact-alarm permission recovery CI follow-up — 2026-12-08
+- [x] Inspect the 2026-12-07 Pages #1843 and Android #872 job logs; both failed before build because `scripts/check.mjs` declared the top-level `alarmScheduler` binding twice.
+- [x] Remove the redundant alias declaration only; retain all existing reminder-stage, follow-up, snooze, completion, and permission-recovery assertions.
+- [ ] Verify the new Pages and Android runs after this main push; build/deploy/APK status remains unverified until completion.
+- [ ] Verify permission revoke/regrant, reboot, time-zone change, and duplicate-notification behavior on physical Android devices.
