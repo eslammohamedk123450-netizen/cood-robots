@@ -836,7 +836,6 @@ assert.match(androidMain, /activeTtsRequestId/, "Android must track the active T
 assert.match(app, /detail\.event === "cancelled"[\s\S]{0,100}finish\(new Error/, "Client TTS promises must settle on native cancellation without waiting for timeout");
 assert.match(alarmActivity, /انا قمت|قمت/, "Alarm must recognize the user confirming they woke up");
 assert.match(alarmActivity, /صحيت|صاحي/, "Alarm must also stop when the user says «أنا صحيت» or «أنا صاحي»");
-const alarmScheduler = scheduler;
 assert.match(alarmScheduler, /at - DAY/, "Reminders must schedule a one-day advance notification");
 assert.match(alarmScheduler, /at - HOUR/, "Reminders must schedule a one-hour advance notification");
 assert.match(alarmScheduler, /at - TEN_MINUTES/, "Reminders must schedule a ten-minute advance notification");
