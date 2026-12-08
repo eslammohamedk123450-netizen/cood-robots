@@ -279,3 +279,9 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [x] Add repository regression assertions for the API-level guard, manifest event registration, and reuse of the existing restoration path.
 - [ ] Verify GitHub Actions after the main push and build the updated APK.
 - [ ] Verify grant/revoke/regrant, reboot, time-zone change, and duplicate-notification behavior on supported Android devices. Repository source checks do not replace device verification.
+
+
+### CI regression repair — 2026-12-08
+- The 2026-12-07 Pages run 47788922727 and Android run 47788922789 both stopped in the shared repository-check step before build/deploy. Their logs identified a JavaScript parse error in `scripts/check.mjs`: `alarmScheduler` was declared twice (the file already loaded the scheduler at the top, then redeclared an alias in the reminder assertions).
+- Removed only the redundant second declaration; all existing reminder assertions continue to use the original shared source binding. No production reminder behavior or Android scheduling code changed in this repair.
+- A new push will rerun both workflows. Do not mark the permission-recovery APK or Pages deployment verified until those new runs finish successfully.
