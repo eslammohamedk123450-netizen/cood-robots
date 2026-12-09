@@ -285,3 +285,9 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - The 2026-12-07 Pages run 47788922727 and Android run 47788922789 both stopped in the shared repository-check step before build/deploy. Their logs identified a JavaScript parse error in `scripts/check.mjs`: `alarmScheduler` was declared twice (the file already loaded the scheduler at the top, then redeclared an alias in the reminder assertions).
 - Removed only the redundant second declaration; all existing reminder assertions continue to use the original shared source binding. No production reminder behavior or Android scheduling code changed in this repair.
 - A new push will rerun both workflows. Do not mark the permission-recovery APK or Pages deployment verified until those new runs finish successfully.
+
+
+### CI fixture-read regression repair — 2026-12-09
+- The Pages push run 48028648700 for `ce9c2aabd3db94cb9a04385e1b57dcf1de9878b0` failed in `scripts/check.mjs:217`: the fixture uniqueness guard found 23 unique paths for 24 reads. The Android/Pages prior rerun did not establish a green result for the exact-alarm permission change.
+- Root cause: `AlarmScheduler.java` was read once into `scheduler` and read a second time into `alarmScheduler`. Reuse the already-loaded `scheduler` binding instead of loading the same fixture again; production Android code is unchanged.
+- Re-run repository checks and the Android build after the fix. Keep device-level permission recovery verification open.
