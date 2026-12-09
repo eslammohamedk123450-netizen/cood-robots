@@ -212,3 +212,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Remove the redundant alias declaration only; retain all existing reminder-stage, follow-up, snooze, completion, and permission-recovery assertions.
 - [ ] Verify the new Pages and Android runs after this main push; build/deploy/APK status remains unverified until completion.
 - [ ] Verify permission revoke/regrant, reboot, time-zone change, and duplicate-notification behavior on physical Android devices.
+
+
+## Duplicate Android fixture-read CI repair — 2026-12-09
+- [x] Trace Pages run 48028648700: `npm test` failed because the fixture uniqueness assertion counted 24 reads but only 23 unique paths.
+- [x] Reuse the existing `scheduler` fixture as `alarmScheduler`; no production scheduling code changed and no duplicate fixture load remains.
+- [ ] Verify fresh Pages checks/build/deploy/verify and Android regression/Gradle/APK workflows on the repair commit.
+- [ ] Keep real-device exact-alarm revoke/regrant, reboot, time-zone, and duplicate-notification checks pending.
