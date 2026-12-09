@@ -225,7 +225,7 @@ const receiver = read("../android/app/src/main/java/com/solina/assistant/TaskRec
 const activity = read("../android/app/src/main/java/com/solina/assistant/AlarmActivity.java");
 const service = read("../android/app/src/main/java/com/solina/assistant/AlarmPlaybackService.java");
 const androidMain = read("../android/app/src/main/java/com/solina/assistant/MainActivity.java");
-const alarmScheduler = read("../android/app/src/main/java/com/solina/assistant/AlarmScheduler.java");
+const alarmScheduler = scheduler;
 const bootReceiver = read("../android/app/src/main/java/com/solina/assistant/BootReceiver.java");
 const androidManifest = read("../android/app/src/main/AndroidManifest.xml");
 const metricDeclarationIndex = app.indexOf("const asksCurrentBusinessMetrics =");
