@@ -228,6 +228,8 @@ const androidMain = read("../android/app/src/main/java/com/solina/assistant/Main
 const alarmScheduler = scheduler;
 const bootReceiver = read("../android/app/src/main/java/com/solina/assistant/BootReceiver.java");
 const androidManifest = read("../android/app/src/main/AndroidManifest.xml");
+assert.match(bootReceiver, /intent == null \|\| !isSupportedAction\(intent\.getAction\(\)\)/, "The exported restoration receiver must ignore null and unrecognized broadcasts");
+assert.match(bootReceiver, /Intent\.ACTION_BOOT_COMPLETED[\s\S]*Intent\.ACTION_TIME_CHANGED[\s\S]*Intent\.ACTION_TIMEZONE_CHANGED[\s\S]*SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED/, "Reminder restoration must remain limited to the four registered system lifecycle actions");
 const metricDeclarationIndex = app.indexOf("const asksCurrentBusinessMetrics =");
 const toolPlanningGateIndex = app.indexOf("const needsToolPlanning = shouldPlanToolRequest");
 assert.ok(metricDeclarationIndex >= 0 && metricDeclarationIndex < toolPlanningGateIndex, "Current business-metric intent must be computed before the tool-planning gate reads it");
