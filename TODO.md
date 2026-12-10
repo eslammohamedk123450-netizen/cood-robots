@@ -219,3 +219,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Reuse the existing `scheduler` fixture as `alarmScheduler`; no production scheduling code changed and no duplicate fixture load remains.
 - [ ] Verify fresh Pages checks/build/deploy/verify and Android regression/Gradle/APK workflows on the repair commit.
 - [ ] Keep real-device exact-alarm revoke/regrant, reboot, time-zone, and duplicate-notification checks pending.
+
+
+## Android schedule-restoration receiver hardening — 2026-12-10
+- [x] Restrict the existing exported BootReceiver to BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, and exact-alarm permission-restored actions; null and unrelated broadcasts are ignored.
+- [x] Add repository regression assertions for the null/unrecognized-action guard and all four supported lifecycle actions.
+- [ ] Verify the new regression assertions in Pages and Android CI, then confirm Gradle/APK completion.
+- [ ] Physical-device verification remains required for exact-alarm revoke/regrant, reboot, time changes, and duplicate-free restoration.
