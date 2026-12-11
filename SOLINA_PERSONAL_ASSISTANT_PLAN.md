@@ -292,3 +292,11 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - The Pages push run 48028648700 for `ce9c2aabd3db94cb9a04385e1b57dcf1de9878b0` failed in `scripts/check.mjs:217`: the fixture uniqueness guard found 23 unique paths for 24 reads. The Android/Pages prior rerun did not establish a green result for the exact-alarm permission change.
 - Root cause: `AlarmScheduler.java` was read once into `scheduler` and read a second time into `alarmScheduler`. Reuse the already-loaded `scheduler` binding instead of loading the same fixture again; production Android code is unchanged.
 - Re-run repository checks and the Android build after the fix. Keep device-level permission recovery verification open.
+
+
+### Android restoration receiver hardening — 2026-12-10
+- [x] Restrict the existing exported BootReceiver to BOOT_COMPLETED, TIME_SET, TIMEZONE_CHANGED, and exact-alarm permission-restored actions; null and unrelated broadcasts are ignored.
+- [x] Add repository regression assertions for the null/unrecognized-action guard and all four supported lifecycle actions.
+- [x] Verify GitHub Pages run 1853 on main: check, build, deploy, and published-bundle verification all completed successfully.
+- [ ] Android APK workflow was not triggered by this documentation-only head commit; the latest verified APK still predates the receiver hardening. Build and inspect a fresh APK before claiming Android build verification.
+- [ ] Physical-device verification remains required for exact-alarm revoke/regrant, reboot, time changes, and duplicate-free restoration.
