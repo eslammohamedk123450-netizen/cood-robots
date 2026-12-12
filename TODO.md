@@ -226,3 +226,11 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add repository regression assertions for the null/unrecognized-action guard and all four supported lifecycle actions.
 - [ ] Verify the new regression assertions in Pages and Android CI, then confirm Gradle/APK completion.
 - [ ] Physical-device verification remains required for exact-alarm revoke/regrant, reboot, time changes, and duplicate-free restoration.
+
+
+## CI verification follow-up — 2026-12-12
+- [x] Android run 876 passed repository regression checks, Java 17/Android SDK setup, Gradle 8.9 debug APK build, and artifact upload for code commit `89304837af0a26fae2deb1af0fb03021dbd3c1df`.
+- [x] Confirmed `solina-android-debug-apk` artifact is available (247,032 bytes; expires 2026-12-24).
+- [x] Pages run 1854 passed check, build, deploy, and published-bundle verification for main head `d64deb7208c107ba845b0e91930bc47009588428`.
+- [ ] Install and exercise the APK on a physical Android device; CI does not prove permission recovery, reboot/time-zone restoration, or notification lifecycle behavior.
+- [ ] Investigate the separate failing Railway status context; it is not a failure of Pages #1854 or Android #876.
