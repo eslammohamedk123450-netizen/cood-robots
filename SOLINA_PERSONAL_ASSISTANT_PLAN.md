@@ -300,3 +300,11 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [x] Verify GitHub Pages run 1853 on main: check, build, deploy, and published-bundle verification all completed successfully.
 - [ ] Android APK workflow was not triggered by this documentation-only head commit; the latest verified APK still predates the receiver hardening. Build and inspect a fresh APK before claiming Android build verification.
 - [ ] Physical-device verification remains required for exact-alarm revoke/regrant, reboot, time changes, and duplicate-free restoration.
+
+
+### CI verification follow-up — 2026-12-12
+- [x] Confirm Android run 876 completed successfully for code commit `89304837af0a26fae2deb1af0fb03021dbd3c1df`: repository regression checks, Java 17, Android SDK/API 35 setup, Gradle 8.9 debug APK build, and artifact upload all passed.
+- [x] Confirm artifact `solina-android-debug-apk` exists, is not expired, and is 247,032 bytes; artifact expiry is 2026-12-24. This confirms build/upload only, not installation or physical-device behavior.
+- [x] Confirm Pages run 1854 completed check, build, deploy, and published-bundle verification successfully for documentation head `d64deb7208c107ba845b0e91930bc47009588428`.
+- [ ] Install the APK and verify exact-alarm permission revoke/regrant, reboot, time/time-zone changes, snooze, completion, cancellation, and duplicate-free restoration on a physical device.
+- [ ] Railway status context `meticulous-healing - cood-robots` still reports failure independently of the successful GitHub Actions workflows; investigate its deployment/configuration logs before treating it as resolved.
