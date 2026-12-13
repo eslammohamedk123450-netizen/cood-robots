@@ -234,3 +234,12 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Pages run 1854 passed check, build, deploy, and published-bundle verification for main head `d64deb7208c107ba845b0e91930bc47009588428`.
 - [ ] Install and exercise the APK on a physical Android device; CI does not prove permission recovery, reboot/time-zone restoration, or notification lifecycle behavior.
 - [ ] Investigate the separate failing Railway status context; it is not a failure of Pages #1854 or Android #876.
+
+
+## SOLINA verification audit — 2026-12-13
+- [x] Verified Pages run 1856 for head da4f5ca: checks, build, deploy, and published verification passed.
+- [x] Re-confirmed Android run 876 for code commit 8930483: repository checks, Gradle debug APK build, and artifact upload passed. No newer Android build is claimed; subsequent commits were documentation-only.
+- [x] Re-audited BootReceiver, AlarmScheduler, TaskReceiver, TaskStore, and AndroidManifest: exact-alarm recovery and allowlisted system actions remain wired through the existing scheduler; snooze uses the existing follow-up PendingIntent identity, and completion cancels scheduled stages before removing the local task.
+- [ ] Physical-device verification remains open for revoke/regrant, reboot/time-zone changes, repeated snooze, notification/app completion, cancellation, and duplicate notifications.
+- [ ] Conversation follow-up/pronoun/topic-switch quality still needs owner-device dialogue tests; archive gating and user-first context-window guards remain in source.
+- [ ] Railway status context `meticulous-healing - cood-robots` still reports failure independently of successful GitHub Actions.
