@@ -308,3 +308,12 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [x] Confirm Pages run 1854 completed check, build, deploy, and published-bundle verification successfully for documentation head `d64deb7208c107ba845b0e91930bc47009588428`.
 - [ ] Install the APK and verify exact-alarm permission revoke/regrant, reboot, time/time-zone changes, snooze, completion, cancellation, and duplicate-free restoration on a physical device.
 - [ ] Railway status context `meticulous-healing - cood-robots` still reports failure independently of the successful GitHub Actions workflows; investigate its deployment/configuration logs before treating it as resolved.
+
+
+## Verification follow-up — 2026-12-13
+- [x] Re-checked the complete approved plan and current Android reminder sources on main. The existing BootReceiver allowlist, exact-alarm permission guard, AlarmScheduler restoration path, and TaskReceiver snooze/completion cleanup remain present; no duplicate receiver or scheduler was introduced.
+- [x] Verified Pages run 1856 for documentation head da4f5ca: repository checks, Pages build, deploy, and published-bundle verification all succeeded.
+- [x] Re-confirmed Android run 876 succeeded for code commit 8930483, including repository checks, Gradle debug APK build, and artifact upload. This remains the latest verified Android build; the later commits only changed documentation.
+- [ ] Physical-device tests remain open for exact-alarm revoke/regrant, reboot/time-zone restoration, repeated snooze, completion from notification/app, and duplicate-free scheduling.
+- [ ] The separate Railway status context remains failed; it does not negate the successful Pages workflow.
+- [ ] Conversation continuity still lacks owner-device dialogue verification; current archive gating and user-first context trimming are implemented and regression-checked.
