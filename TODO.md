@@ -243,3 +243,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [ ] Physical-device verification remains open for revoke/regrant, reboot/time-zone changes, repeated snooze, notification/app completion, cancellation, and duplicate notifications.
 - [ ] Conversation follow-up/pronoun/topic-switch quality still needs owner-device dialogue tests; archive gating and user-first context-window guards remain in source.
 - [ ] Railway status context `meticulous-healing - cood-robots` still reports failure independently of successful GitHub Actions.
+
+
+## Overdue Android reminder restoration — 2026-12-16
+- [x] Add a regression assertion that restoration cancels stale stages before rebuilding schedules.
+- [x] Protect future alarm/reminder scheduling and overdue reminder recovery via the persisted next follow-up, falling back to one immediate follow-up when no future follow-up exists.
+- [ ] Verify the updated regression assertion in GitHub Actions; no local test execution is claimed.
+- [ ] Verify on the owner device after reboot, repeated time/permission broadcasts, snooze, and completion; ensure no duplicate or orphaned notifications.
