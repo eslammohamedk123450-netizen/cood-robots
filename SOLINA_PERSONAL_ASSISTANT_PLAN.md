@@ -317,3 +317,8 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [ ] Physical-device tests remain open for exact-alarm revoke/regrant, reboot/time-zone restoration, repeated snooze, completion from notification/app, and duplicate-free scheduling.
 - [ ] The separate Railway status context remains failed; it does not negate the successful Pages workflow.
 - [ ] Conversation continuity still lacks owner-device dialogue verification; current archive gating and user-first context trimming are implemented and regression-checked.
+
+
+### Overdue reminder restoration regression — 2026-12-16
+- Added a source-level regression guard for the existing `AlarmScheduler.rescheduleAll()` lifecycle: stale PendingIntents are cancelled before rebuilding; future alarms/reminders retain their scheduled time; overdue reminders resume from a persisted future follow-up, or receive one immediate follow-up when none remains.
+- This pins existing behavior rather than changing scheduling semantics. CI verification and owner-device tests for reboot, repeated broadcasts, snooze, and completion remain pending.
