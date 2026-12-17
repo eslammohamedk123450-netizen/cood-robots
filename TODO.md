@@ -250,3 +250,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Protect future alarm/reminder scheduling and overdue reminder recovery via the persisted next follow-up, falling back to one immediate follow-up when no future follow-up exists.
 - [ ] Verify the updated regression assertion in GitHub Actions; no local test execution is claimed.
 - [ ] Verify on the owner device after reboot, repeated time/permission broadcasts, snooze, and completion; ensure no duplicate or orphaned notifications.
+
+
+## Android reminder action lifecycle regression — 2026-12-17
+- [x] Add regression assertions for snooze validation, audio stop, persisted follow-up state, native scheduling, and old-notification dismissal order.
+- [x] Add regression assertions that completion stops audio, cancels scheduled stages and notification, queues cloud synchronization, and removes the local item last.
+- [ ] Verify the new assertions in Pages and Android GitHub Actions; no local test execution is claimed.
+- [ ] Verify repeated snooze, offline completion/sync, notification dismissal, and absence of orphaned follow-ups on a physical Android device.

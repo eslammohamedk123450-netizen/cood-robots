@@ -1286,3 +1286,37 @@ assert.match(alarmScheduler, /if \(!canScheduleExactAlarms\(context, manager\)\)
 assert.match(androidManifest, /android\.app\.action\.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED/, "Register the system event emitted when exact-alarm access is granted again");
 assert.match(androidManifest, /<receiver android:name="\.BootReceiver"[^>]*>[\s\S]*SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED/, "Reuse the existing schedule-restoration receiver instead of adding a duplicate receiver");
 assert.match(bootReceiver, /AlarmScheduler\.rescheduleAll\(context\)/, "Permission recovery must rebuild schedules through the existing restoration path");
+
+// Reminder lifecycle ordering: validate the stored reminder before side effects,
+// persist the snooze state before scheduling its follow-up, and cancel all stages
+// before removing a completed item from local storage.
+const snoozeStart = taskReceiver.indexOf('if (ACTION_SNOOZE.equals(intent.getAction()))');
+const snoozeFind = taskReceiver.indexOf('JSONObject task = TaskStore.find(context, id);', snoozeStart);
+const snoozeGuard = taskReceiver.indexOf('if (task == null || !"reminder".equals(task.optString("type"))) return;', snoozeStart);
+const snoozeStop = taskReceiver.indexOf('context.stopService(new Intent(context, AlarmPlaybackService.class));', snoozeStart);
+const snoozePersist = taskReceiver.indexOf('TaskStore.recordPendingSync(context, id, "active", next);', snoozeStart);
+const snoozeFollowUpState = taskReceiver.indexOf('TaskStore.setNextFollowUp(context, id, next);', snoozeStart);
+const snoozeSchedule = taskReceiver.indexOf('AlarmScheduler.scheduleFollowUp(context, id, next);', snoozeStart);
+const snoozeNotificationCancel = taskReceiver.indexOf('manager.cancel(id.hashCode());', snoozeStart);
+assert.ok(
+  snoozeStart >= 0 && snoozeFind > snoozeStart && snoozeGuard > snoozeFind &&
+  snoozeStop > snoozeGuard && snoozePersist > snoozeStop &&
+  snoozeFollowUpState > snoozePersist && snoozeSchedule > snoozeFollowUpState &&
+  snoozeNotificationCancel > snoozeSchedule,
+  "Snooze must validate an existing reminder, stop audio, persist active/follow-up state, schedule once, then dismiss the old notification"
+);
+
+const completionStart = taskReceiver.indexOf('if (ACTION_COMPLETE.equals(intent.getAction()) || ACTION_STOP.equals(intent.getAction()))');
+const completionStop = taskReceiver.indexOf('context.stopService(new Intent(context, AlarmPlaybackService.class));', completionStart);
+const completionCancelStages = taskReceiver.indexOf('AlarmScheduler.cancel(context, id);', completionStart);
+const completionCancelNotification = taskReceiver.indexOf('manager.cancel(id.hashCode());', completionStart);
+const completionSync = taskReceiver.indexOf('TaskStore.recordPendingSync(context, id, "completed", 0);', completionStart);
+const completionRemove = taskReceiver.indexOf('TaskStore.remove(context, id);', completionStart);
+assert.ok(
+  completionStart >= 0 && completionStop > completionStart &&
+  completionCancelStages > completionStop &&
+  completionCancelNotification > completionCancelStages &&
+  completionSync > completionCancelNotification && completionRemove > completionSync,
+  "Completion must stop audio, cancel scheduled stages and notification, queue cloud sync, then remove the local reminder"
+);
+

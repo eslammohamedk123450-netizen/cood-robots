@@ -322,3 +322,10 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 ### Overdue reminder restoration regression — 2026-12-16
 - Added a source-level regression guard for the existing `AlarmScheduler.rescheduleAll()` lifecycle: stale PendingIntents are cancelled before rebuilding; future alarms/reminders retain their scheduled time; overdue reminders resume from a persisted future follow-up, or receive one immediate follow-up when none remains.
 - This pins existing behavior rather than changing scheduling semantics. CI verification and owner-device tests for reboot, repeated broadcasts, snooze, and completion remain pending.
+
+
+### Reminder action lifecycle ordering regression — 2026-12-17
+- Added source-level ordering assertions for the existing Android snooze and completion handlers.
+- Snooze is regression-guarded to validate the reminder before side effects, persist active/follow-up state before scheduling, and dismiss the previous notification only after the follow-up is scheduled.
+- Completion is regression-guarded to stop audio, cancel all scheduled stages and the notification, queue the completion sync, and only then remove the local item.
+- No production scheduling or storage behavior changed. GitHub Actions verification and owner-device lifecycle tests remain required.
