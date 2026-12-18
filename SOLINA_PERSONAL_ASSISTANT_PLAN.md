@@ -328,4 +328,4 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - Added source-level ordering assertions for the existing Android snooze and completion handlers.
 - Snooze is regression-guarded to validate the reminder before side effects, persist active/follow-up state before scheduling, and dismiss the previous notification only after the follow-up is scheduled.
 - Completion is regression-guarded to stop audio, cancel all scheduled stages and the notification, queue the completion sync, and only then remove the local item.
-- No production scheduling or storage behavior changed. GitHub Actions verification and owner-device lifecycle tests remain required.
+- No production scheduling or storage behavior changed. Verified on 2026-12-17: Pages run #1862 passed repository checks, build, deploy, and published-bundle verification; Android run #878 passed repository regression checks, Gradle debug APK build, and artifact upload (247,031 bytes). Owner-device lifecycle tests remain required.
