@@ -24,6 +24,7 @@ public class TaskReceiver extends BroadcastReceiver {
     private static final long SNOOZE_INTERVAL = 10L * 60L * 1000L;
 
     @Override public void onReceive(Context context, Intent intent) {
+        if (intent == null) return;
         String id = intent.getStringExtra("task_id");
         if (id == null || id.trim().isEmpty()) return;
         NotificationManager manager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
