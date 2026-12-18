@@ -255,5 +255,5 @@ The approved product direction and complete phased plan are documented in [SOLIN
 ## Android reminder action lifecycle regression — 2026-12-17
 - [x] Add regression assertions for snooze validation, audio stop, persisted follow-up state, native scheduling, and old-notification dismissal order.
 - [x] Add regression assertions that completion stops audio, cancels scheduled stages and notification, queues cloud synchronization, and removes the local item last.
-- [ ] Verify the new assertions in Pages and Android GitHub Actions; no local test execution is claimed.
+- [x] Verify the new assertions in Pages run #1862 (check/build/deploy/published verification) and Android run #878 (repository checks/Gradle debug APK/artifact upload) for commit `3421040b4a9435f99c28e89b9eaf60f13d8a31ad`; APK artifact: 247,031 bytes.
 - [ ] Verify repeated snooze, offline completion/sync, notification dismissal, and absence of orphaned follow-ups on a physical Android device.
