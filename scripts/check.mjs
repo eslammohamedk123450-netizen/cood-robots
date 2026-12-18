@@ -1287,6 +1287,9 @@ assert.match(androidManifest, /android\.app\.action\.SCHEDULE_EXACT_ALARM_PERMIS
 assert.match(androidManifest, /<receiver android:name="\.BootReceiver"[^>]*>[\s\S]*SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED/, "Reuse the existing schedule-restoration receiver instead of adding a duplicate receiver");
 assert.match(bootReceiver, /AlarmScheduler\.rescheduleAll\(context\)/, "Permission recovery must rebuild schedules through the existing restoration path");
 
+// A malformed/null broadcast must not crash the non-exported task receiver.
+assert.match(taskReceiver, /@Override public void onReceive\\(Context context, Intent intent\\) \\{\\s*if \\(intent == null\\) return;\\s*String id = intent\\.getStringExtra\\("task_id"\\);/, "TaskReceiver must ignore a null broadcast before reading extras");
+
 // Reminder lifecycle ordering: validate the stored reminder before side effects,
 // persist the snooze state before scheduling its follow-up, and cancel all stages
 // before removing a completed item from local storage.
