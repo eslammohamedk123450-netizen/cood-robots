@@ -257,3 +257,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add regression assertions that completion stops audio, cancels scheduled stages and notification, queues cloud synchronization, and removes the local item last.
 - [x] Verify the new assertions in Pages run #1862 (check/build/deploy/published verification) and Android run #878 (repository checks/Gradle debug APK/artifact upload) for commit `3421040b4a9435f99c28e89b9eaf60f13d8a31ad`; APK artifact: 247,031 bytes.
 - [ ] Verify repeated snooze, offline completion/sync, notification dismissal, and absence of orphaned follow-ups on a physical Android device.
+
+
+## Null Android task-broadcast guard — 2026-12-18
+- [x] Return safely when the existing non-exported `TaskReceiver` receives a null Intent, before accessing extras; no valid reminder/alarm behavior changed.
+- [x] Add a source regression assertion for the null-Intent guard.
+- [ ] Verify the new assertion in Pages and Android GitHub Actions; no local test execution is claimed.
+- [ ] Continue physical-device checks for repeated snooze, offline completion/sync, cancellation, reboot/permission recovery, and duplicate-free follow-ups.
