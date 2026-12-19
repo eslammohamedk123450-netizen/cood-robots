@@ -335,3 +335,10 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - Added an early null-Intent return to the existing non-exported `TaskReceiver` before reading extras; valid alarm/reminder actions and their existing scheduler/store paths are unchanged.
 - Added a source regression assertion that the null guard precedes `getStringExtra("task_id")`.
 - GitHub Actions verification for this guard is pending; physical-device reminder lifecycle tests remain separate and pending.
+
+
+### CI follow-up — 2026-12-19
+- [x] Verify Pages run #1869 for main head `b7dd746b4d36111a59920a43728812a16b92dd71`: repository checks, Pages build, deploy, and published-bundle verification all succeeded.
+- [ ] Android run #879 for the null-Intent TaskReceiver guard was cancelled before its build job ran; no APK artifact was produced. The latest verified Android build remains run #878 for the prior reminder-lifecycle regression.
+- [ ] Re-run Android build and inspect the APK artifact before marking the null-Intent guard build-verified. Physical-device lifecycle checks remain separate.
+- [ ] The independent Railway status `meticulous-healing - cood-robots` is still failing; it is not a failed Pages job.
