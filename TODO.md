@@ -264,3 +264,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add a source regression assertion for the null-Intent guard.
 - [ ] Verify the new assertion in Pages and Android GitHub Actions; no local test execution is claimed.
 - [ ] Continue physical-device checks for repeated snooze, offline completion/sync, cancellation, reboot/permission recovery, and duplicate-free follow-ups.
+
+
+## CI follow-up — 2026-12-19
+- [x] Verify Pages run #1869 for main head `b7dd746b4d36111a59920a43728812a16b92dd71`: repository checks, build, deploy, and published verification passed.
+- [ ] Android run #879 for the TaskReceiver null-Intent guard was cancelled before the build job executed; no APK artifact exists for that run. Latest verified Android APK remains run #878 for the preceding reminder lifecycle assertions.
+- [ ] Re-run Android build and verify the resulting artifact before marking the null-Intent change build-verified; owner-device lifecycle testing remains pending.
+- [ ] Investigate the separate failing Railway status independently of GitHub Pages and Android Actions.
