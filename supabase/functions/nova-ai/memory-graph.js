@@ -61,10 +61,10 @@ function uniqueRows(rows, keyOf, limit) {
  * Missing, malformed, or low confidence must fail closed to clarification.
  */
 export function validateMemoryFactDeleteIndexes(proposed, factCount) {
-  const confidence = Number(proposed?.confidence);
+  const confidence = proposed?.confidence;
   if (!Array.isArray(proposed?.selected_fact_indexes) ||
       !Number.isInteger(factCount) || factCount < 1 ||
-      !Number.isFinite(confidence) || confidence < 0.55) return [];
+      typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0.55) return [];
   const indexes = proposed.selected_fact_indexes.filter((index) =>
     Number.isInteger(index) && index >= 0 && index < factCount
   );
