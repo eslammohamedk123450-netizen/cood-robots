@@ -342,3 +342,10 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [ ] Android run #879 for the null-Intent TaskReceiver guard was cancelled before its build job ran; no APK artifact was produced. The latest verified Android build remains run #878 for the prior reminder-lifecycle regression.
 - [ ] Re-run Android build and inspect the APK artifact before marking the null-Intent guard build-verified. Physical-device lifecycle checks remain separate.
 - [ ] The independent Railway status `meticulous-healing - cood-robots` is still failing; it is not a failed Pages job.
+
+
+### Strict semantic-delete confidence typing — 2026-12-20
+- Require partial-deletion confidence to be an actual finite JSON number at or above 0.55; numeric strings and booleans fail closed instead of being coerced by JavaScript.
+- Add regression cases for numeric-string and boolean confidence values while preserving the existing numeric threshold behavior.
+- This tightens the existing validator only; no schema, memory records, deletion flow, or deployed Edge Function is changed.
+- [ ] Verify repository checks and Pages/Android workflows for this main commit; live Edge Function deployment and owner-account partial-deletion verification remain separate pending steps.
