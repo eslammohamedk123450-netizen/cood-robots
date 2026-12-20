@@ -271,3 +271,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [ ] Android run #879 for the TaskReceiver null-Intent guard was cancelled before the build job executed; no APK artifact exists for that run. Latest verified Android APK remains run #878 for the preceding reminder lifecycle assertions.
 - [ ] Re-run Android build and verify the resulting artifact before marking the null-Intent change build-verified; owner-device lifecycle testing remains pending.
 - [ ] Investigate the separate failing Railway status independently of GitHub Pages and Android Actions.
+
+
+## Strict semantic-delete confidence typing — 2026-12-20
+- [x] Tighten the existing partial-memory deletion validator to accept only an actual finite numeric confidence (>= 0.55), rejecting numeric strings and booleans rather than relying on JavaScript coercion.
+- [x] Add targeted regression assertions for string and boolean confidence while retaining the exact numeric threshold test.
+- [ ] Verify GitHub Actions repository checks, Pages, and Android build for this commit; no local npm test or live Edge Function deployment is claimed.
+- [ ] Deploy and verify the guard on the live Edge Function, then complete owner-account partial-deletion tests.
