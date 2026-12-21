@@ -153,6 +153,9 @@ assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0] },
 assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: "not-a-number" }, 3), [], "Malformed confidence must never stage a partial deletion");
 assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: "0.99" }, 3), [], "String-coerced confidence must never authorize partial deletion");
 assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: true }, 3), [], "Boolean-coerced confidence must never authorize partial deletion");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: 1.01 }, 3), [], "Confidence above the probability range must never authorize partial deletion");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: Number.POSITIVE_INFINITY }, 3), [], "Infinite confidence must never authorize partial deletion");
+assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: Number.NaN }, 3), [], "NaN confidence must never authorize partial deletion");
 assert.deepEqual(validateMemoryFactDeleteIndexes({ selected_fact_indexes: [0], confidence: 0.9 }, 0), [], "Partial deletion cannot select facts from an empty graph");
 
 assert.equal(resolveMemoryFactIndex(graphFixture.facts, { fact_index: 0, fact_subject: "المشروع ألف", fact_predicate: "الميزانية", old_value: "5000" }), 0, "A fact correction must match its subject, property and previous value");
