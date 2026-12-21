@@ -278,3 +278,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add targeted regression assertions for string and boolean confidence while retaining the exact numeric threshold test.
 - [ ] Verify GitHub Actions repository checks, Pages, and Android build for this commit; no local npm test or live Edge Function deployment is claimed.
 - [ ] Deploy and verify the guard on the live Edge Function, then complete owner-account partial-deletion tests.
+
+
+## Semantic deletion confidence upper bound — 2026-12-21
+- [x] Reject confidence values above 1 in the existing partial-fact deletion validator; confidence is a probability and must remain within 0.55–1.0.
+- [x] Add regression assertions for values above 1, positive infinity, and NaN, while preserving the inclusive 0.55 threshold.
+- [ ] Verify the new regression checks in GitHub Actions; repository writes alone are not test execution.
+- [ ] Deploy and verify the updated guard on the live Edge Function, then perform owner-account partial-deletion tests.
