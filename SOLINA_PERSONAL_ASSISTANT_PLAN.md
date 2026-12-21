@@ -349,3 +349,10 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - Add regression cases for numeric-string and boolean confidence values while preserving the existing numeric threshold behavior.
 - This tightens the existing validator only; no schema, memory records, deletion flow, or deployed Edge Function is changed.
 - [ ] Verify repository checks and Pages/Android workflows for this main commit; live Edge Function deployment and owner-account partial-deletion verification remain separate pending steps.
+
+
+## Semantic deletion confidence upper bound — 2026-12-21
+- [x] Reject confidence values above 1 in the existing partial-fact deletion validator; confidence is a probability and must remain within 0.55–1.0.
+- [x] Add regression assertions for values above 1, positive infinity, and NaN, while preserving the inclusive 0.55 threshold.
+- [ ] Verify the new regression checks in GitHub Actions; repository writes alone are not test execution.
+- [ ] Deploy and verify the updated guard on the live Edge Function, then perform owner-account partial-deletion tests.
