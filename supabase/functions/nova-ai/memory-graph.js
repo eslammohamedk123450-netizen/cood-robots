@@ -64,7 +64,7 @@ export function validateMemoryFactDeleteIndexes(proposed, factCount) {
   const confidence = proposed?.confidence;
   if (!Array.isArray(proposed?.selected_fact_indexes) ||
       !Number.isInteger(factCount) || factCount < 1 ||
-      typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0.55) return [];
+      typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0.55 || confidence > 1) return [];
   const indexes = proposed.selected_fact_indexes.filter((index) =>
     Number.isInteger(index) && index >= 0 && index < factCount
   );
