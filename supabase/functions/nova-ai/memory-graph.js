@@ -142,6 +142,7 @@ export function parseMemoryModelJson(value) {
 }
 
 export function validateSemanticRecallIds(proposed, availableIds) {
+  if (!Array.isArray(availableIds)) return [];
   const allowed = new Set(availableIds.filter((id) => typeof id === "string"));
   const ids = Array.isArray(proposed?.selected_ids) ? proposed.selected_ids : [];
   return uniqueRows(ids.filter((id) => typeof id === "string" && allowed.has(id)), (id) => id, 8);
