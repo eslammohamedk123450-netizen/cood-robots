@@ -285,3 +285,9 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add regression assertions for values above 1, positive infinity, and NaN, while preserving the inclusive 0.55 threshold.
 - [ ] Verify the new regression checks in GitHub Actions; repository writes alone are not test execution.
 - [ ] Deploy and verify the updated guard on the live Edge Function, then perform owner-account partial-deletion tests.
+
+
+### Semantic recall malformed-input guard — 2026-12-22
+- [x] Reject malformed available-ID collections before constructing the semantic recall allowlist; preserve valid-array filtering, unknown-ID rejection, and deduplication.
+- [x] Add regression assertions for null and string available-ID inputs.
+- [ ] Verify the new checks in GitHub Actions and deploy/verify the updated `nova-ai` Edge Function before marking live semantic retrieval verified.
