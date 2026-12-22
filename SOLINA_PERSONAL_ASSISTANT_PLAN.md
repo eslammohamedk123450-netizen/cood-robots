@@ -356,3 +356,9 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [x] Add regression assertions for values above 1, positive infinity, and NaN, while preserving the inclusive 0.55 threshold.
 - [ ] Verify the new regression checks in GitHub Actions; repository writes alone are not test execution.
 - [ ] Deploy and verify the updated guard on the live Edge Function, then perform owner-account partial-deletion tests.
+
+
+### Semantic recall input hardening — 2026-12-22
+- The existing semantic-recall ID validator now fails closed when the available-ID collection is not an array, instead of throwing while calling `.filter()` on malformed input.
+- Added repository regression cases for null and string candidate collections; valid array behavior and owner-scoped ID allowlisting are unchanged.
+- CI verification for this commit is pending. This is source-level input hardening, not proof of live Edge Function deployment or owner-session retrieval behavior.
