@@ -291,3 +291,12 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Reject malformed available-ID collections before constructing the semantic recall allowlist; preserve valid-array filtering, unknown-ID rejection, and deduplication.
 - [x] Add regression assertions for null and string available-ID inputs.
 - [ ] Verify the new checks in GitHub Actions and deploy/verify the updated `nova-ai` Edge Function before marking live semantic retrieval verified.
+
+
+## CI and live Edge Function parity audit — 2026-12-24
+- [x] Verify Android run #887 end-to-end: repository regression checks, Gradle debug APK build, and artifact upload succeeded (247,047 bytes; expires 2027-01-05).
+- [x] Verify Pages run #1883 end-to-end: checks, build, deploy, and published-bundle verification succeeded.
+- [x] Inspect the active Supabase project and deployed `nova-ai` bundle directly. Project is ACTIVE_HEALTHY; function reports ACTIVE version 161.
+- [ ] Deploy repository memory hardening to `nova-ai`: inspected live bundle does not yet include the repository's semantic-recall non-array guard or partial-fact deletion index validator. Deployment intentionally not performed in this run.
+- [ ] Re-fetch the deployed bundle after authorized deployment and verify both guards, then perform owner-account save/recall/correction/partial-delete tests without synthetic or destructive data.
+- [ ] Physical-device reminder lifecycle tests and Phase 5 GitHub monitor implementation remain open.
