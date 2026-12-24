@@ -362,3 +362,13 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - The existing semantic-recall ID validator now fails closed when the available-ID collection is not an array, instead of throwing while calling `.filter()` on malformed input.
 - Added repository regression cases for null and string candidate collections; valid array behavior and owner-scoped ID allowlisting are unchanged.
 - CI verification for this commit is pending. This is source-level input hardening, not proof of live Edge Function deployment or owner-session retrieval behavior.
+
+
+### CI and live Edge Function parity audit — 2026-12-24
+- [x] Re-read the complete approved plan and TODO against current `main`; current head remains `29e11d62208cad31449cd44ae31a94993cf6e580`.
+- [x] Verified Android workflow run #887: repository regression checks, Java/Android SDK setup, Gradle debug APK build, and artifact upload all succeeded. Artifact `solina-android-debug-apk` is 247,047 bytes and expires 2027-01-05.
+- [x] Verified Pages workflow run #1883: repository checks, build, deploy, and published-bundle verification all succeeded.
+- [x] Inspected the active Supabase `nova-ai` Edge Function bundle directly. Project status is ACTIVE_HEALTHY and the function reports ACTIVE version 161, but its deployed `memory-graph.js` still calls `availableIds.filter(...)` without the repository's non-array guard. Its deployed `index.ts` also does not import or call `validateMemoryFactDeleteIndexes`; the current repository source does. Therefore the 2026-12-20/21 partial-delete hardening and 2026-12-22 recall-input hardening are CI-verified in source but are not present in the inspected live bundle.
+- [ ] Deploy the reviewed repository Edge Function bundle only after explicit deployment authorization; then fetch the live bundle again and verify both guards are present. Do not mark live memory hardening complete before this parity check.
+- [ ] Owner-account end-to-end memory tests remain pending; no real owner data was changed during this audit.
+- [ ] No production code, database rows, schema, or secrets were changed in this audit. Monitoring implementation and physical-device reminder tests remain open.
