@@ -300,3 +300,13 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [ ] Deploy repository memory hardening to `nova-ai`: inspected live bundle does not yet include the repository's semantic-recall non-array guard or partial-fact deletion index validator. Deployment intentionally not performed in this run.
 - [ ] Re-fetch the deployed bundle after authorized deployment and verify both guards, then perform owner-account save/recall/correction/partial-delete tests without synthetic or destructive data.
 - [ ] Physical-device reminder lifecycle tests and Phase 5 GitHub monitor implementation remain open.
+
+
+## Live Edge Function parity re-check — 2026-12-25
+- [x] Inspect current main head `fccfc907729a8a2606c17ef2312dc1a7f96632c2` and the complete approved plan/TODO.
+- [x] Verify Pages run 51552251975: repository check, build, deploy, and published verification all passed for the audited head.
+- [x] Compare all five deployed `nova-ai` files: three are identical to main; `index.ts` and `memory-graph.js` are not.
+- [x] Confirm the live version 161 bundle lacks both the malformed semantic-recall candidate-list guard and the partial-fact deletion validator/import/call. Do not mark either protection live.
+- [ ] No Android run was returned for this documentation head; produce and verify a fresh APK after a code change or eligible workflow run.
+- [ ] Obtain explicit authorization before replacing the live `nova-ai` function; then re-fetch its bundle and verify parity before non-destructive owner-account memory tests.
+- [ ] Keep physical-device reminder tests and Phase 5 GitHub monitoring open. No production data or secrets were changed.
