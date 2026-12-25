@@ -372,3 +372,13 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [ ] Deploy the reviewed repository Edge Function bundle only after explicit deployment authorization; then fetch the live bundle again and verify both guards are present. Do not mark live memory hardening complete before this parity check.
 - [ ] Owner-account end-to-end memory tests remain pending; no real owner data was changed during this audit.
 - [ ] No production code, database rows, schema, or secrets were changed in this audit. Monitoring implementation and physical-device reminder tests remain open.
+
+
+### Live Edge Function parity re-check — 2026-12-25
+- [x] Re-read the complete approved plan and TODO and inspect the current `main` head: `fccfc907729a8a2606c17ef2312dc1a7f96632c2`.
+- [x] Verified Pages workflow run 51552251975 for this head: check, build, deploy, and published-bundle verification jobs all completed successfully.
+- [x] Compared all five deployed `nova-ai` source files with the corresponding `main` files. `conversation-intent.js`, `memory-utils.js`, and `semantic-tool-planner.js` are byte-identical; `index.ts` and `memory-graph.js` differ.
+- [x] Confirmed the active deployed function is version 161. Its deployed `memory-graph.js` lacks the repository's malformed-available-ID array guard and `validateMemoryFactDeleteIndexes`; deployed `index.ts` lacks the corresponding import and call site. The partial-deletion and malformed-recall protections therefore remain source/CI changes, not live protections.
+- [ ] Android workflow was not present among push runs for this documentation head; no new APK is claimed.
+- [ ] Deploy the reviewed repository bundle only after explicit deployment authorization. Afterward, fetch the live bundle again and verify exact source parity before live owner-account memory tests.
+- [ ] Continue owner-device conversation tests, reminder lifecycle tests, and the Phase 5 durable GitHub monitor. No production code, user records, schema, or secrets were changed in this audit.
