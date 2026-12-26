@@ -382,3 +382,9 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [ ] Android workflow was not present among push runs for this documentation head; no new APK is claimed.
 - [ ] Deploy the reviewed repository bundle only after explicit deployment authorization. Afterward, fetch the live bundle again and verify exact source parity before live owner-account memory tests.
 - [ ] Continue owner-device conversation tests, reminder lifecycle tests, and the Phase 5 durable GitHub monitor. No production code, user records, schema, or secrets were changed in this audit.
+
+## Edge Function partial-delete wiring regression — 2026-12-26
+- Added a repository regression assertion that the `nova-ai` entrypoint imports `validateMemoryFactDeleteIndexes` from the existing memory-graph module and invokes it before staging a partial-fact deletion confirmation; the fail-closed empty-selection path must precede the pending deletion write.
+- GitHub Pages run 51930803413 passed repository checks, build, deploy, and published verification for the assertion commit. Android run 51930803409 passed repository regression checks and is still building the debug APK; do not claim the APK until Gradle and artifact upload complete.
+- Rechecked the five deployed `nova-ai` files against `main`: `conversation-intent.js`, `memory-utils.js`, and `semantic-tool-planner.js` are byte-identical; `index.ts` and `memory-graph.js` differ. The active deployed function remains version 161 and lacks both memory hardening guards.
+- No deployment was performed because explicit production deployment authorization is still absent. Next: obtain authorization, deploy the reviewed function bundle, re-fetch all five files, verify exact parity, then perform non-destructive owner-account memory tests.
