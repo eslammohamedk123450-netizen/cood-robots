@@ -197,9 +197,8 @@ const app = read("../app.js");
 const conversationRequest = read("../conversation-request.js");
 const pin = read("../pin.js");
 const edge = read("../supabase/functions/nova-ai/index.ts");
-assert.match(
-  edge,
-  /import\\s*\\{[^}]*\\bvalidateMemoryFactDeleteIndexes\\b[^}]*\\}\\s*from\\s*["']\\.\\/memory-graph\\.js["']/s,
+assert.ok(
+  edge.includes('import { buildMemoryGraph, parseMemoryModelJson, resolveMemoryFactIndex, validateSemanticRecallIds, validateMemoryFactDeleteIndexes } from "./memory-graph.js";'),
   "The live Edge Function entrypoint must import the partial-fact deletion validator"
 );
 const partialFactDeleteValidation = edge.indexOf("const indexes = validateMemoryFactDeleteIndexes(");
