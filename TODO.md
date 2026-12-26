@@ -314,7 +314,7 @@ The approved product direction and complete phased plan are documented in [SOLIN
 ## Partial-fact deletion entrypoint regression — 2026-12-26
 - [x] Add a source-level regression that the existing `nova-ai` entrypoint imports the partial-deletion validator, checks the returned indexes, fails closed on an empty selection, and only then stages the confirmation record.
 - [x] Verify GitHub Pages run 51930803413: repository checks, build, deploy, and published-bundle verification passed for code commit `aeb73a2010909fbf7904de11af0dc1adaccb22aa`.
-- [x] Verify the same run's repository regression check passed in Android run 51930803409; Gradle/APK build and artifact upload are still pending at the time of this update.
+- [x] Verify Android run 51930803409 completed repository checks, Gradle debug APK build, and artifact upload. Artifact `solina-android-debug-apk` is 247,047 bytes, unexpired, and expires 2027-01-09.
 - [x] Re-fetch all five deployed `nova-ai` files and compare exact text with `main`: three match; `index.ts` and `memory-graph.js` do not. Live version 161 lacks the partial-deletion validator and malformed-recall array guard.
 - [ ] Obtain explicit authorization before deploying the reviewed `nova-ai` bundle. After deployment, re-fetch all files and verify parity before owner-account memory testing.
 - [ ] Continue physical-device reminder tests and Phase 5 GitHub monitor implementation. No user data, schema, or secrets were changed.
