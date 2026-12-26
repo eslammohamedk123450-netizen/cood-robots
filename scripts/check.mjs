@@ -197,6 +197,20 @@ const app = read("../app.js");
 const conversationRequest = read("../conversation-request.js");
 const pin = read("../pin.js");
 const edge = read("../supabase/functions/nova-ai/index.ts");
+assert.match(
+  edge,
+  /import\\s*\\{[^}]*\\bvalidateMemoryFactDeleteIndexes\\b[^}]*\\}\\s*from\\s*["']\\.\\/memory-graph\\.js["']/s,
+  "The live Edge Function entrypoint must import the partial-fact deletion validator"
+);
+const partialFactDeleteValidation = edge.indexOf("const indexes = validateMemoryFactDeleteIndexes(");
+const partialFactDeleteFailClosed = edge.indexOf("if (!indexes.length)", partialFactDeleteValidation);
+const partialFactDeleteStage = edge.indexOf('pending_action: "delete_fact_confirmation"', partialFactDeleteFailClosed);
+assert.ok(
+  partialFactDeleteValidation >= 0 &&
+  partialFactDeleteFailClosed > partialFactDeleteValidation &&
+  partialFactDeleteStage > partialFactDeleteFailClosed,
+  "Partial-fact deletion must validate selected indexes and fail closed before staging a confirmation"
+);
 const toolPlanner = read("../supabase/functions/nova-ai/semantic-tool-planner.js");
 const memoryUtils = read("../supabase/functions/nova-ai/memory-utils.js");
 const taskManager = read("../task-manager.js");
