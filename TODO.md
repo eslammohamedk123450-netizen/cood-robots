@@ -318,3 +318,13 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Re-fetch all five deployed `nova-ai` files and compare exact text with `main`: three match; `index.ts` and `memory-graph.js` do not. Live version 161 lacks the partial-deletion validator and malformed-recall array guard.
 - [ ] Obtain explicit authorization before deploying the reviewed `nova-ai` bundle. After deployment, re-fetch all files and verify parity before owner-account memory testing.
 - [ ] Continue physical-device reminder tests and Phase 5 GitHub monitor implementation. No user data, schema, or secrets were changed.
+
+## SOLINA scheduled verification — 2026-12-27
+- [x] Re-read the complete approved product plan and TODO against current `main`; confirmed the latest repository head before this audit was `914da543bec09dfff19aaddae5908f9062748b14` (documentation-only follow-up after the verified code commit).
+- [x] Verify code commit `aeb73a2010909fbf7904de11af0dc1adaccb22aa`: Pages run 51930803413 passed repository checks, build, deploy, and published-bundle verification; Android run 51930803409 passed repository regression checks, Gradle debug APK build, and artifact upload.
+- [x] Verify documentation-head Pages run 51930972739 passed repository checks, build, deploy, and published-bundle verification.
+- [x] Re-fetch live `nova-ai`: ACTIVE version 161, updated 2026-11-29; all five deployed source files are available for comparison. `memory-graph.js` and `index.ts` differ from `main`; the live files do not contain the semantic-recall array guard or partial-fact deletion validator/import/call. The three other files previously audited remain matching.
+- [x] Correct Phase 2 plan status: version 161 is the live baseline, not version 148; the newer two memory-hardening changes remain repository-only until deployment is authorized and verified.
+- [ ] Obtain explicit authorization before replacing live `nova-ai`; then re-fetch the deployed bundle and compare every file with `main` before owner-account save/recall/correction/partial-delete verification.
+- [ ] Continue owner-device reminder lifecycle and conversation-continuity tests. Phase 5 durable GitHub monitor and Phase 6 latency/cost measurements remain unimplemented.
+- [ ] No production code, user data, schema, secrets, or hosted function were changed in this run. No new code commit was made; this run corrected stale plan metadata and recorded verified CI/live parity evidence.
