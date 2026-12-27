@@ -140,7 +140,7 @@ Priority: highest.
 Acceptance: Solina answers casual conversation naturally, continues an indicated topic, and does not bring up work unless relevant. Shared response guidance, deterministic discussion guards, explicit-history archive gating, and user-first message-count/budget trimming are implemented; owner-device dialogue verification remains pending.
 
 ### Phase 2 — Exact personal memory
-Status: implementation is present in the current Edge Function; live version 148 was confirmed on 2026-11-30. Owner-account end-to-end voice verification remains pending.
+Status: core exact-memory implementation is present in the current Edge Function; live version 161 was confirmed on 2026-12-27. The deployed bundle is not yet in parity with main: its memory-graph.js and index.ts are older and lack the newer malformed semantic-recall input guard and partial-fact deletion validator/import/call. Do not mark those two hardening changes as live until an authorized deployment is verified. Owner-account end-to-end voice verification remains pending.
 - [x] Shared Arabic memory utilities normalize Arabic-Indic digits, common Arabic letter variants, diacritics, and colloquial command forms.
 - [x] Explicit save phrases ("خليكي فاكرة", "احفظي", "سجلي") save the exact supplied text without asking an AI model to interpret it.
 - [x] Spoken number sequences are categorized as reference memories while preserving their original wording exactly.
