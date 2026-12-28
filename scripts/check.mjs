@@ -97,6 +97,8 @@ assert.equal(shouldPlanToolRequest("إيه اللي بيحصل في السودا
 
 assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.98, memory_content: "15/5 15 6 15 1", conversation_relation: "new_topic" }, "طيب احفظي الرقم ده عندك 15/5 15 6 15 1")?.memory_content, "15/5 15 6 15 1", "AI memory saves must preserve an exact source-grounded value");
 assert.equal(validateConversationIntent({ intent: "save_memory", confidence: 0.99, memory_content: "98765", conversation_relation: "new_topic" }, "احفظي الرقم 12345"), null, "The AI must not save values that are not present in the user's words");
+assert.equal(validateConversationIntent({ intent: "archive_item", confidence: "0.99", target_description: "معلومة مانجو" }, "امسحي معلومة مانجو"), null, "Action intent confidence must be a JSON number, not a numeric string");
+assert.equal(validateConversationIntent({ intent: "archive_item", confidence: true, target_description: "معلومة مانجو" }, "امسحي معلومة مانجو"), null, "Boolean confidence must never authorize a personal-data action");
 assert.equal(parseExplicitMemorySave("احفظي عندك احمد مرتبط بالرقم 1 2 8 4 3 محمد مرتبط بالرقم 51 9 2 7"), "احمد مرتبط بالرقم 1 2 8 4 3 محمد مرتبط بالرقم 51 9 2 7", "Explicit multi-fact saves must be extracted deterministically when the intent model fails or misclassifies");
 assert.equal(parseExplicitMemorySave("احفظي الرقم ده 15 6 1 5"), "الرقم ده 15 6 1 5", "Save fallback must preserve the complete numeric payload without guessing");
 assert.equal(parseExplicitMemorySave("خلينا نغير الموضوع احفظي الرقم 1 2 3"), "الرقم 1 2 3", "A save command after topic-switch wording must not be mistaken for memory recall");
@@ -1228,6 +1230,8 @@ assert.match(SEMANTIC_TOOL_PLANNING_INSTRUCTION, /Do not use fixed keyword lists
 assert.match(SEMANTIC_TOOL_PLANNING_INSTRUCTION, /recent dialogue/, "Tool planning must resolve follow-ups using recent dialogue");
 const semanticResearchPlan = validateSemanticToolPlan({ confidence: 0.96, tools: [{ name: "web_search", query: "latest OpenAI product releases and research updates", freshness: "last_7_days" }] });
 assert.deepEqual(semanticResearchPlan.tools, [{ name: "web_search", query: "latest OpenAI product releases and research updates", freshness: "last_7_days" }], "The semantic planner must preserve an AI-selected research query and time window");
+assert.equal(validateSemanticToolPlan({ confidence: "0.99", tools: [{ name: "web_search", query: "latest news" }] }), null, "Semantic tool plans must reject numeric-string confidence");
+assert.equal(validateSemanticToolPlan({ confidence: true, tools: [{ name: "web_search", query: "latest news" }] }), null, "Boolean confidence must never authorize an external tool call");
 const semanticClockPlan = validateSemanticToolPlan({ confidence: 0.99, tools: [{ name: "device_clock" }] });
 assert.equal(semanticClockPlan.tools[0].name, "device_clock", "Current local time must be selected as a device tool by semantic intent");
 const semanticPrayerPlan = validateSemanticToolPlan({ confidence: 0.94, tools: [{ name: "prayer_times", city: "المحلة الكبرى", prayer: "fajr", answer_mode: "countdown" }] });

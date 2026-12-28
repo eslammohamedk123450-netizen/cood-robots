@@ -19,7 +19,7 @@ Legend: [x] implemented or deployed; [ ] not yet implemented or not yet verified
 - [x] Add owner-only RLS policies for provider keys, models, preferences and the memory table.
 - [x] Keep one unified owner-scoped personal-items table for explicit notes, reminders, alarms and tasks.
 - [x] Add Vault-backed secret storage/retrieval SQL functions callable only by service_role.
-- [x] Deploy `nova-ai` Edge Function; latest verified deployment is active version 148 (confirmed 2026-11-30) and validates the bearer session with Supabase Auth.
+- [x] Deploy `nova-ai` Edge Function; latest inspected live deployment is ACTIVE version 161 (confirmed 2026-12-27) and validates the bearer session with Supabase Auth. The live `index.ts` and `memory-graph.js` still differ from `main`; current repository memory-hardening changes are not live until an authorized deployment and parity verification.
 - [x] Commit the deployed Edge Function source and the applied SQL migration history under `supabase/`.
 - [x] Add multiple provider-key records, server-side model discovery, per-model enable/disable, and automatic fallback across enabled models.
 - [x] Add provider dropdown presets for Gemini, OpenRouter, OpenAI, Claude/Anthropic and custom OpenAI-compatible endpoints.
@@ -328,3 +328,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [ ] Obtain explicit authorization before replacing live `nova-ai`; then re-fetch the deployed bundle and compare every file with `main` before owner-account save/recall/correction/partial-delete verification.
 - [ ] Continue owner-device reminder lifecycle and conversation-continuity tests. Phase 5 durable GitHub monitor and Phase 6 latency/cost measurements remain unimplemented.
 - [ ] No production code, user data, schema, secrets, or hosted function were changed in this run. No new code commit was made; this run corrected stale plan metadata and recorded verified CI/live parity evidence.
+
+
+## Strict model-confidence typing — 2026-12-28
+- [x] Harden conversation-intent and semantic-tool-plan validators to reject confidence values that are strings or booleans; only finite numeric JSON values in 0–1 are accepted.
+- [x] Add regression cases for numeric-string and boolean confidence on memory/archive action proposals and semantic web-search plans.
+- [ ] Verify repository regression checks, Pages build/deploy, and Android APK build/artifact upload for this commit. Source edits alone are not test execution.
+- [ ] Keep live `nova-ai` parity pending: version 161 remains active and its `index.ts` and `memory-graph.js` differ from `main`. Deployment requires explicit authorization, then full five-file parity verification.

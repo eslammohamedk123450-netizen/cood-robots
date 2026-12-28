@@ -33,8 +33,8 @@ export function validateConversationIntent(value, latestUserText, hasPendingActi
   const intent = String(value.intent || "");
   if (!ALLOWED_INTENTS.has(intent)) return null;
 
-  const confidence = Number(value.confidence);
-  if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) return null;
+  const confidence = value.confidence;
+  if (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) return null;
 
   const relation = ALLOWED_RELATIONS.has(value.conversation_relation)
     ? value.conversation_relation

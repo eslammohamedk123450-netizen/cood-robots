@@ -14,8 +14,8 @@ const ALLOWED_FRESHNESS = new Set(["any", "last_5_days", "last_7_days", "last_30
 const ALLOWED_PRAYERS = new Set(["fajr", "dhuhr", "asr", "maghrib", "isha"]);
 export function validateSemanticToolPlan(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
-  const confidence = Number(value.confidence);
-  if (!Number.isFinite(confidence) || confidence < 0 || confidence > 1) return null;
+  const confidence = value.confidence;
+  if (typeof confidence !== "number" || !Number.isFinite(confidence) || confidence < 0 || confidence > 1) return null;
   const needsClarification = value.needs_clarification === true;
   const clarification = typeof value.clarification === "string" ? value.clarification.trim().slice(0, 500) : "";
   if (needsClarification) return { confidence, tools: [], needs_clarification: true, clarification };

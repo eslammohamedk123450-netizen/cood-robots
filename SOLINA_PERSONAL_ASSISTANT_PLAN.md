@@ -388,3 +388,9 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - GitHub Pages run 51930803413 passed repository checks, build, deploy, and published verification for the assertion commit. Android run 51930803409 completed successfully through Gradle debug APK build and artifact upload; artifact `solina-android-debug-apk` is 247,047 bytes, unexpired, and expires 2027-01-09.
 - Rechecked the five deployed `nova-ai` files against `main`: `conversation-intent.js`, `memory-utils.js`, and `semantic-tool-planner.js` are byte-identical; `index.ts` and `memory-graph.js` differ. The active deployed function remains version 161 and lacks both memory hardening guards.
 - No deployment was performed because explicit production deployment authorization is still absent. Next: obtain authorization, deploy the reviewed function bundle, re-fetch all five files, verify exact parity, then perform non-destructive owner-account memory tests.
+
+
+## Strict model-confidence typing — 2026-12-28
+- Require `validateConversationIntent` and `validateSemanticToolPlan` to accept confidence only as an actual finite JSON number in the inclusive 0–1 range; numeric strings and booleans now fail closed instead of being coerced by JavaScript.
+- Add regression assertions proving malformed confidence cannot authorize memory/archive actions or web/device tool plans, while existing numeric confidence paths remain unchanged.
+- This is input-boundary hardening only: no action schemas, model prompts, memory records, providers, or routing thresholds change. GitHub Actions verification is pending for this commit.
