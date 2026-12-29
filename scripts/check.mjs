@@ -932,6 +932,8 @@ assert.match(edge, /memoryGraphMetadata/, "Explicit memory metadata must persist
 assert.match(edge, /memory_graph: memoryGraph/, "Memory category and semantic graph must be persisted with the original note");
 assert.match(edge, /if \(itemType === "note" && typeof metadata\.memory_kind !== "string"\)/, "Manually saved notebook entries must receive the same category organization");
 assert.match(edge, /resolveMemoryFactIndex\(facts, semanticCorrection\)/, "AI correction must resolve the exact fact before updating a multi-fact note");
+assert.match(edge, /const confidence = semanticCorrection\?\.confidence;/, "Memory correction must preserve the raw model confidence type instead of coercing strings or booleans");
+assert.match(edge, /selectedCorrectionIds\.length === 1 && typeof confidence === "number" && Number\.isFinite\(confidence\) && confidence >= 0\.55/, "Memory correction must execute only with a finite numeric confidence at or above the existing threshold");
 assert.match(edge, /selectedCorrectionIds\.length !== 1/, "AI correction must stop and ask when it cannot resolve exactly one target memory");
 assert.match(edge, /usableModels\.slice\(0, Math\.max\(1, Math\.min\(2, maxAttempts\)\)\)/, "Memory interpretation must support one fast preferred-model attempt and a bounded fallback over usable providers");
 assert.match(edge, /AbortSignal\.timeout\(timeoutMs\)/, "Memory interpretation must use its configurable latency budget");
