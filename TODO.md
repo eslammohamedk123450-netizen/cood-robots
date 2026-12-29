@@ -335,3 +335,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add regression cases for numeric-string and boolean confidence on memory/archive action proposals and semantic web-search plans.
 - [ ] Verify repository regression checks, Pages build/deploy, and Android APK build/artifact upload for this commit. Source edits alone are not test execution.
 - [ ] Keep live `nova-ai` parity pending: version 161 remains active and its `index.ts` and `memory-graph.js` differ from `main`. Deployment requires explicit authorization, then full five-file parity verification.
+
+
+## Memory correction confidence type guard — 2026-12-29
+- [x] Remove `Number(...)` coercion from the semantic correction confidence gate; only actual finite numeric confidence >= 0.55 can proceed, while exact-target and evidence-grounding checks remain unchanged.
+- [x] Add regression assertions for raw confidence type preservation and the numeric-only correction gate.
+- [ ] Verify GitHub Actions repository checks, Pages build/deploy/published verification, and Android regression/Gradle/APK artifact for the final code head.
+- [ ] Do not claim this guard is live: Supabase `nova-ai` version 161 remains behind `main`; deployment still requires explicit authorization and post-deploy five-file parity verification.
