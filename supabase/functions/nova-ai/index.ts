@@ -1812,7 +1812,7 @@ Deno.serve(async (req: Request) => {
           console.warn("NOVA_MEMORY_CORRECTION_RESOLUTION_FALLBACK", String(error).slice(0, 180));
         }
         const selectedCorrectionIds = validateSemanticRecallIds(semanticCorrection, (correctionNotes || []).map((note: any) => note.id));
-        const confidence = Number(semanticCorrection?.confidence);
+        const confidence = semanticCorrection?.confidence;
         const newValue = typeof semanticCorrection?.new_value === "string" ? semanticCorrection.new_value.trim().slice(0, 500) : "";
         const newValueEvidence = typeof semanticCorrection?.new_value_evidence === "string" ? semanticCorrection.new_value_evidence.trim().slice(0, 300) : "";
         const evidenceIsInCommand = Boolean(newValueEvidence) &&
@@ -1829,7 +1829,7 @@ Deno.serve(async (req: Request) => {
           });
           return json({ reply: "لقيت أكتر من معلومة ممكن تقصدها، ومش هغيّر حاجة بالتخمين:\\n" + options.join("\\n") + "\\nحدد المعلومة المقصودة.", memory_corrected: false, correction_needs_clarification: true }, 200, origin);
         }
-        if (selectedCorrectionIds.length === 1 && Number.isFinite(confidence) && confidence >= 0.55 && newValue && evidenceIsInCommand && newValueIsGrounded) {
+        if (selectedCorrectionIds.length === 1 && typeof confidence === "number" && Number.isFinite(confidence) && confidence >= 0.55 && newValue && evidenceIsInCommand && newValueIsGrounded) {
           const target: any = (correctionNotes || []).find((note: any) => note.id === selectedCorrectionIds[0]);
           if (target) {
             let graph: any = target.metadata?.memory_graph;
