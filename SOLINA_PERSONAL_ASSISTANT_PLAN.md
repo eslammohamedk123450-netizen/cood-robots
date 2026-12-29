@@ -394,3 +394,10 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - Require `validateConversationIntent` and `validateSemanticToolPlan` to accept confidence only as an actual finite JSON number in the inclusive 0–1 range; numeric strings and booleans now fail closed instead of being coerced by JavaScript.
 - Add regression assertions proving malformed confidence cannot authorize memory/archive actions or web/device tool plans, while existing numeric confidence paths remain unchanged.
 - This is input-boundary hardening only: no action schemas, model prompts, memory records, providers, or routing thresholds change. GitHub Actions verification is pending for this commit.
+
+
+### Memory correction confidence type guard — 2026-12-29
+- [x] Remove JavaScript numeric coercion from semantic memory-correction confidence; correction now requires an actual finite numeric value and retains the existing 0.55 threshold, grounding checks, and single-target requirement.
+- [x] Add source regression assertions for raw confidence preservation and the numeric-only execution gate.
+- [ ] Verify repository checks, Pages build/deploy, and Android regression/APK workflows for the resulting main head before marking this regression verified.
+- [ ] Live `nova-ai` version 161 still lacks the latest repository `index.ts` and `memory-graph.js` changes; this correction guard is repository-only until deployment is explicitly authorized and parity is rechecked.
