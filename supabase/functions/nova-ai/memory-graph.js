@@ -94,7 +94,7 @@ export function buildMemoryGraph(originalText, proposed) {
     context: clean(item?.context, 300),
     qualifiers: Array.isArray(item?.qualifiers) ? item.qualifiers.map((v) => clean(v, 120)).filter(Boolean).slice(0, 8) : [],
     evidence: clean(item?.evidence, 500),
-    confidence: Number.isFinite(Number(item?.confidence)) ? Math.max(0, Math.min(1, Number(item.confidence))) : 0.5,
+    confidence: typeof item?.confidence === "number" && Number.isFinite(item.confidence) ? Math.max(0, Math.min(1, item.confidence)) : 0.5,
   })).filter((item) => item.subject && item.predicate && item.value && item.evidence &&
     normalizedSource.includes(normalizeEvidence(item.subject)) &&
     normalizedSource.includes(normalizeEvidence(item.evidence)) &&

@@ -141,6 +141,10 @@ const graphFixture = buildMemoryGraph("المشروع ألف ميزانيته 50
   relations: [{ from: "المشروع ألف", relation: "له ميزانية", to: "5000 جنيه", evidence: "ميزانيته 5000 جنيه" }],
 });
 assert.equal(graphFixture.source_text, "المشروع ألف ميزانيته 5000 جنيه وموعده الخميس، والمشروع باء ميزانيته 7000 جنيه.", "Semantic indexing must preserve the complete original memory");
+assert.equal(buildMemoryGraph("المشروع ألف ميزانيته 5000 جنيه.", { facts: [{ subject: "المشروع ألف", predicate: "الميزانية", value: "5000", evidence: "ميزانيته 5000 جنيه", confidence: "0.99" }] }).facts[0].confidence, 0.5, "Semantic graph confidence must reject numeric strings instead of coercing them");
+assert.equal(buildMemoryGraph("المشروع ألف ميزانيته 5000 جنيه.", { facts: [{ subject: "المشروع ألف", predicate: "الميزانية", value: "5000", evidence: "ميزانيته 5000 جنيه", confidence: true }] }).facts[0].confidence, 0.5, "Semantic graph confidence must reject booleans instead of coercing them");
+assert.equal(buildMemoryGraph("المشروع ألف ميزانيته 5000 جنيه.", { facts: [{ subject: "المشروع ألف", predicate: "الميزانية", value: "5000", evidence: "ميزانيته 5000 جنيه", confidence: 0.91 }] }).facts[0].confidence, 0.91, "Semantic graph confidence must preserve finite numeric confidence");
+
 assert.equal(graphFixture.facts.length, 3, "Semantic indexing must preserve distinct facts from one sentence");
 assert.equal(graphFixture.facts[0].subject, "المشروع ألف", "Each value must remain attached to its correct subject");
 assert.equal(graphFixture.facts[2].subject, "المشروع باء", "Similar properties must not merge facts belonging to different subjects");

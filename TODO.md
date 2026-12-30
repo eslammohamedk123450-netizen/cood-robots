@@ -342,3 +342,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add regression assertions for raw confidence type preservation and the numeric-only correction gate.
 - [ ] Verify GitHub Actions repository checks, Pages build/deploy/published verification, and Android regression/Gradle/APK artifact for the final code head.
 - [ ] Do not claim this guard is live: Supabase `nova-ai` version 161 remains behind `main`; deployment still requires explicit authorization and post-deploy five-file parity verification.
+
+
+## Semantic graph confidence type hardening — 2026-12-30
+- [x] Stop coercing model-provided semantic fact confidence from strings/booleans into numbers; accept finite numeric JSON values only and retain the existing 0.5 fallback for malformed metadata.
+- [x] Add regression assertions for string, boolean, and valid numeric confidence.
+- [ ] Await GitHub Actions verification for the main commit; no test success is claimed before the workflow completes.
+- [ ] Live Supabase nova-ai parity remains separate and pending: metadata reports ACTIVE version 161, but the five deployed source files do not all exactly match main; no production deployment was performed.
