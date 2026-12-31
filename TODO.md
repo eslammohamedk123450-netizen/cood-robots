@@ -347,7 +347,7 @@ The approved product direction and complete phased plan are documented in [SOLIN
 ## Semantic graph confidence type hardening — 2026-12-30
 - [x] Stop coercing model-provided semantic fact confidence from strings/booleans into numbers; accept finite numeric JSON values only and retain the existing 0.5 fallback for malformed metadata.
 - [x] Add regression assertions for string, boolean, and valid numeric confidence.
-- [ ] Await GitHub Actions verification for the main commit; no test success is claimed before the workflow completes.
+- [x] Verified on main commit `92bd2b701eb0f18c7b974c63fe3749bc157dfaca`: Android run #893 and Pages run #1901 completed successfully. Newly added Infinity/NaN/range edge cases remain pending a separate CI result.
 - [ ] Live Supabase nova-ai parity remains separate and pending: metadata reports ACTIVE version 161, but the five deployed source files do not all exactly match main; no production deployment was performed.
 
 
