@@ -408,3 +408,8 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - [x] Add regression coverage for numeric strings, booleans, and valid numeric confidence values.
 - [ ] Verify the new regression suite and Android/Pages workflows for the resulting main commit before treating the change as CI-verified.
 - [ ] This source-only hardening does not change the live nova-ai deployment; the live function remains version 161 and its five-file source parity must be rechecked after any separately authorized deployment.
+
+
+### Semantic graph confidence edge-case regression — 2026-12-31
+- [x] Extend semantic graph confidence tests to cover `Infinity`, `NaN`, and numeric values outside 0–1; preserve the implementation's existing neutral fallback and clamping behavior.
+- [ ] Verify repository regression checks, Pages build/deploy/published verification, and Android regression/APK artifact for this main commit before marking the new cases CI-verified.
