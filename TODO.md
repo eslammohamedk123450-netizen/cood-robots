@@ -349,3 +349,8 @@ The approved product direction and complete phased plan are documented in [SOLIN
 - [x] Add regression assertions for string, boolean, and valid numeric confidence.
 - [ ] Await GitHub Actions verification for the main commit; no test success is claimed before the workflow completes.
 - [ ] Live Supabase nova-ai parity remains separate and pending: metadata reports ACTIVE version 161, but the five deployed source files do not all exactly match main; no production deployment was performed.
+
+
+## Semantic graph confidence edge cases — 2026-12-31
+- [x] Add regression coverage for `Infinity` and `NaN` fallback to 0.5, and for finite out-of-range values clamping to 0–1.
+- [ ] Verify the new cases through GitHub Actions on the final main head; source assertions alone are not a passing test run.
