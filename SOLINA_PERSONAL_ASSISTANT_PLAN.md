@@ -406,7 +406,7 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 ### Semantic graph confidence type hardening — 2026-12-30
 - [x] Reject numeric-string and boolean model confidence values while constructing semantic memory facts; only finite JSON numbers are preserved (bounded to 0–1), and malformed values use the existing neutral fallback of 0.5.
 - [x] Add regression coverage for numeric strings, booleans, and valid numeric confidence values.
-- [ ] Verify the new regression suite and Android/Pages workflows for the resulting main commit before treating the change as CI-verified.
+- [x] Verified on main commit `92bd2b701eb0f18c7b974c63fe3749bc157dfaca`: Android run #893 and Pages run #1901 completed successfully; the additional Infinity/NaN/range edge cases are tracked separately below and await their own CI run.
 - [ ] This source-only hardening does not change the live nova-ai deployment; the live function remains version 161 and its five-file source parity must be rechecked after any separately authorized deployment.
 
 
