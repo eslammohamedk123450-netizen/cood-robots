@@ -359,5 +359,5 @@ The approved product direction and complete phased plan are documented in [SOLIN
 ## Ambiguous memory-correction index type hardening — 2027-01-01
 - [x] Stop coercing model-proposed `fact_index` strings/booleans into numbers; ambiguous corrections now require an actual integer index or a unique subject/predicate/old-value match.
 - [x] Add regression assertions for numeric-string, boolean, and valid numeric indexes against two facts sharing the same subject and predicate.
-- [ ] Verify repository regression checks, Pages build/deploy/published verification, and Android regression/APK build for this main commit.
+- [ ] Verify repository regression checks, Pages build/deploy/published verification, and Android regression/APK build for the final test commit `35d119e8dfb85b8f6732fffb1864a442be9c7cf6`.
 - [ ] Live `nova-ai` remains ACTIVE version 161; exact comparison of all five deployed files against `main` shows only `memory-utils.js` matches. Do not deploy without explicit authorization; after authorization, verify all five files before owner-account memory tests.
