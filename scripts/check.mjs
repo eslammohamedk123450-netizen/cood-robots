@@ -173,6 +173,14 @@ assert.equal(resolveMemoryFactIndex(graphFixture.facts, { fact_index: 0, fact_su
 assert.equal(resolveMemoryFactIndex(graphFixture.facts, { fact_index: 0 }), -1, "A bare model index must not choose among multiple facts");
 assert.equal(resolveMemoryFactIndex([graphFixture.facts[0]], { fact_index: 0 }), 0, "A single-fact note may be corrected without redundant selectors");
 assert.equal(resolveMemoryFactIndex(graphFixture.facts, { old_value: "٥٠٠٠" }), 0, "Arabic numeral variants must resolve to the same stored numeric value");
+const ambiguousCorrectionFacts = [
+  { subject: "المشروع", predicate: "الميزانية", value: "5000" },
+  { subject: "المشروع", predicate: "الميزانية", value: "7000" },
+];
+assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: "1" }), -1, "A numeric-string fact index must not resolve an ambiguous correction");
+assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: true }), -1, "A boolean fact index must not resolve an ambiguous correction");
+assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: 1 }), 1, "A valid numeric fact index may resolve an explicitly matched fact");
+
 
 assert.equal(graphFixture.facts[2].value, "7000", "Exact values must survive semantic graph validation");
 const weekClarification = classifyMemoryPeriodRequest("فاكرة اللي حفظته الأسبوع ده");

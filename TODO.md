@@ -354,3 +354,10 @@ The approved product direction and complete phased plan are documented in [SOLIN
 ## Semantic graph confidence edge cases — 2026-12-31
 - [x] Add regression coverage for `Infinity` and `NaN` fallback to 0.5, and for finite out-of-range values clamping to 0–1.
 - [ ] Verify the new cases through GitHub Actions on the final main head; source assertions alone are not a passing test run.
+
+
+## Ambiguous memory-correction index type hardening — 2027-01-01
+- [x] Stop coercing model-proposed `fact_index` strings/booleans into numbers; ambiguous corrections now require an actual integer index or a unique subject/predicate/old-value match.
+- [x] Add regression assertions for numeric-string, boolean, and valid numeric indexes against two facts sharing the same subject and predicate.
+- [ ] Verify repository regression checks, Pages build/deploy/published verification, and Android regression/APK build for this main commit.
+- [ ] Live `nova-ai` remains ACTIVE version 161; exact comparison of all five deployed files against `main` shows only `memory-utils.js` matches. Do not deploy without explicit authorization; after authorization, verify all five files before owner-account memory tests.

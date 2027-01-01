@@ -140,7 +140,7 @@ Priority: highest.
 Acceptance: Solina answers casual conversation naturally, continues an indicated topic, and does not bring up work unless relevant. Shared response guidance, deterministic discussion guards, explicit-history archive gating, and user-first message-count/budget trimming are implemented; owner-device dialogue verification remains pending.
 
 ### Phase 2 — Exact personal memory
-Status: core exact-memory implementation is present in the current Edge Function; live version 161 was confirmed on 2026-12-27. The deployed bundle is not yet in parity with main: its memory-graph.js and index.ts are older and lack the newer malformed semantic-recall input guard and partial-fact deletion validator/import/call. Do not mark those two hardening changes as live until an authorized deployment is verified. Owner-account end-to-end voice verification remains pending.
+Status: core exact-memory implementation is present in the current Edge Function; live version 161 was re-fetched on 2027-01-01. Exact comparison of all five deployed files against main shows only memory-utils.js matches; index.ts, conversation-intent.js, memory-graph.js, and semantic-tool-planner.js differ. The deployed bundle therefore also lacks later confidence/index hardening. Do not mark repository-only guards as live until an authorized deployment is verified. Owner-account end-to-end voice verification remains pending.
 - [x] Shared Arabic memory utilities normalize Arabic-Indic digits, common Arabic letter variants, diacritics, and colloquial command forms.
 - [x] Explicit save phrases ("خليكي فاكرة", "احفظي", "سجلي") save the exact supplied text without asking an AI model to interpret it.
 - [x] Spoken number sequences are categorized as reference memories while preserving their original wording exactly.
@@ -413,3 +413,10 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 ### Semantic graph confidence edge-case regression — 2026-12-31
 - [x] Extend semantic graph confidence tests to cover `Infinity`, `NaN`, and numeric values outside 0–1; preserve the implementation's existing neutral fallback and clamping behavior.
 - [ ] Verify repository regression checks, Pages build/deploy/published verification, and Android regression/APK artifact for this main commit before marking the new cases CI-verified.
+
+
+### Ambiguous memory-correction index type hardening — 2027-01-01
+- Require model-proposed `fact_index` to be an actual integer; do not coerce numeric strings or booleans into an index when multiple facts match the same subject/predicate.
+- Add regression coverage proving string and boolean indexes fail closed for ambiguous corrections while a valid numeric index remains accepted.
+- This preserves the existing subject/predicate/old-value matching and single-match fallback; it does not change memory storage or deletion behavior.
+- Live `nova-ai` remains version 161 and exact five-file comparison on 2027-01-01 shows only `memory-utils.js` matches `main`; deployment and post-deploy parity verification remain blocked pending explicit authorization.

@@ -37,7 +37,7 @@ export function resolveMemoryFactIndex(facts, selection) {
     (!predicate || normalizeMemoryText(String(fact?.predicate ?? "")) === predicate) &&
     (!oldValue || sameMemoryFactValue(fact?.value, oldValue))
   );
-  const requestedIndex = Number(selection.fact_index);
+  const requestedIndex = selection.fact_index;
   if (Number.isInteger(requestedIndex) && requestedIndex >= 0 && requestedIndex < facts.length &&
       matches.some((match) => match.index === requestedIndex)) return requestedIndex;
   return matches.length === 1 ? matches[0].index : -1;
