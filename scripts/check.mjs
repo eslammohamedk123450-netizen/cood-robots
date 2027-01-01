@@ -179,6 +179,10 @@ const ambiguousCorrectionFacts = [
 ];
 assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: "1" }), -1, "A numeric-string fact index must not resolve an ambiguous correction");
 assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: true }), -1, "A boolean fact index must not resolve an ambiguous correction");
+assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: false }), -1, "False must not coerce into the first ambiguous fact index");
+assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: null }), -1, "Null must not coerce into the first ambiguous fact index");
+assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: "0" }), -1, "A numeric-string zero must not resolve an ambiguous correction");
+
 assert.equal(resolveMemoryFactIndex(ambiguousCorrectionFacts, { fact_subject: "المشروع", fact_predicate: "الميزانية", fact_index: 1 }), 1, "A valid numeric fact index may resolve an explicitly matched fact");
 
 
