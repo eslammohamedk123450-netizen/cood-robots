@@ -417,6 +417,6 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 
 ### Ambiguous memory-correction index type hardening — 2027-01-01
 - Require model-proposed `fact_index` to be an actual integer; do not coerce numeric strings or booleans into an index when multiple facts match the same subject/predicate.
-- Add regression coverage proving string and boolean indexes fail closed for ambiguous corrections while a valid numeric index remains accepted.
-- This preserves the existing subject/predicate/old-value matching and single-match fallback; it does not change memory storage or deletion behavior.
+- Add regression coverage proving string, boolean, false, null, and numeric-string zero indexes fail closed for ambiguous corrections while a valid numeric index remains accepted.
+- This preserves the existing subject/predicate/old-value matching and single-match fallback; it does not change memory storage or deletion behavior. CI verification is pending for the final test commit `35d119e8dfb85b8f6732fffb1864a442be9c7cf6`.
 - Live `nova-ai` remains version 161 and exact five-file comparison on 2027-01-01 shows only `memory-utils.js` matches `main`; deployment and post-deploy parity verification remain blocked pending explicit authorization.
