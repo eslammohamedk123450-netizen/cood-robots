@@ -420,3 +420,13 @@ A pure greeting is returned by `getInstantSocialReply` asynchronously. The clien
 - Add regression coverage proving string, boolean, false, null, and numeric-string zero indexes fail closed for ambiguous corrections while a valid numeric index remains accepted.
 - This preserves the existing subject/predicate/old-value matching and single-match fallback; it does not change memory storage or deletion behavior. CI verification is pending for the final test commit `35d119e8dfb85b8f6732fffb1864a442be9c7cf6`.
 - Live `nova-ai` remains version 161 and exact five-file comparison on 2027-01-01 shows only `memory-utils.js` matches `main`; deployment and post-deploy parity verification remain blocked pending explicit authorization.
+
+
+### Colloquial historical-recall routing — 2027-01-02
+- [x] Extend the existing conversation-archive detector to recognize Egyptian-Arabic references such as «فاكرة لما اتكلمنا...» and «تفتكري إننا ناقشنا...», without broadening ordinary saved-number recall.
+- [x] Make the existing semantic-planner gate defer to the archive detector first, so a past-chat reference retrieves transcript context without also paying for an unnecessary saved-memory/tool-planning call.
+- [x] Add four focused regression assertions for both archive-positive phrases and their planner-negative routing; existing «فاكرة الرقم؟» and topic-switch assertions remain unchanged.
+- [ ] Verify repository checks, Pages published-bundle verification, and Android regression/APK build for the resulting main head; source assertions are not a test pass.
+- [x] Re-fetched live nova-ai version 161 and compared all five deployed source files byte-for-byte with main: only memory-utils.js matches; index.ts, conversation-intent.js, memory-graph.js, and semantic-tool-planner.js differ. source_sha256 is not returned in the current function payload. No production deployment was performed.
+- [ ] Obtain explicit authorization before deploying the reviewed nova-ai bundle; afterward re-fetch all five files and verify exact parity before non-destructive owner-account memory tests.
+- [ ] Owner-device conversation/reminder verification, durable Phase 5 GitHub monitoring, and Phase 6 latency/cost measurements remain open.
