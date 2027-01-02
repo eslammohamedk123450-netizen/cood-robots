@@ -64,6 +64,8 @@ assert.equal(shouldSearchConversationArchive("آخر رد"), true, "An explicit 
 assert.equal(shouldSearchConversationArchive("فاكرة الرقم؟"), false, "Saved-number recall must not be routed to conversation-history search");
 assert.equal(shouldSearchConversationArchive("كملي من آخر مرة"), true, "An explicit previous-session continuation must search the durable transcript");
 assert.equal(shouldSearchConversationArchive("فاكرة كنا بنتكلم عن اللاب توب؟"), true, "Explicit references to an earlier topic must search the durable transcript");
+assert.equal(shouldSearchConversationArchive("فاكرة لما اتكلمنا عن اللاب توب؟"), true, "Colloquial لما اتكلمنا references must retrieve the prior conversation");
+assert.equal(shouldSearchConversationArchive("تفتكري إننا ناقشنا موضوع التذكيرات؟"), true, "إننا ناقشنا references must retrieve the prior conversation");
 assert.equal(shouldSearchConversationArchive("وقفنا فين؟"), true, "A request to locate the previous stopping point must search conversation history");
 assert.equal(shouldSearchConversationArchive("نرجع لموضوع اللاب توب"), true, "An explicit request to return to an older topic must search conversation history");
 assert.equal(shouldSearchConversationArchive("سألتك قبل كده عن الاسم"), true, "Explicit references to an earlier question must search conversation history");
@@ -76,6 +78,8 @@ assert.equal(shouldPlanToolRequest("قولي الرد تاني"), false, "Repeat
 assert.equal(shouldPlanToolRequest("نكمل من آخر مرة"), false, "Historical transcript lookup alone must not trigger a tool-planning model call");
 assert.equal(shouldPlanToolRequest("فاكرة كنا بنتكلم عن اللاب توب؟"), false, "Past-conversation recall must not trigger the saved-memory/tool planner");
 assert.equal(shouldPlanToolRequest("تفتكري إحنا كنا بنتكلم عن اللاب توب؟"), false, "Colloquial historical recall must not trigger semantic tool planning");
+assert.equal(shouldPlanToolRequest("فاكرة لما اتكلمنا عن اللاب توب؟"), false, "Historical recall must not also trigger saved-memory semantic planning");
+assert.equal(shouldPlanToolRequest("تفتكري إننا ناقشنا موضوع التذكيرات؟"), false, "Colloquial historical recall must stay on the archive path without an extra planner call");
 assert.equal(shouldPlanToolRequest("فاكرة الرقم؟"), true, "Saved-memory recall must still trigger semantic planning");
 assert.equal(shouldPlanToolRequest("افتكري الرقم؟"), true, "Saved-memory recall with the remember verb must still trigger semantic planning");
 assert.equal(shouldPlanToolRequest("فكريني بكرة الساعة 8"), true, "Reminder requests must still trigger semantic planning");
