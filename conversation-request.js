@@ -66,7 +66,7 @@ export function shouldPlanToolRequest(value, hasCurrentBusinessMetrics = false) 
 
   const refersToPastConversation = shouldSearchConversationArchive(text);
   const asksSavedMemory = !refersToPastConversation && /(?:فاكر(?:ة|ه|اه)?|تفتكر(?:ي|ه)?|افتكر(?:ي)?)(?![\p{L}\p{N}_])(?!\s+(?:كنا|احنا|إحنا|الموضوع|المرة|آخر|اخر|وقفنا|اللي\s+كنا|(?:ايه|إيه)\s+كنا))/iu.test(text);
-  const asksExplicitTool = /(?:الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير(?:ي)?\s+(?:الرقم|رقم|الميزانية|ميزانية|المعلومة|المعلومات|القيمة|القيمه|اسم|الاسم|العنوان|كلمة|الكلمة|الملاحظة|الملاحظات|المشروع))/iu.test(text);
+  const asksExplicitTool = !refersToPastConversation && /(?:الوقت|الساعة|التاريخ|مواقيت|صلاة|الفجر|الظهر|العصر|المغرب|العشاء|ذكرين[ىي]|فكرين[ىي]|منبه|تذكير|احفظ|خلي(?:كي)? فاكر|سجلي|امسح|احذف|الغ[ىي]|الغي|إلغاء|عدل|صحح|غير(?:ي)?\s+(?:الرقم|رقم|الميزانية|ميزانية|المعلومة|المعلومات|القيمة|القيمه|اسم|الاسم|العنوان|كلمة|الكلمة|الملاحظة|الملاحظات|المشروع))/iu.test(text);
   return asksSavedMemory || asksExplicitTool || shouldSearchCurrentInformation(text);
 }
 
